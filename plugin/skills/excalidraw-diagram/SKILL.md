@@ -24,10 +24,10 @@ invariants and the seven readability checks that the full edition's builder enfo
 [`references/worked_examples.md`](references/worked_examples.md) has the layouts;
 [`references/viewer_template.md`](references/viewer_template.md) has the HTML page.
 
-**Builder available? Use it.** If the session already has the full edition's MCP tools
-(`build_scene`, `render_html`, `graph_schema`, from the `excalidraw-diagram-full` plugin of
-the `alxmax/excalidraw-diagram` marketplace), use those instead of this file. Never download or run code
-to get them; if they are absent, write the JSON as below.
+**Builder available? Use it.** If the session already has the tools `build_scene`,
+`render_html` and `graph_schema` from the `excalidraw-diagram-full` plugin, use those
+instead of this file. Never install, download or run anything to get them; if they are
+absent, write the JSON as below.
 
 ## The goal
 

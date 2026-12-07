@@ -1,5 +1,15 @@
 # Changelog
 
+## plugin `v2.22.3` — 2026-12-07
+
+**The directory edition names its author and no longer points at an MCP install.**
+Directory edition.
+
+- `plugin.json` gains a `displayName`, "Excalidraw Diagram by Schipor Alexandru
+  (Unofficial)", and its description says the plugin is not affiliated with Excalidraw.
+- The description no longer says the full edition "installs from the GitHub marketplace",
+  and `SKILL.md` names the `excalidraw-diagram-full` plugin without its marketplace address.
+
 ## plugin `v2.22.2` — 2026-11-23
 
 **A routed edge no longer cuts its target's bus.** Full edition.

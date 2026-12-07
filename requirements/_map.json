@@ -3297,6 +3297,27 @@
           "last_commit": "2026-11-06"
         }
       ]
+    },
+    {
+      "month": "2026-12",
+      "count": 1,
+      "first": "2026-12-07",
+      "last": "2026-12-07",
+      "versions": [
+        "v2.22.3"
+      ],
+      "landmark": "v2.22.3",
+      "headline": "The directory edition names its author and no longer points at an MCP install",
+      "entries": [
+        {
+          "version": "v2.22.3",
+          "date": "2026-12-07",
+          "headline": "The directory edition names its author and no longer points at an MCP install",
+          "body": "**The directory edition names its author and no longer points at an MCP install.**\nDirectory edition.\n\n- `plugin.json` gains a `displayName`, \"Excalidraw Diagram by Schipor Alexandru\n  (Unofficial)\", and its description says the plugin is not affiliated with Excalidraw.\n- The description no longer says the full edition \"installs from the GitHub marketplace\",\n  and `SKILL.md` names the `excalidraw-diagram-full` plugin without its marketplace address.",
+          "first_commit": "2026-12-07",
+          "last_commit": "2026-12-07"
+        }
+      ]
     }
   ],
   "commands": [
