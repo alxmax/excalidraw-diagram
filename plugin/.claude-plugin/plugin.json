@@ -2,12 +2,10 @@
   "name": "excalidraw-diagram",
   "displayName": "Excalidraw Diagram by Schipor Alexandru (Unofficial)",
   "description": "Unofficial; not affiliated with Excalidraw. Generate Excalidraw diagrams (.excalidraw scene files) and an HTML viewer from a description of a system, flow or architecture. Instructions-only edition: Claude writes the scene JSON itself under a layout and self-check contract. No bundled code and no MCP server.",
-  "version": "2.22.3",
+  "version": "2.22.4",
   "author": {
     "name": "Schipor Alexandru"
   },
-  "repository": "https://github.com/alxmax/excalidraw-diagram",
-  "homepage": "https://github.com/alxmax/excalidraw-diagram",
   "license": "Apache-2.0",
   "keywords": [
     "excalidraw",

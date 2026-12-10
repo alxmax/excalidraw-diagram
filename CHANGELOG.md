@@ -1,5 +1,18 @@
 # Changelog
 
+## plugin `v2.22.4` — 2026-12-10
+
+**The directory edition's viewer draws the scene itself and names no web address.**
+Directory edition.
+
+- `references/viewer_template.md` no longer loads Excalidraw, React and ReactDOM from a
+  CDN. A short inline script draws the embedded scene as SVG, fitted to the window: the
+  page loads nothing and works offline. It is a read-only view; the `.excalidraw` file
+  is what opens in the Excalidraw editor. The download buttons are gone with the runtime.
+- `SKILL.md` and `references/excalidraw_format.md` name "the Excalidraw editor" instead
+  of its web address, and `SKILL.md` drops its line about installing or downloading.
+- `plugin.json` drops `repository` and `homepage`.
+
 ## plugin `v2.22.3` — 2026-12-07
 
 **The directory edition names its author and no longer points at an MCP install.**

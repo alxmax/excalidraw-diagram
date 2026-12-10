@@ -10,13 +10,13 @@ description: >-
   Also trigger when someone does not understand a system and a picture would
   teach it: "explain how X works", "I don't understand X", "nu înțeleg cum
   merge X", "walk me through this". Produces a valid .excalidraw file that
-  imports into excalidraw.com plus a browser-openable .html.
+  opens in the Excalidraw editor plus a browser-openable .html.
 ---
 
 # Excalidraw diagram (instructions-only edition)
 
-Turn a description of a system into a real **Excalidraw scene** (`.excalidraw`)
-plus an **HTML viewer** (`.html`): genuine Excalidraw, editable, not a screenshot.
+Turn a description of a system into a real **Excalidraw scene** (`.excalidraw`), editable
+in the Excalidraw editor, plus an **HTML viewer** (`.html`): a read-only, offline picture of it.
 This edition ships no code. **You write the scene JSON yourself**, so you carry the
 invariants and the seven readability checks that the full edition's builder enforces.
 [`references/excalidraw_format.md`](references/excalidraw_format.md) has every field;
@@ -26,8 +26,7 @@ invariants and the seven readability checks that the full edition's builder enfo
 
 **Builder available? Use it.** If the session already has the tools `build_scene`,
 `render_html` and `graph_schema` from the `excalidraw-diagram-full` plugin, use those
-instead of this file. Never install, download or run anything to get them; if they are
-absent, write the JSON as below.
+instead of this file. If they are absent, write the JSON as below; do not go looking for them.
 
 ## The goal
 
@@ -165,13 +164,11 @@ Palette (fill / stroke): grey `#e9ecef`/`#343a40` (the neutral default), orange
 
 ## The HTML viewer
 
-Copy the page in [`references/viewer_template.md`](references/viewer_template.md). It loads
-`@excalidraw/excalidraw@0.17.6` and React/ReactDOM `18.2.0` (UMD builds) from unpkg, pinned
-to those exact versions. Do not change them: 0.18+ is ESM-only and breaks the `<script>` page.
-Substitute the title and the scene JSON. **Escape every `</` in the JSON as `<\/`** before
-embedding it, or a label containing `</script>` ends the script early. The page needs a
-network on first open and falls back to a download button when the CDN is unreachable.
-The `.excalidraw` file itself always works offline.
+Copy the page in [`references/viewer_template.md`](references/viewer_template.md). Its own
+short script draws the embedded scene as SVG, fitted to the window: it loads nothing and
+works offline. Substitute the title and the scene JSON. **Escape every `</` in the JSON as `<\/`** before embedding it, or a label
+containing `</script>` ends the script early. The page is a read-only view; the
+`.excalidraw` file is what opens in the Excalidraw editor for editing.
 
 ## Pre-delivery checklist
 
@@ -190,4 +187,4 @@ The `.excalidraw` file itself always works offline.
 
 Then deliver **both** files and say three things: **what it shows** (one sentence),
 **how to read it** (the direction, how regions stack), and the **colour legend**.
-`<name>.excalidraw` drags onto excalidraw.com to edit; `<name>.html` opens by double-click.
+`<name>.excalidraw` opens in the Excalidraw editor to edit; `<name>.html` opens by double-click.
