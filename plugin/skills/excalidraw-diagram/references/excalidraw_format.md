@@ -24,7 +24,7 @@ A scene is a single JSON object:
 - `elements` is **flat**: there is no nesting. A box "inside" a frame is a separate
   element whose coordinates fall within the frame's, listed later so it paints on top.
 - Array order is paint order. Write frames first.
-- Importing into excalidraw.com runs a `restore` pass that fills in missing cosmetic
+- Opening the file in the Excalidraw editor runs a `restore` pass that fills in missing cosmetic
   fields (fractional z-index strings and the like). Leave those out.
 
 ## 2. Element types and fields

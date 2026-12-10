@@ -3,17 +3,16 @@
 Write `<name>.html` as the page below with two substitutions, made once each and
 nowhere else:
 
-- `__TITLE__` (three places): the diagram's basename. Keep it plain: letters, digits,
-  spaces, `-` and `_`. It lands in HTML text and in a download file name.
+- `__TITLE__` (two places): the diagram's basename. Keep it plain: letters, digits,
+  spaces, `-` and `_`. It lands in HTML text.
 - `__SCENE__` (one place): the exact JSON you wrote to `<name>.excalidraw`, with every
   `</` replaced by `<\/`. JSON reads `<\/` as `</`, and the page cannot be cut short by
   a label that spells `</script>`.
 
-The runtime is the official Excalidraw UMD build, `@excalidraw/excalidraw@0.17.6`, with
-React and ReactDOM `18.2.0`, pinned to those exact versions on unpkg. 0.18 and later are
-ESM-only and do not load through `<script>` tags, so do not "upgrade" them. The page needs
-a network connection the first time it opens. If the CDN cannot be reached, it hides the
-canvas and offers the embedded scene as a download.
+The page is self-contained: a short script in it draws the embedded scene as SVG, fitted
+to the window. It loads nothing and works offline. It draws what this edition writes
+(rectangles, ellipses, diamonds, arrows, lines and text) in clean strokes, without the
+hand-drawn wobble. To edit the diagram, open `<name>.excalidraw` in the Excalidraw editor.
 
 ```html
 <!DOCTYPE html>
@@ -24,105 +23,97 @@ canvas and offers the embedded scene as a download.
 <title>__TITLE__ — Excalidraw</title>
 <style>
   html,body{margin:0;height:100%;font-family:ui-sans-serif,system-ui,sans-serif;background:#fff}
-  #bar{display:flex;gap:.5rem;align-items:center;padding:.5rem .75rem;
+  #bar{display:flex;gap:.5rem;align-items:center;padding:.5rem .75rem;height:32px;
        border-bottom:1px solid #e9ecef;background:#fafafa}
   #bar b{font-size:.95rem;color:#1e1e1e}
   #bar small{color:#868e96}
-  #bar .sp{flex:1}
-  #bar button{font:inherit;font-size:.85rem;padding:.35rem .7rem;border:1px solid #ced4da;
-       border-radius:6px;background:#fff;cursor:pointer}
-  #bar button:hover{background:#f1f3f5}
   #app{position:absolute;top:49px;left:0;right:0;bottom:0}
-  #fallback{display:none;padding:2rem;color:#495057;max-width:640px;margin:0 auto;line-height:1.6}
+  #app svg{width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
-<div id="bar">
-  <b>__TITLE__</b>
-  <small>· Excalidraw scene</small>
-  <span class="sp"></span>
-  <button id="dl">⬇ Download .excalidraw</button>
-</div>
-<div id="app"></div>
-<div id="fallback">
-  <h2>Couldn't load the Excalidraw renderer</h2>
-  <p>The diagram is still embedded in this file. Download it below and open it
-     at <a href="https://excalidraw.com" target="_blank" rel="noopener">excalidraw.com</a>
-     (menu → Open) or drag the file onto the canvas.</p>
-  <p><button id="dl2">⬇ Download .excalidraw</button></p>
-</div>
-
-<script>window.EXCALIDRAW_ASSET_PATH = "https://unpkg.com/@excalidraw/excalidraw@0.17.6/dist/";</script>
-<script crossorigin
-  src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
-<script crossorigin
-  src="https://unpkg.com/react-dom@18.2.0/umd/react-dom.production.min.js"></script>
-<script crossorigin
-  src="https://unpkg.com/@excalidraw/excalidraw@0.17.6/dist/excalidraw.production.min.js"></script>
+<div id="bar"><b>__TITLE__</b><small>· Excalidraw scene, read-only view</small></div>
+<div id="app"><svg preserveAspectRatio="xMidYMid meet"></svg></div>
 <script>
 const SCENE = __SCENE__;
-let api = null, saved = null, edited = false, touched = false;
-
-function current(){
-  const E = window.ExcalidrawLib;
-  if (api && E && E.serializeAsJSON)
-    return E.serializeAsJSON(api.getSceneElements(), api.getAppState(),
-                             api.getFiles(), "local");
-  return JSON.stringify(SCENE, null, 2);
+const svg = document.querySelector("#app svg"), NS = svg.namespaceURI;
+const FONTS = {1: "Virgil, 'Segoe Print', 'Comic Sans MS', cursive",
+               2: "Helvetica, Arial, sans-serif",
+               3: "'Cascadia Code', Consolas, monospace"};
+function node(tag, attrs, parent){
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  parent.appendChild(n);
+  return n;
 }
-
-function download(){
-  const blob = new Blob([current()], {type:"application/json"});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "__TITLE__.excalidraw";
-  a.click();
-  URL.revokeObjectURL(a.href);
-  if (api) saved = window.ExcalidrawLib.getSceneVersion(api.getSceneElements());
-  edited = false;
+function paint(e){
+  return {stroke: e.strokeColor || "#1e1e1e", "stroke-width": e.strokeWidth || 2,
+          fill: !e.backgroundColor || e.backgroundColor === "transparent" ? "none" : e.backgroundColor,
+          "stroke-dasharray": e.strokeStyle === "dashed" ? "8 6" : e.strokeStyle === "dotted" ? "2 4" : "none",
+          "stroke-linejoin": "round", "stroke-linecap": "round", opacity: (e.opacity ?? 100) / 100};
 }
-document.getElementById("dl").onclick = download;
-document.getElementById("dl2").onclick = download;
-window.addEventListener("beforeunload", function(ev){
-  if (edited) { ev.preventDefault(); ev.returnValue = ""; }
-});
-
-window.addEventListener("load", function(){
-  try {
-    const E = window.ExcalidrawLib;
-    if (!E || !window.React || !window.ReactDOM) throw new Error("runtime not loaded");
-    const root = window.ReactDOM.createRoot(document.getElementById("app"));
-    root.render(window.React.createElement(E.Excalidraw, {
-      initialData: {
-        elements: SCENE.elements,
-        appState: { viewBackgroundColor: SCENE.appState.viewBackgroundColor },
-        scrollToContent: true
-      },
-      excalidrawAPI: function(a){ api = a; },
-      onChange: function(elements){
-        const v = E.getSceneVersion(elements);
-        if (!touched) saved = v;
-        edited = v !== saved;
-      },
-      UIOptions: { canvasActions: { loadScene: false } }
-    }));
-    setTimeout(function(){
-      if (api) api.scrollToContent(api.getSceneElements(),
-                                   {fitToViewport: true, viewportZoomFactor: 0.92});
-    }, 600);
-    for (const ev of ["pointerdown", "keydown"])
-      document.getElementById("app").addEventListener(ev, function(){ touched = true; }, true);
-  } catch (err) {
-    console.error(err);
-    document.getElementById("app").style.display = "none";
-    document.getElementById("fallback").style.display = "block";
+function head(g, e, tip, from){
+  const a = Math.atan2(tip[1] - from[1], tip[0] - from[0]), L = 12, spread = 0.45;
+  const p = d => [tip[0] - L * Math.cos(a + d), tip[1] - L * Math.sin(a + d)];
+  const [l, r] = [p(spread), p(-spread)];
+  node("path", Object.assign(paint(e), {fill: "none", "stroke-dasharray": "none",
+       d: "M" + l + " L" + tip + " L" + r}), g);
+}
+function draw(svg, e){
+  const {x, y, width: w, height: h} = e, a = paint(e);
+  if (e.type === "rectangle" || e.type === "frame") {
+    const r = e.roundness ? Math.min(16, w / 4, h / 4) : 0;
+    node("rect", Object.assign(a, {x, y, width: w, height: h, rx: r}), svg);
+  } else if (e.type === "ellipse") {
+    node("ellipse", Object.assign(a, {cx: x + w / 2, cy: y + h / 2, rx: w / 2, ry: h / 2}), svg);
+  } else if (e.type === "diamond") {
+    node("polygon", Object.assign(a, {points:
+      [[x + w / 2, y], [x + w, y + h / 2], [x + w / 2, y + h], [x, y + h / 2]].join(" ")}), svg);
+  } else if (e.type === "arrow" || e.type === "line") {
+    const pts = e.points.map(p => [x + p[0], y + p[1]]);
+    node("polyline", Object.assign(a, {fill: "none", points: pts.join(" ")}), svg);
+    const n = pts.length;
+    if (e.endArrowhead) head(svg, e, pts[n - 1], pts[n - 2]);
+    if (e.startArrowhead) head(svg, e, pts[0], pts[1]);
+  } else if (e.type === "text") {
+    const box = byId[e.containerId];
+    if (box && box.type === "arrow")
+      node("rect", {x: x - 4, y, width: w + 8, height: h, fill: bg}, svg);
+    const fs = e.fontSize || 20, lh = fs * (e.lineHeight || 1.25);
+    const al = e.textAlign || "left";
+    const tx = al === "center" ? x + w / 2 : al === "right" ? x + w : x;
+    const t = node("text", {fill: e.strokeColor || "#1e1e1e", "font-size": fs,
+      "font-family": FONTS[e.fontFamily] || FONTS[2], opacity: (e.opacity ?? 100) / 100,
+      "text-anchor": al === "center" ? "middle" : al === "right" ? "end" : "start"}, svg);
+    e.text.split("\n").forEach(function(line, i){
+      const s = node("tspan", {x: tx, y: y + i * lh + lh / 2, "dominant-baseline": "central"}, t);
+      s.textContent = line;
+    });
   }
-});
+}
+const live = SCENE.elements.filter(e => !e.isDeleted);
+let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+for (const e of live) {
+  const pts = e.points ? e.points.map(p => [e.x + p[0], e.y + p[1]])
+                       : [[e.x, e.y], [e.x + e.width, e.y + e.height]];
+  for (const [px, py] of pts) {
+    x0 = Math.min(x0, px); y0 = Math.min(y0, py); x1 = Math.max(x1, px); y1 = Math.max(y1, py);
+  }
+}
+const pad = 24, app = document.getElementById("app");
+const bg = (SCENE.appState && SCENE.appState.viewBackgroundColor) || "#fff";
+const byId = {};
+for (const e of live) byId[e.id] = e;
+svg.setAttribute("viewBox", [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad].join(" "));
+app.style.background = bg;
+for (const e of live) draw(svg, e);
 </script>
 </body>
 </html>
 ```
 
-Why the page tracks `edited`: it is an editor, so the download hands back the scene as it
-stands now. Loading the fonts re-measures every label and bumps the scene version with no
-edit made, so the baseline follows the scene until the reader first touches the canvas.
+Why the page builds every node with `createElementNS` and `textContent`: a label is set
+as text, never parsed as markup, so a label holding `<b>` or `&` shows as written. An
+arrow's label sits on a patch of background colour, so the line breaks behind it as it
+does in the editor. The script takes the SVG namespace from the empty `<svg>` in the markup,
+which the HTML parser creates with the right one.

@@ -47,7 +47,7 @@ Then just ask. The skill triggers on its own for things like:
 | Edition | Plugin name | Folder | What it ships | Where it installs from |
 |---|---|---|---|---|
 | **Full** | `excalidraw-diagram-full` | `plugin-full/` | the skill, the stdlib Python builder with its seven gates, the MCP server, the offline viewer runtime | this repo's marketplace |
-| **Instructions-only** | `excalidraw-diagram` | `plugin/` | the skill as Markdown and JSON only: Claude writes the scene JSON itself under the same layout rules and runs the seven checks by hand; the viewer loads Excalidraw from unpkg | this repo's marketplace and the Claude plugin directory |
+| **Instructions-only** | `excalidraw-diagram` | `plugin/` | the skill as Markdown and JSON only: Claude writes the scene JSON itself under the same layout rules and runs the seven checks by hand; the viewer is a read-only page that draws the scene as SVG, offline | this repo's marketplace and the Claude plugin directory |
 
 The plugin directory accepts code, local MCP servers and fonts only from Verified
 organizations, so the directory edition carries none of them. The full edition is the
