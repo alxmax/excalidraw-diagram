@@ -1,5 +1,16 @@
 # Changelog
 
+## plugin `v2.22.5` — 2026-12-16
+
+**The directory edition no longer points at MCP tools it does not declare.**
+Directory edition.
+
+- `SKILL.md` drops its "Builder available? Use it." paragraph, which told Claude to use
+  `build_scene`, `render_html` and `graph_schema` from the full edition. Those are MCP
+  tools this edition does not declare, so the directory could not review them. Claude now
+  always writes the scene JSON itself, which is what this edition always did without them.
+- `plugin.json`'s description says "It ships no code." instead of naming an MCP server.
+
 ## plugin `v2.22.4` — 2026-12-10
 
 **The directory edition's viewer draws the scene itself and names no web address.**

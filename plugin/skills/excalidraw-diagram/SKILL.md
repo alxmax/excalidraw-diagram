@@ -24,10 +24,6 @@ invariants and the seven readability checks that the full edition's builder enfo
 [`references/worked_examples.md`](references/worked_examples.md) has the layouts;
 [`references/viewer_template.md`](references/viewer_template.md) has the HTML page.
 
-**Builder available? Use it.** If the session already has the tools `build_scene`,
-`render_html` and `graph_schema` from the `excalidraw-diagram-full` plugin, use those
-instead of this file. If they are absent, write the JSON as below; do not go looking for them.
-
 ## The goal
 
 **A schematic an outsider can understand with no prior context**: real components,
