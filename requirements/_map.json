@@ -3300,16 +3300,25 @@
     },
     {
       "month": "2026-12",
-      "count": 2,
+      "count": 3,
       "first": "2026-12-07",
-      "last": "2026-12-10",
+      "last": "2026-12-16",
       "versions": [
         "v2.22.3",
-        "v2.22.4"
+        "v2.22.4",
+        "v2.22.5"
       ],
-      "landmark": "v2.22.4",
-      "headline": "The directory edition's viewer draws the scene itself and names no web address",
+      "landmark": "v2.22.5",
+      "headline": "The directory edition no longer points at MCP tools it does not declare",
       "entries": [
+        {
+          "version": "v2.22.5",
+          "date": "2026-12-16",
+          "headline": "The directory edition no longer points at MCP tools it does not declare",
+          "body": "**The directory edition no longer points at MCP tools it does not declare.**\nDirectory edition.\n\n- `SKILL.md` drops its \"Builder available? Use it.\" paragraph, which told Claude to use\n  `build_scene`, `render_html` and `graph_schema` from the full edition. Those are MCP\n  tools this edition does not declare, so the directory could not review them. Claude now\n  always writes the scene JSON itself, which is what this edition always did without them.\n- `plugin.json`'s description says \"It ships no code.\" instead of naming an MCP server.",
+          "first_commit": "2026-12-16",
+          "last_commit": "2026-12-16"
+        },
         {
           "version": "v2.22.4",
           "date": "2026-12-10",
