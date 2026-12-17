@@ -1,5 +1,17 @@
 # Changelog
 
+## plugin `v2.23.1` — 2026-12-17
+
+**Valid SQL no longer stops at the new `REFERENCES` error.** Full edition.
+
+- `data-model` reads every column of SQL Server's `ALTER TABLE t ADD a int, b int`. It read
+  the first, and failed if a later one held a `REFERENCES`.
+- Statements need no separator: a `CREATE TABLE` or `ALTER TABLE` is found after another
+  statement, inside `IF` or `BEGIN`, and in a PostgreSQL `DO` block. The second table, or the
+  block's foreign key, used to be lost.
+- `ALTER TABLE ... MODIFY` brings the foreign key it gives a column.
+- A `REFERENCES` in a form the parser does not know is still an error.
+
 ## plugin `v2.23.0` — 2026-12-17
 
 **Nothing described is lost or invented without a word.** Full edition.

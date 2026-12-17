@@ -180,7 +180,7 @@ table holding the key to the table it references). It builds the same graph desc
 
 - **Reads:** `CREATE TABLE` (columns, inline or table-level `PRIMARY KEY` / `REFERENCES`)
   and every key and column an `ALTER TABLE ... ADD` lists, in PostgreSQL, SQL Server (`GO`,
-  `WITH CHECK ADD`, `CLUSTERED`) and generic SQL. Other statements are ignored. A `CREATE TABLE`
+  `WITH CHECK ADD`, `CLUSTERED`, no separators) and generic SQL. Other statements are ignored. A `CREATE TABLE`
   it cannot read (`AS SELECT`, a duplicate, an `ALTER` on an unknown table) or a `REFERENCES` it
   did not understand is an error naming the file and the statement, and nothing is written.
 - **Roles:** each table is a fact (blue), dimension (green), bridge (violet) or unknown

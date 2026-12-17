@@ -180,11 +180,56 @@ class TestAlteredTables(unittest.TestCase):
                                   (["seller_id"], "customer", ["id"])])
 
     def test_a_references_that_cannot_be_read_is_refused(self):  # verifies: REQ-DATAMODEL-917#CASE-3
-        for bad in ("ALTER TABLE c ADD a int, p_id int REFERENCES p (id);",
-                    "ALTER TABLE c MODIFY COLUMN id int REFERENCES p (id);",
-                    "CREATE TABLE d (x int REFERENCES p (id)) CREATE TABLE e (y int REFERENCES p (id));"):
+        for bad in ("ALTER TABLE c CHANGE id p_id int REFERENCES p (id);",
+                    "ALTER TABLE c ADD COLUMN a int, b int REFERENCES p (id);",
+                    "CREATE TABLE d (x int REFERENCES p (id) REFERENCES p (id));"):
             with self.assertRaisesRegex(ValueError, "1 of the . REFERENCES.*cannot be read: "):
                 parse_ddl(self.TWO + bad)
+
+    def test_one_add_lists_several_columns(self):  # verifies: REQ-DATAMODEL-917#CASE-1
+        t = _tables(self.TWO + "ALTER TABLE c ADD a int NOT NULL, p_id int REFERENCES p (id), "
+                    "CONSTRAINT u UNIQUE (a), comment varchar(9);")["c"]
+        self.assertEqual([(c.name, c.type) for c in t.columns],
+                         [("id", "int"), ("a", "int"), ("p_id", "int"), ("comment", "varchar(9)")])
+        self.assertEqual([f.columns for f in t.foreign_keys], [["p_id"]])
+        # MySQL names an action or an option there instead, and neither is a column
+        t = _tables(self.TWO + "ALTER TABLE c ADD a int, DROP b, RENAME TO d, ENGINE=InnoDB, "
+                    "LOCK NONE, COMMENT 'x', ORDER BY a;")["c"]
+        self.assertEqual([c.name for c in t.columns], ["id", "a"])
+
+    def test_a_modified_column_brings_its_key(self):  # verifies: REQ-DATAMODEL-917#CASE-1
+        for change in ("MODIFY COLUMN id bigint REFERENCES p (id)",
+                       "MODIFY (id CONSTRAINT f REFERENCES p (id))"):
+            t = _tables(self.TWO + "ALTER TABLE c %s;" % change)["c"]
+            self.assertEqual([c.name for c in t.columns], ["id"])
+            self.assertEqual([(f.columns, f.ref_table) for f in t.foreign_keys], [(["id"], "p")])
+        # a table defined elsewhere is none of this script's business unless a key is lost
+        self.assertEqual(len(_tables(self.TWO + "ALTER TABLE ghost MODIFY x int;")), 2)
+
+    def test_statements_need_no_separator(self):  # verifies: REQ-DATAMODEL-917#CASE-4
+        def shape(sql):
+            return [(t.name, [(c.name, c.type, c.nullable) for c in t.columns], t.primary_key,
+                     [(f.columns, f.ref_table, f.ref_columns) for f in t.foreign_keys])
+                    for t in parse_ddl(sql)]
+        for fixture in EXPECTED:
+            sql = _read(fixture)
+            self.assertEqual(shape(sql.replace(";", "")), shape(sql), fixture)
+        sql = ("USE shop\nSET NOCOUNT ON\nIF OBJECT_ID('p') IS NULL\nBEGIN\n"
+               "CREATE TABLE p (id int)\nEND\nIF NOT EXISTS (SELECT 1) CREATE TABLE c (id int)\n"
+               "ALTER TABLE c ADD p_id int REFERENCES p (id)\nSELECT a, b FROM p\n")
+        self.assertEqual(shape(sql), [
+            ("p", [("id", "int", True)], [], []),
+            ("c", [("id", "int", True), ("p_id", "int", True)], [], [(["p_id"], "p", ["id"])])])
+
+    def test_a_do_block_is_read_and_a_routine_is_not(self):  # verifies: REQ-DATAMODEL-917#CASE-4
+        t = _tables(self.TWO + 'DO $$ BEGIN\n ALTER TABLE "c" ADD CONSTRAINT "f" FOREIGN KEY '
+                    '("id") REFERENCES "public"."p"("id");\nEXCEPTION\n WHEN duplicate_object '
+                    'THEN null;\nEND $$;')
+        self.assertEqual([f.ref_table for f in t["c"].foreign_keys], ["p"])
+        for routine in ("FUNCTION f() RETURNS void AS $$", "OR ALTER PROCEDURE f AS",
+                        "TRIGGER f AFTER INSERT ON p AS"):
+            self.assertEqual(sorted(_tables(self.TWO + "CREATE %s BEGIN\nCREATE TABLE tmp (id int)"
+                                            "\nEND" % routine)), ["c", "p"])
 
     def test_the_word_references_elsewhere_is_no_alarm(self):  # verifies: REQ-DATAMODEL-917#CASE-3
         t = _tables(self.TWO + "GRANT REFERENCES ON p TO me; -- REFERENCES p\n"
