@@ -30,10 +30,27 @@ _ADD_COLUMN = re.compile(r"^(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?", _OPT)
 # what ADD may be followed by when it adds no column (COLUMN itself is optional)
 _NOT_COLUMN = re.compile(r"^(?:CONSTRAINT|PRIMARY|FOREIGN|UNIQUE|CHECK|EXCLUDE|INDEX|KEY|FULLTEXT|"
                          r"SPATIAL|PARTITION|DEFAULT|PERIOD\s+FOR)\b", _OPT)
+_MODIFY = re.compile(r"^\s*MODIFY\b\s*(?:COLUMN\s+)?", _OPT)
+# what may follow an added column without being one more: another action or a table option
+_OTHER_ACTION = re.compile(
+    r"^(?:(?:DROP|ALTER|MODIFY|CHANGE|RENAME|SET|RESET|OWNER|ENABLE|DISABLE|VALIDATE|INHERIT|NO|"
+    r"CLUSTER|REPLICA|ATTACH|DETACH|CONVERT|CHARACTER|CHARSET|COLLATE|ORDER|FORCE|LOCK|ALGORITHM|"
+    r"ENGINE|ROW_FORMAT|AUTO_INCREMENT|DISCARD|IMPORT)\b|\w+\s*(?:=|'|$))", _OPT)
 _REFERENCES = re.compile(r"\bREFERENCES\b", re.I)
 _QUOTED_NAME = re.compile(r'"[^"]*"|`[^`]*`|\[[^\]]*\]')
 # SQL Server's batch separator: GO alone on its line
 _GO = re.compile(r"^[ \t]*GO(?:[ \t]+\d+)?[ \t\r]*$", re.I | re.M)
+# where a statement starts with no separator before it (SQL Server needs none): a CREATE or
+# ALTER TABLE on its own line, after BEGIN or after a closing parenthesis, and the statements
+# that may follow one on a line of their own
+_START = re.compile(
+    r"(?:^|\)|\bBEGIN\b)\s*(?P<table>(?:CREATE\s+(?:\w+\s+){0,2}?|ALTER\s+)TABLE\b)"
+    r"|^[ \t]*(?P<other>END\b|INSERT\s+INTO\b|DELETE\s+FROM\b|SELECT\b|EXEC(?:UTE)?\b|PRINT\b|"
+    r"DECLARE\b|USE\b|MERGE\b|TRUNCATE\b|GRANT\b|CREATE\b|DROP\s+TABLE\b|"
+    r"IF\s+(?:NOT\s+)?(?:EXISTS\s*\(|OBJECT_ID\b|COL_LENGTH\b))", re.I | re.M)
+# a routine's body is not run by the script, so a table it creates is not part of the model
+_ROUTINE = re.compile(r"^\s*(?:CREATE|ALTER)\s+(?:(?!TABLE\b)\S+\s+)*?"
+                      r"(?:FUNCTION|PROCEDURE|PROC|TRIGGER|EVENT|PACKAGE)\b", _OPT)
 _CONSTRAINT = r"(?:CONSTRAINT\s+%s\s+)?" % _Q
 _PK = re.compile(r"^%sPRIMARY\s+KEY\s*(?:(?:NON)?CLUSTERED\s*)?\((?P<cols>[^)]*)\)"
                  % _CONSTRAINT, _OPT)
@@ -168,11 +185,27 @@ def _split(text, sep):
 
 
 def _statements(sql):
-    """The statements of a script, without comments: cut at `;` and at SQL Server's GO."""
+    """The statements of a script, without comments: cut at `;`, at SQL Server's GO, and
+    where a new statement starts with neither before it."""
     text = _clean(sql)
     for m in _GO.finditer(_without_literals(text)):
         text = text[:m.start()] + ";" * (m.end() - m.start()) + text[m.end():]
-    return _split(text, ";")
+    return [part for statement in _split(text, ";") for part in _unseparated(statement)]
+
+
+def _unseparated(statement):
+    """`statement` cut where another one starts inside it, outside every parenthesis."""
+    if _ROUTINE.match(statement):
+        return [statement]
+    code = _QUOTED_NAME.sub(lambda m: "_" * len(m.group()), _without_literals(statement))
+    cuts, depth, seen = [0], 0, 0
+    for m in _START.finditer(code):
+        at = m.start(m.lastgroup)
+        depth += code.count("(", seen, at) - code.count(")", seen, at)
+        seen = at
+        if depth == 0:
+            cuts.append(at)
+    return [statement[a:b] for a, b in zip(cuts, cuts[1:] + [len(statement)])]
 
 
 def _body(statement, start):
@@ -221,6 +254,11 @@ def _column(item, table):
     if re.search(r"\bPRIMARY\s+KEY\b", code, _OPT):
         table.primary_key = [name]
         table.columns[-1].nullable = False
+    _inline_key(name, code, table)
+
+
+def _inline_key(name, code, table):
+    """Add the foreign key that column `name` declares in `code`, if it declares one."""
     ref = _INLINE_REF.search(code)
     if ref:
         table.foreign_keys.append(ForeignKey(
@@ -248,18 +286,31 @@ def _create(statement, found):
 def _alter(statement, found):
     m = _ALTER.match(statement)
     actions = _split(m.group("actions"), ",") if m else []
-    if not any(_ADD.match(a) for a in actions):
+    adding = [a for a in actions if _ADD.match(a)]
+    if not adding and not any(_MODIFY.match(a) and _REFERENCES.search(a) for a in actions):
         return
     name = _ident(m.group("name"))
     if name not in found:
         raise ValueError("ALTER TABLE names %s, which no CREATE TABLE defines: %s"
                          % (name, _head(statement)))
+    # SQL Server writes ADD once for the whole list, and never writes COLUMN
+    one_add = len(adding) == 1 and not re.match(r"COLUMN\b", _ADD.sub("", adding[0]), re.I)
     for action in actions:      # one ALTER may add several keys and columns
-        item = _ADD.sub("", action).strip()
-        # SQL Server writes ADD once for the whole list, and only it quotes names with [
-        adds = _ADD.match(action) or item.startswith("[")
+        modifies = _MODIFY.match(action)
+        item = (_MODIFY if modifies else _ADD).sub("", action).strip()
+        adds = _ADD.match(action) or (one_add and not _OTHER_ACTION.match(item))
         for part in _split(_body(item, 0), ",") if item.startswith("(") else [item]:
-            _added(part.strip(), found[name], adds)
+            if modifies:
+                _modified(part.strip(), found[name])
+            else:
+                _added(part.strip(), found[name], adds)
+
+
+def _modified(item, table):
+    """Apply one item of an ALTER TABLE ... MODIFY: only a foreign key it declares matters."""
+    m = _COLUMN.match(item)
+    if m and table.column(_ident(m.group("name"))):
+        _inline_key(_ident(m.group("name")), _without_literals(m.group("rest")), table)
 
 
 def _added(item, table, adds):

@@ -1593,7 +1593,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:293"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:344"
         }
       ],
       "test_exempt": null,
@@ -2625,7 +2625,10 @@
       "contract": [
         "`parse_ddl()` adds the columns of an `ALTER TABLE ... ADD`, with their keys, whether or not `COLUMN` is written.",
         "`parse_ddl()` leaves a column the table already has as it is.",
+        "`parse_ddl()` reads every column of a SQL Server `ADD a int, b int`, and the key a `MODIFY` gives an existing column.",
         "`parse_ddl()` treats `GO` alone on a line as the end of a statement.",
+        "`parse_ddl()` finds a `CREATE TABLE` or `ALTER TABLE` that follows another statement with no separator, also inside `IF`, `BEGIN` or a `DO` block.",
+        "`parse_ddl()` does not read the body of a function, procedure or trigger that comes before its first `;`.",
         "`parse_ddl()` reads SQL Server's `WITH CHECK ADD`, `PRIMARY KEY CLUSTERED (id ASC)` and bracketed types.",
         "`parse_ddl()` raises `ValueError` naming the statement when a `CREATE TABLE` or an `ALTER TABLE` holds a `REFERENCES` it did not read."
       ],
@@ -2635,7 +2638,7 @@
         "`_added()`, `_statements()` and `_all_read()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py`.",
         "`TestAlteredTables` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
       ],
-      "accept": "CASE-1 — an added column brings its key\n  Given  an `ALTER TABLE` that adds a column holding a `REFERENCES`, and others that add an index, a default or a check\n  When   `parse_ddl()` reads them\n  Then   the column and its foreign key join the table, and the others add no column\n\nCASE-2 — a SQL Server script\n  Given  a script in the form Management Studio exports, with `GO`, clustered keys and `WITH CHECK ADD`\n  When   `parse_ddl()` reads it\n  Then   every table has its own columns, its primary key and its foreign keys\n\nCASE-3 — an unread REFERENCES is refused\n  Given  a `REFERENCES` in a form the parser does not know, and the same word in a string, a comment or a quoted name\n  When   `parse_ddl()` reads each\n  Then   only the first raises `ValueError`, naming the statement",
+      "accept": "CASE-1 — an added column brings its key\n  Given  an `ALTER TABLE` that adds or modifies columns holding a `REFERENCES`, and others that add an index, a default or a check\n  When   `parse_ddl()` reads them\n  Then   each column and its foreign key join the table, and the others add no column\n\nCASE-2 — a SQL Server script\n  Given  a script in the form Management Studio exports, with `GO`, clustered keys and `WITH CHECK ADD`\n  When   `parse_ddl()` reads it\n  Then   every table has its own columns, its primary key and its foreign keys\n\nCASE-3 — an unread REFERENCES is refused\n  Given  a `REFERENCES` in a form the parser does not know, and the same word in a string, a comment or a quoted name\n  When   `parse_ddl()` reads each\n  Then   only the first raises `ValueError`, naming the statement\n\nCASE-4 — statements with no separator\n  Given  each demo schema without its semicolons, a script using `IF` and `BEGIN`, a `DO` block and a function\n  When   `parse_ddl()` reads them\n  Then   the tables match the separated schema, and the function's own table is not read",
       "input": "",
       "output": "",
       "desc": "",
@@ -2652,15 +2655,15 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:294"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:345"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
       "risks": [],
-      "clauses": 3,
-      "covered": 3,
+      "clauses": 4,
+      "covered": 4,
       "clarify": [
         {
           "rule": "clause-without-case",
@@ -2668,7 +2671,7 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "There are 5 clauses and 3 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "question": "There are 8 clauses and 4 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
@@ -3431,18 +3434,27 @@
     },
     {
       "month": "2026-12",
-      "count": 4,
+      "count": 5,
       "first": "2026-12-07",
       "last": "2026-12-17",
       "versions": [
         "v2.22.3",
         "v2.22.4",
         "v2.22.5",
-        "v2.23.0"
+        "v2.23.0",
+        "v2.23.1"
       ],
       "landmark": "v2.23.0",
       "headline": "Nothing described is lost or invented without a word",
       "entries": [
+        {
+          "version": "v2.23.1",
+          "date": "2026-12-17",
+          "headline": "Valid SQL no longer stops at the new `REFERENCES` error",
+          "body": "**Valid SQL no longer stops at the new `REFERENCES` error.** Full edition.\n\n- `data-model` reads every column of SQL Server's `ALTER TABLE t ADD a int, b int`. It read\n  the first, and failed if a later one held a `REFERENCES`.\n- Statements need no separator: a `CREATE TABLE` or `ALTER TABLE` is found after another\n  statement, inside `IF` or `BEGIN`, and in a PostgreSQL `DO` block. The second table, or the\n  block's foreign key, used to be lost.\n- `ALTER TABLE ... MODIFY` brings the foreign key it gives a column.\n- A `REFERENCES` in a form the parser does not know is still an error.",
+          "first_commit": "2026-12-17",
+          "last_commit": "2026-12-17"
+        },
         {
           "version": "v2.23.0",
           "date": "2026-12-17",
