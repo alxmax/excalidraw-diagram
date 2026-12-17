@@ -56,6 +56,9 @@ def _checked(spec, where):
             if not isinstance(entry, kind):
                 raise ValueError("%s: %s[%d] must be %s, not %s"
                                  % (where, name, i, wanted, json.dumps(entry, default=repr)))
+    for i, entry in enumerate(spec.get("glossary") or []):
+        if len(entry) < 2:
+            raise ValueError("%s: glossary[%d] needs a term and a meaning" % (where, i))
     edges, groups = spec.get("edges") or [], spec.get("groups") or []
     for i, group in enumerate(groups):
         if not isinstance(group.get("members") or [], (list, tuple)):
@@ -111,7 +114,7 @@ def scene_from_spec(spec, out_dir, name=None, offline=None, svg=False, gates=Non
     if spec.get("legend", bool(spec.get("roles"))) and scene.roles:
         key = scene.rect(scene.legend(at=(40, key_y), title="What the colours mean"))
         glossary_x = max(glossary_x, int(key.x + key.w) + 40)   # clear of a wide legend
-    entries = [(str(t[0]), str(t[1])) for t in spec.get("glossary") or [] if len(t) >= 2]
+    entries = [(str(t[0]), str(t[1])) for t in spec.get("glossary") or []]
     if entries:
         scene.glossary(entries, (glossary_x, key_y))
     return scene.save(str(name or spec.get("name") or "diagram"), out_dir,

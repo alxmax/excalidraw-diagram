@@ -66,7 +66,8 @@
         "REQ-DATAMODEL-913",
         "REQ-DATAMODEL-914",
         "REQ-DATAMODEL-915",
-        "REQ-DATAMODEL-916"
+        "REQ-DATAMODEL-916",
+        "REQ-DATAMODEL-917"
       ],
       "members": [
         {
@@ -385,7 +386,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1559"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1612"
         },
         {
           "role": "implements",
@@ -643,7 +644,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1762"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1815"
         },
         {
           "role": "implements",
@@ -719,7 +720,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1828"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1881"
         },
         {
           "role": "implements",
@@ -919,15 +920,15 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1387"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1439"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:93"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:96"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:126"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:129"
         }
       ],
       "test_exempt": null,
@@ -1034,7 +1035,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1661"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1714"
         },
         {
           "role": "implements",
@@ -1160,7 +1161,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1890"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1943"
         },
         {
           "role": "implements",
@@ -1213,6 +1214,7 @@
         "`Scene.pack(nodes, edges, groups, at, options)` places a directed graph whose description carries no coordinates, and returns the scene id of every node it placed. [[REQ-EXCALIDRAW-851]] details the behaviour.",
         "A node can say how its label is set, and `pack()` sizes and connects it for that. [[REQ-EXCALIDRAW-858]] details the behaviour.",
         "An edge can be flipped, laying its source out beyond its target, so two sources that share targets do not cross. [[REQ-EXCALIDRAW-859]] details the behaviour.",
+        "`pack()` refuses to return a drawing that lacks something it was given. [[REQ-EXCALIDRAW-863]] details the behaviour.",
         "A layout `pack()` produces passes the same gates a hand-written generator's does. Passing is the definition of a finished layout: a run that places every node and leaves a shape sitting on another one has failed.",
         "The CLI reaches `pack()` through `scene --from-json`, so a caller never has to write Python to get a diagram. [[REQ-EXCALIDRAW-850]] details that verb.",
         "`pack()` routes an edge after every straight arrow and bus. Each end may use the strip on either side of its layer, and `pack()` picks the strip whose path crosses the fewest connectors."
@@ -1241,7 +1243,8 @@
       "satisfied_by": [
         "REQ-EXCALIDRAW-851",
         "REQ-EXCALIDRAW-858",
-        "REQ-EXCALIDRAW-859"
+        "REQ-EXCALIDRAW-859",
+        "REQ-EXCALIDRAW-863"
       ],
       "members": [
         {
@@ -1308,7 +1311,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:524"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:526"
         }
       ],
       "test_exempt": null,
@@ -1370,7 +1373,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:525"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:527"
         }
       ],
       "test_exempt": null,
@@ -1590,7 +1593,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:244"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:293"
         }
       ],
       "test_exempt": null,
@@ -2612,6 +2615,65 @@
       ]
     },
     {
+      "id": "REQ-DATAMODEL-917",
+      "layer": "feature",
+      "level": "code",
+      "status": "confirmed",
+      "area": "REQ",
+      "title": "Altered tables, SQL Server scripts, and no foreign key left unread",
+      "intent": "A migration adds columns after the table exists, and SQL Server writes its scripts in a dialect of its own. A foreign key lost in either is a relation missing from a picture that still looks complete, so the reader says so instead.",
+      "contract": [
+        "`parse_ddl()` adds the columns of an `ALTER TABLE ... ADD`, with their keys, whether or not `COLUMN` is written.",
+        "`parse_ddl()` leaves a column the table already has as it is.",
+        "`parse_ddl()` treats `GO` alone on a line as the end of a statement.",
+        "`parse_ddl()` reads SQL Server's `WITH CHECK ADD`, `PRIMARY KEY CLUSTERED (id ASC)` and bracketed types.",
+        "`parse_ddl()` raises `ValueError` naming the statement when a `CREATE TABLE` or an `ALTER TABLE` holds a `REFERENCES` it did not read."
+      ],
+      "verify": [],
+      "notes": [],
+      "current_impl": [
+        "`_added()`, `_statements()` and `_all_read()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py`.",
+        "`TestAlteredTables` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
+      ],
+      "accept": "CASE-1 — an added column brings its key\n  Given  an `ALTER TABLE` that adds a column holding a `REFERENCES`, and others that add an index, a default or a check\n  When   `parse_ddl()` reads them\n  Then   the column and its foreign key join the table, and the others add no column\n\nCASE-2 — a SQL Server script\n  Given  a script in the form Management Studio exports, with `GO`, clustered keys and `WITH CHECK ADD`\n  When   `parse_ddl()` reads it\n  Then   every table has its own columns, its primary key and its foreign keys\n\nCASE-3 — an unread REFERENCES is refused\n  Given  a `REFERENCES` in a form the parser does not know, and the same word in a string, a comment or a quoted name\n  When   `parse_ddl()` reads each\n  Then   only the first raises `ValueError`, naming the statement",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "ARCH-DATAMODEL-036"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "tested-by",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py:2"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:294"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [],
+      "clauses": 3,
+      "covered": 3,
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 5 clauses and 3 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        }
+      ]
+    },
+    {
       "id": "REQ-EXCALIDRAW-849",
       "layer": "feature",
       "level": "code",
@@ -2706,11 +2768,11 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1516"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1569"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:184"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:185"
         }
       ],
       "test_exempt": null,
@@ -2720,6 +2782,68 @@
       "clauses": 4,
       "covered": 4,
       "clarify": []
+    },
+    {
+      "id": "REQ-EXCALIDRAW-863",
+      "layer": "feature",
+      "level": "code",
+      "status": "confirmed",
+      "area": "REQ",
+      "title": "pack(): nothing asked for is missing from the drawing",
+      "intent": "The gates judge how a diagram looks. One that lacks a relation passes every gate, and the reader has no way to tell. So `pack()` compares what it was given with what was drawn, and refuses to return a drawing that leaves something out.",
+      "contract": [
+        "`pack()` raises `ValueError` when a node, an edge or a group it was given is not in the drawing, and names each one.",
+        "A label, a sublabel or a group caption that is not drawn counts as missing.",
+        "Two edges between the same pair of nodes need two connectors.",
+        "`left_out()` reads the drawn elements, not the layout's own records, so a step that skips an edge cannot vouch for it."
+      ],
+      "verify": [],
+      "notes": [
+        "A connector that is not bound is matched to the boxes its two ends touch, because a bus and a routed edge carry no binding.",
+        "It is not a gate: a gate can be turned off, and no caller wants a relation left out.",
+        "A foreign key lost before the graph exists is out of its reach. [[REQ-DATAMODEL-917]] covers that."
+      ],
+      "current_impl": [
+        "`left_out()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/complete.py`, called at the end of `pack()` in `pack.py`.",
+        "`CasesExcalidraw034` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
+      ],
+      "accept": "CASE-1 — a complete drawing raises nothing\n  Given  a cyclic graph with labels, a sublabel, a step, a repeated edge and a group\n  When   `pack()` lays it out in either edge style, on a scene that already holds a title\n  Then   it returns every node and raises nothing\n\nCASE-2 — a missing connector or frame is named\n  Given  a layout step that skips a routed edge, a bus, a repeated edge or the group frame\n  When   `pack()` runs\n  Then   `ValueError` names that edge or that group\n\nCASE-3 — a missing text is named\n  Given  a layout step that drops an edge label, a group caption or part of a node's label\n  When   `pack()` runs\n  Then   `ValueError` names the edge, the group or the node",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "ARCH-EXCALIDRAW-034"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "tested-by",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/complete.py:54"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [],
+      "clauses": 3,
+      "covered": 3,
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 4 clauses and 3 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        }
+      ]
     },
     {
       "id": "SYS-DIAGRAM-001",
@@ -2953,11 +3077,19 @@
       "ARCH-DATAMODEL-036"
     ],
     [
+      "REQ-DATAMODEL-917",
+      "ARCH-DATAMODEL-036"
+    ],
+    [
       "REQ-EXCALIDRAW-849",
       "ARCH-EXCALIDRAW-033"
     ],
     [
       "REQ-EXCALIDRAW-859",
+      "ARCH-EXCALIDRAW-034"
+    ],
+    [
+      "REQ-EXCALIDRAW-863",
       "ARCH-EXCALIDRAW-034"
     ]
   ],
@@ -3306,16 +3438,16 @@
         "v2.22.3",
         "v2.22.4",
         "v2.22.5",
-        "v2.22.6"
+        "v2.23.0"
       ],
-      "landmark": "v2.22.6",
+      "landmark": "v2.23.0",
       "headline": "Nothing described is lost or invented without a word",
       "entries": [
         {
-          "version": "v2.22.6",
+          "version": "v2.23.0",
           "date": "2026-12-17",
           "headline": "Nothing described is lost or invented without a word",
-          "body": "**Nothing described is lost or invented without a word.** Full edition.\n\n- `data-model` no longer reads a keyword inside a string as a constraint: `DEFAULT\n  'REFERENCES users(id)'` drew a foreign key that does not exist, and `DEFAULT 'PRIMARY KEY'`\n  moved the table's primary key to that column.\n- `data-model` reads every key one `ALTER TABLE` adds. It kept the first and dropped the rest.\n- `data-model` draws a table whose foreign key points at itself (an employee's manager)\n  instead of failing: the box says \"points at itself: manager_id\" and the glossary defines it.\n- With `edge_style=\"orthogonal\"`, two equally wide buses in one layer swapped places from one\n  process to the next, so a seeded scene was not byte-identical. The node id now settles the tie.\n- A group that names an unknown node, or no node, raises `ValueError` from `pack()`. The\n  frame used to lose that member, or disappear, and the call reported success. **A\n  description that relied on this now fails**; correct the group's `members`.\n- An entry of the wrong type in a graph description is named by its place (`nodes[0] must be\n  an object, not null`). `build_scene` returned an internal error instead.\n- `save()` can be retried on the same scene after a failed write.",
+          "body": "**Nothing described is lost or invented without a word.** Full edition.\n\n- `pack()` compares the finished drawing with what it was given and raises `ValueError` if a\n  node, an edge, a group or one of their labels is missing. The gates judge the layout, so\n  none of them could see a relation that was never drawn.\n- `data-model` reads columns added by `ALTER TABLE ... ADD [COLUMN]`, with their keys, and\n  scripts exported by SQL Server Management Studio: `GO`, `WITH CHECK ADD`, bracketed types\n  and `PRIMARY KEY CLUSTERED`, which used to become a column called `constraint`.\n- **A `REFERENCES` the parser cannot read is now an error** naming the statement. It used to\n  be skipped, and the diagram lacked the relation.\n- `data-model` no longer reads a keyword inside a string as a constraint: `DEFAULT\n  'REFERENCES users(id)'` drew a foreign key that does not exist, and `DEFAULT 'PRIMARY KEY'`\n  moved the table's primary key to that column.\n- `data-model` reads every key one `ALTER TABLE` adds. It kept the first and dropped the rest.\n- `data-model` draws a table whose foreign key points at itself (an employee's manager)\n  instead of failing: the box says \"points at itself: manager_id\" and the glossary defines it.\n- With `edge_style=\"orthogonal\"`, two equally wide buses in one layer swapped places from one\n  process to the next, so a seeded scene was not byte-identical. The node id now settles the tie.\n- A group that names an unknown node, or no node, raises `ValueError` from `pack()`. The\n  frame used to lose that member, or disappear, and the call reported success. **A\n  description that relied on this now fails**; correct the group's `members`.\n- An entry of the wrong type in a graph description is named by its place (`nodes[0] must be\n  an object, not null`). `build_scene` returned an internal error instead. A glossary entry\n  with no meaning is an error too; it was dropped.\n- `save()` can be retried on the same scene after a failed write.",
           "first_commit": "2026-12-17",
           "last_commit": "2026-12-17"
         },
@@ -3645,9 +3777,9 @@
     }
   ],
   "design": {
-    "files": 32,
-    "clean_files": 26,
-    "score": 81,
+    "files": 33,
+    "clean_files": 27,
+    "score": 82,
     "candidates": {
       "encapsulation": 6,
       "abstraction": 0,
@@ -3694,7 +3826,7 @@
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py",
         "line": 1,
         "name": "pack.py",
-        "detail": "535 lines (over 500)"
+        "detail": "542 lines (over 500)"
       },
       {
         "pillar": "encapsulation",
@@ -3721,14 +3853,14 @@
   },
   "health": {
     "score": 93,
-    "total": 44,
-    "scored": 44,
-    "healthy": 41,
+    "total": 46,
+    "scored": 46,
+    "healthy": 43,
     "exempt": 0,
     "deprecated": 0,
-    "confirmed": 44,
-    "implemented": 43,
-    "tested": 40,
+    "confirmed": 46,
+    "implemented": 45,
+    "tested": 42,
     "drafts": 0,
     "orphans": 0,
     "untested": 3,

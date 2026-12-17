@@ -5,13 +5,10 @@
       "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py": "52fefeb5ffb1e040eb6f789c0203e13953737a86f10252a8fdf6e0a0ce0ca0ce"
     },
     "ARCH-EXCALIDRAW-030": {
-      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/__init__.py": "1cd12ab394d13d6d9ba46ec832ab752ffc7df22803524a354a07caeaba819774"
+      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/__init__.py": "bfdd32af13539294524edaa68b0b0aa0cb6c2f61d5aa1a6e67a8eb03d62f5b1f"
     },
     "ARCH-RELEASE-035": {
       "scripts/check_versions.py": "a47d97ec6a50cb416e5091dff114ea4944160375b3d0369b6ebad1785f8572e6"
-    },
-    "REQ-DATAMODEL-900": {
-      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py#parse_ddl": "3d0456a69c7b135cac1f3f12bbba7693a7befb259ecdca5cb0e4a12224a3809f"
     },
     "REQ-DATAMODEL-901": {
       "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py#_label": "375d5c6cd9fe2ba45cbf387e6c13e5f4f3960a1f93d91659261c1e898fc6b2b7",
@@ -71,7 +68,7 @@
     },
     "REQ-EXCALIDRAW-850": {
       "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py#scene_from_json": "644178204a010353b6b5c1ed225ea593d6ce7dab73a950fb8f8e86a47843f1df",
-      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py#scene_from_spec": "18d37dbb8aa0c91bef0ef1881447284f6cb4ac059a5851ed6f623c0af9d8c38b"
+      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py#scene_from_spec": "2890d867243983bb86e28de3863dfd05bbecbeee9ce3be5d83c7860ae8fcb52c"
     },
     "REQ-EXCALIDRAW-852": {
       "plugin-full/skills/excalidraw-diagram/scripts/mcp_server.py": "44e63adc53d54b393d03b703d71f76261b40edaa190b5992c91987b821587702"
@@ -99,6 +96,9 @@
     },
     "REQ-EXCALIDRAW-862": {
       "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py#numbered_text": "cb61bf8ff658e3c208ee42a0f84b153791c18a458b3ea0075d11e4fded8b85fd"
+    },
+    "REQ-EXCALIDRAW-863": {
+      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/complete.py#left_out": "372ccde36e2eea00bc76c6404e9d4ad51acd291801c56148c166691c1265819d"
     },
     "REQ-RELEASE-855": {
       "scripts/check_versions.py#main": "acf1e7f01556b116cba8af82d58b940769ef1656b21155b8beee12134d2943b6"

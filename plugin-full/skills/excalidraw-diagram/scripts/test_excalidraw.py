@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# tested-by: ARCH-EXCALIDRAW-030  # tested-by: REQ-EXCALIDRAW-844  # tested-by: REQ-EXCALIDRAW-845
+# tested-by: REQ-EXCALIDRAW-863  # tested-by: ARCH-EXCALIDRAW-030  # tested-by: REQ-EXCALIDRAW-844  # tested-by: REQ-EXCALIDRAW-845
 # tested-by: ARCH-EXCALIDRAW-031
 # tested-by: ARCH-EXCALIDRAW-032
 # tested-by: ARCH-EXCALIDRAW-034
@@ -1205,6 +1205,58 @@ class CasesExcalidraw034(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-851  #
                 build()
 
 
+    WHOLE = ([{"id": "a", "label": "a label that wraps onto lines", "step": 1},
+              {"id": "b", "sublabel": "b.py"}, {"id": "c"}],
+             [{"src": "a", "dst": "b", "label": "go"}, {"src": "b", "dst": "c"},
+              {"src": "c", "dst": "a", "label": "back"}, {"src": "a", "dst": "b"}],
+             [{"label": "Area", "members": ["b", "c"]}])
+
+    def _pack_whole(self, style="straight"):
+        nodes, edges, groups = self.WHOLE
+        s = eb.Scene(seed=3)
+        s.title("drawn before pack()", (0, -200))
+        return s.pack(nodes, edges, groups=groups, options=eb.PackOptions(edge_style=style))
+
+    def test_a_whole_drawing_raises_no_alarm(self):  # verifies: REQ-EXCALIDRAW-863#CASE-1
+        for style in ("straight", "orthogonal"):
+            self.assertEqual(sorted(self._pack_whole(style)), ["a", "b", "c"])
+
+    def test_overlapping_boxes_do_not_hide_a_connector(self):  # verifies: REQ-EXCALIDRAW-863#CASE-1
+        # two boxes on one spot are the overlap gate's finding, not a missing edge
+        from excalidraw_engine.complete import left_out
+        s = eb.Scene(seed=3)
+        placed = {n: s.box(n, at) for n, at in (("a", (0, 0, 100, 50)), ("b", (0, 0, 100, 50)),
+                                                ("c", (300, 0, 100, 50)))}
+        s.path([(100, 25), (300, 25)])
+        nodes = [{"id": n} for n in placed]
+        for src, lost in (("a", []), ("b", []), ("c", ["edge 'c' -> 'a'"])):
+            edge = {"src": src, "dst": "a" if src == "c" else "c"}
+            self.assertEqual(left_out(s, s.elements, placed, nodes, [edge], []), lost)
+
+    def test_whatever_the_drawing_lacks_is_named(self):  # verifies: REQ-EXCALIDRAW-863#CASE-2  # verifies: REQ-EXCALIDRAW-863#CASE-3
+        # each step is broken in turn, as a bug in it would
+        from excalidraw_engine import pack
+        arrow, label = eb.Scene.arrow, eb.Scene.label
+
+        def one_arrow(scene, a, b, **kw):       # the second a -> b is never drawn
+            if not any(e["type"] == "arrow" and e["startBinding"]
+                       and e["startBinding"]["elementId"] == a for e in scene.elements):
+                return arrow(scene, a, b, **kw)
+        for owner, name, broken, style, lost in (
+                (pack._PackRun, "_route", lambda *a, **k: None, "straight", "edge 'c' -> 'a'"),
+                (pack._PackRun, "_bus", lambda *a, **k: None, "orthogonal", "edge 'b' -> 'c'"),
+                (pack._PackRun, "enclose", lambda *a, **k: None, "straight", "group 'Area'"),
+                (eb.Scene, "arrow", one_arrow, "straight", "edge 'a' -> 'b'"),
+                (eb.Scene, "_arrow_label", lambda *a, **k: None, "straight",
+                 "the label of edge 'a' -> 'b'"),
+                (eb.Scene, "label", lambda s, t, *a, **k: label(s, "other", *a, **k), "straight",
+                 "group 'Area'"),
+                (pack, "fit_text", lambda t, **k: ("cut", 150, 58), "straight",
+                 "the text of node 'a'")):
+            with mock.patch.object(owner, name, broken):
+                with self.assertRaisesRegex(ValueError, "left out: .*" + lost):
+                    self._pack_whole(style)
+
     def test_a_group_that_would_lose_a_member_is_refused(self):  # verifies: REQ-EXCALIDRAW-851#CASE-5
         for members, why in ((["a", "ghost"], "'Area' names 'ghost'"),
                              (["ghost"], "'Area' names 'ghost'"),
@@ -1478,6 +1530,7 @@ class CasesExcalidrawSceneVerb(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-
                           ({"nodes": [ok], "groups": [{"members": "a"}]}, r"groups\[0\]\.members"),
                           ({"nodes": [ok], "notes": [None]}, r"notes\[0\] must be an object"),
                           ({"nodes": [ok], "glossary": [None]}, r"glossary\[0\] must be a \[term"),
+                          ({"nodes": [ok], "glossary": [["term"]]}, r"glossary\[0\] needs a term"),
                           ({"nodes": [ok], "roles": ["blue"]}, "'roles' must be an object")):
             with self.assertRaisesRegex(ValueError, why):
                 eb.scene_from_spec(spec, HERE)

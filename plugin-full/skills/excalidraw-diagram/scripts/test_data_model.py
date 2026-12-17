@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# tested-by: REQ-DATAMODEL-900  # tested-by: REQ-DATAMODEL-901  # tested-by: REQ-DATAMODEL-902  # tested-by: REQ-DATAMODEL-903  # tested-by: REQ-DATAMODEL-904  # tested-by: ARCH-DATAMODEL-036  # tested-by: REQ-DATAMODEL-905  # tested-by: REQ-DATAMODEL-906  # tested-by: REQ-DATAMODEL-907  # tested-by: REQ-DATAMODEL-908  # tested-by: REQ-DATAMODEL-909  # tested-by: REQ-DATAMODEL-910  # tested-by: REQ-DATAMODEL-911  # tested-by: REQ-DATAMODEL-912  # tested-by: REQ-DATAMODEL-913
+# tested-by: REQ-DATAMODEL-917  # tested-by: REQ-DATAMODEL-900  # tested-by: REQ-DATAMODEL-901  # tested-by: REQ-DATAMODEL-902  # tested-by: REQ-DATAMODEL-903  # tested-by: REQ-DATAMODEL-904  # tested-by: ARCH-DATAMODEL-036  # tested-by: REQ-DATAMODEL-905  # tested-by: REQ-DATAMODEL-906  # tested-by: REQ-DATAMODEL-907  # tested-by: REQ-DATAMODEL-908  # tested-by: REQ-DATAMODEL-909  # tested-by: REQ-DATAMODEL-910  # tested-by: REQ-DATAMODEL-911  # tested-by: REQ-DATAMODEL-912  # tested-by: REQ-DATAMODEL-913
 """Tests for the data-model module: DDL parser, table graph, end-to-end scene.
 
 Run:  python -X utf8 -m unittest test_data_model -v   (from this scripts/ dir)
@@ -129,6 +129,68 @@ class TestParseDdl(unittest.TestCase):
                          ("ALTER TABLE ghost ADD FOREIGN KEY (x) REFERENCES a (x);", "ghost")):
             with self.assertRaisesRegex(ValueError, msg):
                 parse_ddl(sql)
+
+
+class TestAlteredTables(unittest.TestCase):
+    """REQ-DATAMODEL-917: added columns, SQL Server scripts, and no REFERENCES left unread."""
+
+    TWO = "CREATE TABLE p (id int PRIMARY KEY); CREATE TABLE c (id int PRIMARY KEY);"
+
+    def test_an_added_column_brings_its_key(self):  # verifies: REQ-DATAMODEL-917#CASE-1
+        for added in ("ADD COLUMN p_id int REFERENCES p (id)", "ADD p_id int REFERENCES p (id)",
+                      "ADD COLUMN IF NOT EXISTS p_id int REFERENCES p (id)",
+                      "ADD (p_id int REFERENCES p (id))",
+                      "ADD COLUMN p_id int AFTER id, ADD FOREIGN KEY (p_id) REFERENCES p (id)"):
+            t = _tables(self.TWO + "ALTER TABLE c %s;" % added)["c"]
+            self.assertEqual([(c.name, c.type) for c in t.columns],
+                             [("id", "int"), ("p_id", "int")], added)
+            self.assertEqual([(f.columns, f.ref_table) for f in t.foreign_keys],
+                             [(["p_id"], "p")], added)
+
+    def test_what_is_not_a_column_adds_none(self):  # verifies: REQ-DATAMODEL-917#CASE-1
+        for added in ("ADD INDEX ix (id)", "ADD CONSTRAINT d DEFAULT (0) FOR id",
+                      "ADD FULLTEXT INDEX ft (id)", "ADD CHECK (id > 0)",
+                      "ADD COLUMN IF NOT EXISTS id int", "DROP COLUMN x, ADD UNIQUE (id)"):
+            t = _tables(self.TWO + "ALTER TABLE c %s;" % added)["c"]
+            self.assertEqual([c.name for c in t.columns], ["id"], added)
+
+    def test_a_sql_server_script_is_read(self):  # verifies: REQ-DATAMODEL-917#CASE-2
+        sql = ("USE [shop]\nGO\nSET ANSI_NULLS ON\nGO\n"
+               "CREATE TABLE [dbo].[customer](\n\t[id] [int] IDENTITY(1,1) NOT NULL,\n"
+               "\t[name] [nvarchar](40) NULL,\n CONSTRAINT [PK_c] PRIMARY KEY CLUSTERED \n(\n"
+               "\t[id] ASC\n)WITH (PAD_INDEX = OFF) ON [PRIMARY]\n) ON [PRIMARY]\nGO\n"
+               "CREATE TABLE [dbo].[sale]([id] [int] NOT NULL, [customer_id] [int] NOT NULL)\ngo\n"
+               "ALTER TABLE [dbo].[sale] ADD  CONSTRAINT [DF]  DEFAULT ((0)) FOR [id]\nGO\n"
+               "ALTER TABLE [dbo].[sale]  WITH %s ADD  CONSTRAINT [FK] FOREIGN KEY([customer_id])\n"
+               "REFERENCES [dbo].[customer] ([id])\nGO\n"
+               "ALTER TABLE [dbo].[sale] CHECK CONSTRAINT [FK]\nGO\n"
+               "ALTER TABLE [dbo].[sale] ADD [note] [text], [seller_id] [int] "
+               "REFERENCES [dbo].[customer] ([id])\nGO\n")
+        for check in ("CHECK", "NOCHECK"):
+            for newline in ("\n", "\r\n"):
+                t = _tables((sql % check).replace("\n", newline))
+                self.assertEqual(t["customer"].primary_key, ["id"])
+                self.assertEqual([(c.name, c.type) for c in t["customer"].columns],
+                                 [("id", "int"), ("name", "nvarchar(40)")])
+                self.assertEqual([c.name for c in t["sale"].columns],
+                                 ["id", "customer_id", "note", "seller_id"])
+                self.assertEqual([(f.columns, f.ref_table, f.ref_columns)
+                                  for f in t["sale"].foreign_keys],
+                                 [(["customer_id"], "customer", ["id"]),
+                                  (["seller_id"], "customer", ["id"])])
+
+    def test_a_references_that_cannot_be_read_is_refused(self):  # verifies: REQ-DATAMODEL-917#CASE-3
+        for bad in ("ALTER TABLE c ADD a int, p_id int REFERENCES p (id);",
+                    "ALTER TABLE c MODIFY COLUMN id int REFERENCES p (id);",
+                    "CREATE TABLE d (x int REFERENCES p (id)) CREATE TABLE e (y int REFERENCES p (id));"):
+            with self.assertRaisesRegex(ValueError, "1 of the . REFERENCES.*cannot be read: "):
+                parse_ddl(self.TWO + bad)
+
+    def test_the_word_references_elsewhere_is_no_alarm(self):  # verifies: REQ-DATAMODEL-917#CASE-3
+        t = _tables(self.TWO + "GRANT REFERENCES ON p TO me; -- REFERENCES p\n"
+                    'ALTER TABLE c ADD COLUMN "references" text DEFAULT \'REFERENCES\';')["c"]
+        self.assertEqual([c.name for c in t.columns], ["id", "references"])
+        self.assertEqual(t.foreign_keys, [])
 
 
 # the test set: every table of the three fixtures with the role a modeller expects

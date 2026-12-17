@@ -168,7 +168,8 @@ Call `s.pack(nodes, edges, groups=…, options=PackOptions(direction="TB"))` dir
 when you want the auto-layout inside a generator that also draws things by hand.
 `scene_from_spec(spec, out_dir, name=None)` builds a description already in memory.
 An entry of the wrong type (`nodes[0] must be an object, not null`) and a group that names an
-unknown node or no node are errors, so nothing you described is left out without a word.
+unknown node or no node are errors. `pack()` then compares the drawing with the description
+and raises `ValueError` if a node, an edge, a group or one of their labels is not in it.
 
 ## The `data-model` command
 
@@ -178,9 +179,10 @@ table holding the key to the table it references). It builds the same graph desc
 `scene --from-json` takes, so layout and gates are unchanged. Standard library only.
 
 - **Reads:** `CREATE TABLE` (columns, inline or table-level `PRIMARY KEY` / `REFERENCES`)
-  and every key an `ALTER TABLE ... ADD` lists, PostgreSQL and generic SQL. Other statements
-  are ignored. A `CREATE TABLE` it cannot read (`AS SELECT`, a duplicate, an `ALTER` on an
-  unknown table) is an error naming the file and the statement, and nothing is written.
+  and every key and column an `ALTER TABLE ... ADD` lists, in PostgreSQL, SQL Server (`GO`,
+  `WITH CHECK ADD`, `CLUSTERED`) and generic SQL. Other statements are ignored. A `CREATE TABLE`
+  it cannot read (`AS SELECT`, a duplicate, an `ALTER` on an unknown table) or a `REFERENCES` it
+  did not understand is an error naming the file and the statement, and nothing is written.
 - **Roles:** each table is a fact (blue), dimension (green), bridge (violet) or unknown
   (grey), shown under its name with a confidence, e.g. `fact · 100%`. The glossary holds
   the reason for every role. The name prefix (`fact_`, `dim_`, `stg_`) is one piece of

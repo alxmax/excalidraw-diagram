@@ -12,6 +12,7 @@ check_arrow_crossings() empty.
 """
 
 from .annotate import numbered_text
+from .complete import left_out
 from .geometry import as_point, fit_text, segments_cross, text_extent
 from .shapes import SUBLABEL_SIZE
 from .style import Font, Paint
@@ -520,15 +521,21 @@ class PackMixin(object):
         edges:   dicts {src, dst, label, dashed}.
         groups:  dicts {label, members: [id, ...]}, each drawn as an enclose() frame.
         options: a PackOptions (direction, spacing, font size, edge style).
-        Returns {node id: scene id} so the caller can keep annotating."""
+        Returns {node id: scene id} so the caller can keep annotating. Raises
+        ValueError when the drawing lacks a node, an edge or a group it was given."""
         # implements: REQ-EXCALIDRAW-851
         # implements: REQ-EXCALIDRAW-858
         graph = validate(nodes, edges)
         validate_groups(groups, graph[0])
+        before = {el["id"] for el in self.elements}
         run = _PackRun(self, graph, at, options or PackOptions())
         layers = run.layers(groups)
         run.measure(layers)
         run.place(layers, groups)
         run.connect(margin=24.0 if groups else 0.0)
         run.enclose(groups)     # after the arrows, so a caption can dodge them
+        new = [el for el in self.elements if el["id"] not in before]    # frames go in front
+        lost = left_out(self, new, run.placed, graph[0].values(), graph[2], groups)
+        if lost:
+            raise ValueError("pack() left out: " + "; ".join(lost))
         return run.placed

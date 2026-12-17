@@ -1,9 +1,9 @@
 ---
 generated: 2026-12-17
 engine: 2026-11-02.2
-nodes: 44
+nodes: 46
 edges: 6
-design pass-rate: 81% (26/32 source files without a design candidate)
+design pass-rate: 82% (27/33 source files without a design candidate)
 ---
 
 # Requirement Map
@@ -58,8 +58,10 @@ graph LR
     REQ_DATAMODEL_914["Three kinds of line and one frame for what is outside the star<br><small>REQ-DATAMODEL-914</small>"]
     REQ_DATAMODEL_915["Five more review rules: key types, dimensions, shared dimensions, lists of keys<br><small>REQ-DATAMODEL-915</small>"]
     REQ_DATAMODEL_916["A keys-only table joining two: bridge or factless fact<br><small>REQ-DATAMODEL-916</small>"]
+    REQ_DATAMODEL_917["Altered tables, SQL Server scripts, and no foreign key left unread<br><small>REQ-DATAMODEL-917</small>"]
     REQ_EXCALIDRAW_849["Colour and term keys: legend() and glossary()<br><small>REQ-EXCALIDRAW-849</small>"]
     REQ_EXCALIDRAW_859["Flipped edges: a source laid out beyond its target<br><small>REQ-EXCALIDRAW-859</small>"]
+    REQ_EXCALIDRAW_863["pack(): nothing asked for is missing from the drawing<br><small>REQ-EXCALIDRAW-863</small>"]
   end
   subgraph sg_misc["misc"]
     SYS_DIAGRAM_001["Stakeholder need — a picture of the system, without a drawing session<br><small>SYS-DIAGRAM-001</small>"]
@@ -128,7 +130,7 @@ _Area-level coupling: one box per area (N caps), arrow A->B = some capability in
 ```mermaid
 graph LR
   a_ARCH["ARCH<br><small>7 caps</small>"]
-  a_REQ["REQ<br><small>36 caps</small>"]
+  a_REQ["REQ<br><small>38 caps</small>"]
   a_misc["misc<br><small>1 caps</small>"]
 ```
 
