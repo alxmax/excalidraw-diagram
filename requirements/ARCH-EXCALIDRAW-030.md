@@ -154,7 +154,8 @@ Every bullet below is binding.
 - `.save(basename, out_dir, gates)` writes both `<basename>.excalidraw` (the
   scene JSON) and `<basename>.html` (a self-contained viewer) in one call and
   raises `RuntimeError` if called more than once on the same `Scene`.
-- `Scene(seed=<int>)` produces byte-identical output across re-runs.
+- `Scene(seed=<int>)` produces byte-identical output across re-runs, in the same process or another.
+- A scene counts as saved only once every file is written, so `.save()` can be retried after a failed write.
 - The builder has no external dependencies — stdlib only.
 
 ## Cases
@@ -178,6 +179,16 @@ CASE-4 — the builder imports only the standard library
   When   their imports are inspected
   Then   every imported module belongs to the Python standard library or to
          `excalidraw_engine` itself
+
+CASE-5 — separate processes agree
+  Given  a seeded graph with two equally wide buses, laid out in six processes
+  When   each process uses a different hash seed
+  Then   all six scenes are identical
+
+CASE-6 — a failed write can be retried
+  Given  a `.save(svg=True)` whose `.svg` cannot be written
+  When   the obstacle is removed and `.save()` is called again on the same scene
+  Then   all three files are written, byte-identical to a first-time save
 
 
 --------------------

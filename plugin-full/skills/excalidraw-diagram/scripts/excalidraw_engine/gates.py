@@ -136,21 +136,22 @@ class GatesMixin(object):
         return self._write(basename, out_dir, offline, svg)
 
     def _write(self, basename, out_dir, offline=None, svg=False):
-        """Write <basename>.excalidraw + .html (+ .svg when asked); return the paths."""
-        os.makedirs(out_dir, exist_ok=True)
+        """Write <basename>.excalidraw + .html (+ .svg when asked); return the paths.
+
+        Everything is rendered before the first write, and the scene counts as saved only
+        after the last one, so a failed write can be retried with the same scene."""
         scene = self.to_dict()
-        p_json = os.path.join(out_dir, basename + ".excalidraw")
-        # newline="\n" on every write: the default translates "\n" to os.linesep,
-        # and the same seeded scene must be the same bytes on every platform.
-        with open(p_json, "w", encoding="utf-8", newline="\n") as f:
-            json.dump(scene, f, ensure_ascii=False, indent=2)
-        p_html = os.path.join(out_dir, basename + ".html")
-        with open(p_html, "w", encoding="utf-8", newline="\n") as f:
-            f.write(html_page(basename, scene, offline))
+        files = [(".excalidraw", json.dumps(scene, ensure_ascii=False, indent=2)),
+                 (".html", html_page(basename, scene, offline))]
+        if svg:
+            files.append((".svg", scene_svg(scene, basename)))
+        os.makedirs(out_dir, exist_ok=True)
+        paths = []
+        for ext, text in files:
+            paths.append(os.path.join(out_dir, basename + ext))
+            # newline="\n" on every write: the default translates "\n" to os.linesep,
+            # and the same seeded scene must be the same bytes on every platform.
+            with open(paths[-1], "w", encoding="utf-8", newline="\n") as f:
+                f.write(text)
         self._saved = True
-        if not svg:
-            return p_json, p_html
-        p_svg = os.path.join(out_dir, basename + ".svg")
-        with open(p_svg, "w", encoding="utf-8", newline="\n") as f:
-            f.write(scene_svg(scene, basename))
-        return p_json, p_html, p_svg
+        return tuple(paths)

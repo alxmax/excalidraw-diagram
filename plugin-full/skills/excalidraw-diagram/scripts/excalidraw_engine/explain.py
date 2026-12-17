@@ -85,17 +85,25 @@ def column_line(name, primary, foreign):
     return " ".join(marks + [name])
 
 
-def glossary(tables, roles, issues, columns, lineage_drawn, outside=False):
+def self_key_line(names):
+    """The line in a table's box for its keys that point back at the same table."""
+    return "points at itself: %s" % ", ".join(names)
+
+
+def glossary(tables, roles, issues, columns, lineage_drawn, outside=False, self_keys=False):
     """[[term, meaning]] for everything the diagram shows, then why each table has its role.
 
     `roles` is classify_tables()'s map; `issues` the review's findings; `outside` is True when
-    a frame of unplaced tables is drawn. Plain words: no
+    a frame of unplaced tables is drawn, `self_keys` when a table points at itself. Plain words: no
     term is explained with another one that is not defined here."""
     # implements: REQ-DATAMODEL-911
     used = [r for r in ("fact", "dimension", "bridge", "unknown")
             if any(c.role == r for c in roles.values())]
     rows = [["Arrow", "an arrow from table A to table B means A holds a key that points at "
                       "a row of B"]]
+    if self_keys:
+        rows.append(["Points at itself", "a key that names another row of the same table, such as "
+                                         "an employee's manager; no arrow is drawn for it"])
     rows += [list(_ROLE_TERM[r]) for r in used]
     if columns:
         rows += [["PK (primary key)", "the column that identifies one row of its own table"],

@@ -15,9 +15,10 @@ satisfies: [ARCH-DATAMODEL-036]
 > model is judged by the same bar as every other diagram.
 
 Every bullet below is binding.
-- `graph_from_tables(tables)` returns a graph description with one node per table and one edge per foreign-key relationship.
+- `graph_from_tables(tables)` returns a graph description with one node per table and one edge per foreign-key relationship between two tables.
 - `graph_from_tables()` merges several foreign keys between the same two tables into one edge labelled with all their columns.
 - `graph_from_tables()` leaves out a foreign key whose target table is not defined, and `unresolved_fks()` lists it.
+- `graph_from_tables()` writes a foreign key to its own table as a line in the table's box, defined in the glossary, and draws no edge for it.
 - `scene_from_ddl(path)` and the `data-model --from-ddl` command save the scene through every gate.
 - `graph_from_tables()` sets a fixed seed, so one schema always produces byte-identical files.
 - The `data-model` command takes `--name`, which sets the diagram's title and its output file name instead of the input's own name.
@@ -47,6 +48,11 @@ CASE-5 — the title is chosen, not inherited
   Given  a dbt project in a folder with an unhelpful name
   When   the `data-model` command is run with `--name Orders`
   Then   the files are called Orders and the title reads Orders
+
+CASE-6 — a table that points at itself
+  Given  an `employees` table whose `manager_id` references `employees`
+  When   `graph_from_tables()` and `scene_from_ddl()` are called
+  Then   the box names `manager_id` as pointing at itself, no edge is drawn and both files are written
 
 ## Context
 **Current implementation**

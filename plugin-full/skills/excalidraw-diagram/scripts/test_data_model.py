@@ -91,6 +91,34 @@ class TestParseDdl(unittest.TestCase):
         self.assertEqual([c.name for c in t.columns], ["key", "n"])
         self.assertEqual(t.columns[0].type, "varchar(20)")
 
+    def test_a_keyword_inside_a_string_is_not_a_constraint(self):  # verifies: REQ-DATAMODEL-900#CASE-5
+        t = _tables("CREATE TABLE users (id int PRIMARY KEY);"
+                    "CREATE TABLE log (id int PRIMARY KEY, "
+                    "msg text DEFAULT 'REFERENCES users(id)', "
+                    "hint text DEFAULT 'PRIMARY KEY', "
+                    "note varchar(9) COMMENT 'it''s NOT NULL', "
+                    "kind enum('a', 'b') NOT NULL, "
+                    "user_id int DEFAULT '0' REFERENCES users (id));")["log"]
+        self.assertEqual([(f.columns, f.ref_table) for f in t.foreign_keys],
+                         [(["user_id"], "users")])
+        self.assertEqual(t.primary_key, ["id"])
+        self.assertTrue(t.column("note").nullable)
+        self.assertEqual((t.column("kind").type, t.column("kind").nullable),
+                         ("enum('a', 'b')", False))
+
+    def test_one_alter_table_adds_every_key_it_lists(self):  # verifies: REQ-DATAMODEL-900#CASE-6
+        tables = "CREATE TABLE p (id int PRIMARY KEY); CREATE TABLE c (id int, a int, b int);"
+        for second in ("ADD CONSTRAINT f", "CONSTRAINT f"):     # SQL Server writes ADD once
+            t = _tables(tables + "ALTER TABLE c ADD PRIMARY KEY (id), %s FOREIGN KEY (a) "
+                        "REFERENCES p (id), ADD FOREIGN KEY (b) REFERENCES p (id);" % second)["c"]
+            self.assertEqual(t.primary_key, ["id"])
+            self.assertEqual([f.columns for f in t.foreign_keys], [["a"], ["b"]], second)
+
+    def test_an_alter_table_that_adds_nothing_is_ignored(self):  # verifies: REQ-DATAMODEL-900#CASE-6
+        t = _tables("CREATE TABLE a (id int PRIMARY KEY); ALTER TABLE a DROP PRIMARY KEY;"
+                    "ALTER TABLE a_id_seq OWNER TO me;")       # pg_dump names sequences here
+        self.assertEqual(t["a"].primary_key, ["id"])
+
     def test_unreadable_create_table_names_the_statement(self):  # verifies: REQ-DATAMODEL-900#CASE-4
         with self.assertRaisesRegex(ValueError, "CREATE TABLE.*AS SELECT"):
             parse_ddl("CREATE TABLE t AS SELECT 1;")
@@ -490,6 +518,24 @@ class TestGraph(unittest.TestCase):
         self.assertNotIn("stg_payments", [e["src"] for e in spec["edges"] if not e.get("dashed")])
         self.assertEqual([(t.name, fk.ref_table) for t, fk in unresolved_fks(tables)],
                          [("stg_payments", "orders")])
+
+    def test_a_key_to_its_own_table_is_written_in_the_box(self):  # verifies: REQ-DATAMODEL-901#CASE-6
+        sql = ("CREATE TABLE employees (id int PRIMARY KEY, name varchar(40), "
+               "manager_id int REFERENCES employees (id));")
+        for columns in (False, True):
+            spec = graph_from_tables(parse_ddl(sql), columns=columns)
+            self.assertEqual(spec["edges"], [])
+            self.assertIn("points at itself: manager_id", spec["nodes"][0]["label"])
+            self.assertIn("Points at itself", [term for term, _ in spec["glossary"]])
+            self.assertNotIn("groups", spec)        # a key joins it: not "outside the star"
+        self.assertNotIn("Points at itself", [term for term, _ in graph_from_tables(
+            parse_ddl(_read("shop_clean.sql")))["glossary"]])
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "staff.sql")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(sql)
+            for made in scene_from_ddl(path, d):
+                self.assertTrue(os.path.isfile(made))
 
     def test_clean_schema_has_nothing_unresolved(self):  # verifies: REQ-DATAMODEL-901#CASE-2
         self.assertEqual(unresolved_fks(parse_ddl(_read("shop_clean.sql"))), [])

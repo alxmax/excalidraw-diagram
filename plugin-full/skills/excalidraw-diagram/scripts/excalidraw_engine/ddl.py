@@ -21,8 +21,9 @@ _CREATE = re.compile(
     r"^\s*CREATE\s+(?:OR\s+REPLACE\s+)?(?:(?:GLOBAL\s+|LOCAL\s+)?(?:TEMP|TEMPORARY)\s+"
     r"|UNLOGGED\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>%s)\s*(?=\()" % _QNAME, _OPT)
 _ALTER = re.compile(
-    r"^\s*ALTER\s+TABLE\s+(?:ONLY\s+)?(?:IF\s+EXISTS\s+)?(?P<name>%s)\s+ADD\s+(?P<item>.+)$"
+    r"^\s*ALTER\s+TABLE\s+(?:ONLY\s+)?(?:IF\s+EXISTS\s+)?(?P<name>%s)\s+(?P<actions>.+)$"
     % _QNAME, _OPT)
+_ADD = re.compile(r"^\s*ADD\s+", _OPT)
 _CONSTRAINT = r"(?:CONSTRAINT\s+%s\s+)?" % _Q
 _PK = re.compile(r"^%sPRIMARY\s+KEY\s*\((?P<cols>[^)]*)\)" % _CONSTRAINT, _OPT)
 _FK = re.compile(
@@ -122,6 +123,17 @@ def _skip_quote(text, i):
     return len(text)
 
 
+def _without_literals(text):
+    """`text` with the inside of every '...' string blanked and every offset kept, so a
+    keyword in a DEFAULT or COMMENT value is never read as a constraint."""
+    out, i = [], 0
+    while i < len(text):
+        j = _skip_quote(text, i) if text[i] in "'\"`" else i + 1
+        out.append("'%s'" % (" " * (j - i - 2)) if text[i] == "'" else text[i:j])
+        i = j
+    return "".join(out)
+
+
 def _split(text, sep):
     """`text` cut at every top-level `sep`: outside quotes and outside parentheses."""
     parts, depth, start, i = [], 0, 0, 0
@@ -180,13 +192,14 @@ def _column(item, table):
     if not m:
         raise ValueError("table %s: cannot read column definition %r" % (table.name, item.strip()))
     name, rest = _ident(m.group("name")), m.group("rest")
-    end = _TYPE_END.search(" " + rest)
+    code = _without_literals(rest)
+    end = _TYPE_END.search(" " + code)
     type_ = " ".join((" " + rest)[:end.start()].split()) if end else " ".join(rest.split())
-    table.columns.append(Column(name, type_, nullable=not re.search(r"\bNOT\s+NULL\b", rest, _OPT)))
-    if re.search(r"\bPRIMARY\s+KEY\b", rest, _OPT):
+    table.columns.append(Column(name, type_, nullable=not re.search(r"\bNOT\s+NULL\b", code, _OPT)))
+    if re.search(r"\bPRIMARY\s+KEY\b", code, _OPT):
         table.primary_key = [name]
         table.columns[-1].nullable = False
-    ref = _INLINE_REF.search(rest)
+    ref = _INLINE_REF.search(code)
     if ref:
         table.foreign_keys.append(ForeignKey(
             [name], _ident(ref.group("ref")), _names(ref.group("rcols") or "")))
@@ -212,13 +225,15 @@ def _create(statement, found):
 
 def _alter(statement, found):
     m = _ALTER.match(statement)
-    if not m:
+    actions = _split(m.group("actions"), ",") if m else []
+    if not any(_ADD.match(a) for a in actions):
         return
     name = _ident(m.group("name"))
     if name not in found:
         raise ValueError("ALTER TABLE names %s, which no CREATE TABLE defines: %s"
                          % (name, _head(statement)))
-    _constraint(m.group("item").strip(), found[name])
+    for action in actions:      # one ALTER may add several keys
+        _constraint(_ADD.sub("", action).strip(), found[name])
 
 
 def parse_ddl(sql):

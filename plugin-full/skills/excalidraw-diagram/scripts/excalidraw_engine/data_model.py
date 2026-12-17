@@ -62,8 +62,8 @@ def graph_from_tables(tables, title=None, seed=1, columns=False, overrides=None,
     edges, seen = [], {}
     for table in tables:
         for fk in table.foreign_keys:
-            if fk.ref_table not in known:
-                continue
+            if fk.ref_table not in known or fk.ref_table == table.name:
+                continue        # a key to its own table is written in the box, see _label()
             label = ", ".join(fk.columns)
             key = (table.name, fk.ref_table)
             if key in seen:
@@ -96,7 +96,8 @@ def graph_from_tables(tables, title=None, seed=1, columns=False, overrides=None,
     spec = {"nodes": nodes, "edges": edges, "seed": seed, "subtitle": subtitle,
             "roles": legend,
             "glossary": explain.glossary(tables, roles, issues, columns, bool(drawn),
-                                         bool(outside))}
+                                         bool(outside),
+                                         any(self_keys(t) for t in tables))}
     if outside:
         spec["groups"] = [{"label": explain.OUTSIDE_LABEL, "members": outside}]
     if title:
@@ -112,6 +113,7 @@ def _outside_star(tables, roles, edges):
     staging model is."""
     # implements: REQ-DATAMODEL-914
     joined = {end for e in edges for end in (e["src"], e["dst"])}
+    joined.update(t.name for t in tables if self_keys(t))
     return [t.name for t in tables if roles[t.name].role == "unknown" and t.name not in joined]
 
 
@@ -133,9 +135,18 @@ def _free_id(wanted, taken):
     return wanted
 
 
+def self_keys(table):
+    """The columns of every foreign key of `table` that points back at `table`."""
+    return [c for fk in table.foreign_keys if fk.ref_table == table.name for c in fk.columns]
+
+
 def _label(table, classification, columns):
-    """The node text: the name, the role badge, then one line per column when asked."""
+    """The node text: the name, the role badge, the keys to the table itself (pack() has no
+    way to draw a loop), then one line per column when asked."""
+    # implements: REQ-DATAMODEL-901
     lines = [table.name, _badge(classification)]
+    if self_keys(table):
+        lines.append(explain.self_key_line(self_keys(table)))
     if columns:
         pk = set(table.primary_key)
         fk = {c for key in table.foreign_keys for c in key.columns}

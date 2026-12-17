@@ -161,6 +161,18 @@ def validate(nodes, edges):
     return specs, ids, links
 
 
+def validate_groups(groups, ids):
+    """ValueError for a group that would be drawn without a member it names, or not at all."""
+    for group in groups:
+        members = [str(m) for m in group.get("members") or ()]
+        if not members:
+            raise ValueError("pack(): group %r has no members" % group.get("label"))
+        for member in members:
+            if member not in ids:
+                raise ValueError("pack(): group %r names %r, which is not a node"
+                                 % (group.get("label"), member))
+
+
 # ---------------------------------------------------------------------------
 # one layout run
 # ---------------------------------------------------------------------------
@@ -403,7 +415,8 @@ class _PackRun(object):
         for k, ids in sources.items():
             far = self.at[k] + self.extent[k]
             room = (self.at[k + 1] - far) / 2.0
-            ordered = sorted(ids, key=lambda n: (reach[n][1] - reach[n][0], reach[n][0]))
+            # the id settles a tie: `ids` is a set, whose order changes between processes
+            ordered = sorted(ids, key=lambda n: (reach[n][1] - reach[n][0], reach[n][0], n))
             for rank, nid in enumerate(ordered):
                 trunk[nid] = far + min(30.0 + 12.0 * rank, room)
         return trunk
@@ -510,7 +523,9 @@ class PackMixin(object):
         Returns {node id: scene id} so the caller can keep annotating."""
         # implements: REQ-EXCALIDRAW-851
         # implements: REQ-EXCALIDRAW-858
-        run = _PackRun(self, validate(nodes, edges), at, options or PackOptions())
+        graph = validate(nodes, edges)
+        validate_groups(groups, graph[0])
+        run = _PackRun(self, graph, at, options or PackOptions())
         layers = run.layers(groups)
         run.measure(layers)
         run.place(layers, groups)

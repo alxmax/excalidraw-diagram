@@ -232,13 +232,14 @@
       "contract": [
         "`Scene` exposes connector helpers: `arrow`, `free_arrow`, `path`, `route_under`.",
         "`.save(basename, out_dir, gates)` writes both `<basename>.excalidraw` (the scene JSON) and `<basename>.html` (a self-contained viewer) in one call and raises `RuntimeError` if called more than once on the same `Scene`.",
-        "`Scene(seed=<int>)` produces byte-identical output across re-runs.",
+        "`Scene(seed=<int>)` produces byte-identical output across re-runs, in the same process or another.",
+        "A scene counts as saved only once every file is written, so `.save()` can be retried after a failed write.",
         "The builder has no external dependencies — stdlib only."
       ],
       "verify": [],
       "notes": [],
       "current_impl": [],
-      "accept": "CASE-1 — connector helpers link two shapes\n  Given  two boxes already placed in a `Scene`\n  When   `arrow(a, b)` is called\n  Then   the scene gains an arrow element bound to both shapes' ids\n\nCASE-2 — one .save() call writes both output files\n  Given  a `Scene` with at least one shape\n  When   `.save(\"demo\", out_dir)` is called\n  Then   both `demo.excalidraw` and `demo.html` exist in `out_dir` after the single call\n\nCASE-3 — a fixed seed reproduces byte-identical output\n  Given  the same shape declarations built twice with `Scene(seed=42)`\n  When   each is saved to its own file\n  Then   the two `.excalidraw` files are byte-for-byte identical\n\nCASE-4 — the builder imports only the standard library\n  Given  `excalidraw_builder.py` and every module of `excalidraw_engine/`\n  When   their imports are inspected\n  Then   every imported module belongs to the Python standard library or to\n         `excalidraw_engine` itself\n\n\n--------------------",
+      "accept": "CASE-1 — connector helpers link two shapes\n  Given  two boxes already placed in a `Scene`\n  When   `arrow(a, b)` is called\n  Then   the scene gains an arrow element bound to both shapes' ids\n\nCASE-2 — one .save() call writes both output files\n  Given  a `Scene` with at least one shape\n  When   `.save(\"demo\", out_dir)` is called\n  Then   both `demo.excalidraw` and `demo.html` exist in `out_dir` after the single call\n\nCASE-3 — a fixed seed reproduces byte-identical output\n  Given  the same shape declarations built twice with `Scene(seed=42)`\n  When   each is saved to its own file\n  Then   the two `.excalidraw` files are byte-for-byte identical\n\nCASE-4 — the builder imports only the standard library\n  Given  `excalidraw_builder.py` and every module of `excalidraw_engine/`\n  When   their imports are inspected\n  Then   every imported module belongs to the Python standard library or to\n         `excalidraw_engine` itself\n\nCASE-5 — separate processes agree\n  Given  a seeded graph with two equally wide buses, laid out in six processes\n  When   each process uses a different hash seed\n  Then   all six scenes are identical\n\nCASE-6 — a failed write can be retried\n  Given  a `.save(svg=True)` whose `.svg` cannot be written\n  When   the obstacle is removed and `.save()` is called again on the same scene\n  Then   all three files are written, byte-identical to a first-time save\n\n\n--------------------",
       "input": "",
       "output": "",
       "desc": "",
@@ -274,19 +275,9 @@
       "milestone": null,
       "priority": "",
       "risks": [],
-      "clauses": 4,
-      "covered": 4,
-      "clarify": [
-        {
-          "rule": "no-failure-case",
-          "severity": "advisory",
-          "basis": "wording",
-          "where": "Cases",
-          "quote": "",
-          "question": "What happens on the failure path -- missing input, invalid value, nothing to do?",
-          "suggest": "Add one case for the way this can go wrong; it is the case implementations skip."
-        }
-      ]
+      "clauses": 6,
+      "covered": 6,
+      "clarify": []
     },
     {
       "id": "REQ-EXCALIDRAW-853",
@@ -324,7 +315,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:820"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:855"
         },
         {
           "role": "implements",
@@ -394,7 +385,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1504"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1559"
         },
         {
           "role": "implements",
@@ -567,7 +558,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:957"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:992"
         },
         {
           "role": "implements",
@@ -652,7 +643,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1707"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1762"
         },
         {
           "role": "implements",
@@ -728,7 +719,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1773"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1828"
         },
         {
           "role": "implements",
@@ -902,7 +893,8 @@
         "`scene_from_json(spec_path, out_dir)` reads a JSON object describing `nodes`, `edges`, `groups` and a `direction`, lays it out with `pack()`, and writes both `<name>.excalidraw` and `<name>.html`. The name comes from the description's `name`, else from the file's own stem.",
         "Every key the description accepts maps to one `Scene` call: `title` and `subtitle` to `title()` and `label()`, `takeaway` to `takeaway()`, `notes` to `note()`, `roles` and `legend` to `legend()`, `glossary` to `glossary()`, `seed` and `accent` to `Scene(seed=..., accent=...)`.",
         "`scene_from_json` saves with every defect gate set to `\"error\"` (`Gates.strict()`), so a description that cannot be drawn readably fails instead of shipping; the design gates warn. `scene_from_spec(spec, out_dir, name)` does the same for a description already in memory, and its `gates=` replaces the default.",
-        "A description the builder cannot use raises `ValueError`, and the CLI turns that into one line on stderr and exit code 1. Invoking `scene` with no description prints usage and exits 2."
+        "A description the builder cannot use raises `ValueError`, and the CLI turns that into one line on stderr and exit code 1. Invoking `scene` with no description prints usage and exits 2.",
+        "`scene_from_spec()` names the list and the index of an entry of the wrong type."
       ],
       "verify": [],
       "notes": [
@@ -914,7 +906,7 @@
         "`CasesExcalidrawSceneVerb` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.",
         "-------------------"
       ],
-      "accept": "CASE-1 — a coordinate-free description writes both files\n  Given  a `graph.json` naming four nodes, four edges and one group, with no\n         coordinate anywhere in it\n  When   `scene --from-json graph.json -o <dir>` runs\n  Then   both files exist in `<dir>` and the scene parses as JSON with\n         `type: \"excalidraw\"` and a non-empty `elements` list\n\nCASE-2 — a seeded description is byte-identical on re-run\n  Given  a description carrying a `seed`\n  When   it is built twice into separate directories\n  Then   the two `.excalidraw` files are byte-for-byte identical\n\nCASE-3 — the title, legend and glossary reach the canvas\n  Given  a description with a `title`, declared `roles` and a `glossary` entry\n  When   it is built\n  Then   the scene contains the title text, the legend's heading, and the\n         glossary line for that entry\n\nCASE-4 — a malformed description exits 1 with one readable line\n  Given  five broken files. One is not JSON. One holds an array, not an object.\n         One has no nodes. One names an unknown node in an edge. One has an\n         `edges` value that is not a list\n  When   the `scene` verb runs on each\n  Then   the process exits 1 and stderr holds one line starting `error: `, with\n         no traceback\n\nCASE-5 — the verb without a description prints usage and exits 2\n  Given  `scene`, or `scene --from-json` with nothing after it\n  When   the CLI runs\n  Then   it exits 2 and prints a usage line",
+      "accept": "CASE-1 — a coordinate-free description writes both files\n  Given  a `graph.json` naming four nodes, four edges and one group, with no\n         coordinate anywhere in it\n  When   `scene --from-json graph.json -o <dir>` runs\n  Then   both files exist in `<dir>` and the scene parses as JSON with\n         `type: \"excalidraw\"` and a non-empty `elements` list\n\nCASE-2 — a seeded description is byte-identical on re-run\n  Given  a description carrying a `seed`\n  When   it is built twice into separate directories\n  Then   the two `.excalidraw` files are byte-for-byte identical\n\nCASE-3 — the title, legend and glossary reach the canvas\n  Given  a description with a `title`, declared `roles` and a `glossary` entry\n  When   it is built\n  Then   the scene contains the title text, the legend's heading, and the\n         glossary line for that entry\n\nCASE-4 — a malformed description exits 1 with one readable line\n  Given  five broken files. One is not JSON. One holds an array, not an object.\n         One has no nodes. One names an unknown node in an edge. One has an\n         `edges` value that is not a list\n  When   the `scene` verb runs on each\n  Then   the process exits 1 and stderr holds one line starting `error: `, with\n         no traceback\n\nCASE-5 — the verb without a description prints usage and exits 2\n  Given  `scene`, or `scene --from-json` with nothing after it\n  When   the CLI runs\n  Then   it exits 2 and prints a usage line\n\nCASE-6 — a wrong entry is named by its place\n  Given  a description with a `null` node, a text edge, or a group whose `members` is not a list\n  When   it is built\n  Then   `ValueError` names the list and the index, such as `nodes[1]`",
       "input": "",
       "output": "",
       "desc": "",
@@ -927,23 +919,23 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1344"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1387"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:77"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:93"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:110"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:126"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
       "risks": [],
-      "clauses": 5,
-      "covered": 5,
+      "clauses": 6,
+      "covered": 6,
       "clarify": []
     },
     {
@@ -1042,7 +1034,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1606"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1661"
         },
         {
           "role": "implements",
@@ -1112,7 +1104,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:978"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1013"
         }
       ],
       "test_exempt": null,
@@ -1168,7 +1160,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1835"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1890"
         },
         {
           "role": "implements",
@@ -1286,7 +1278,8 @@
         "`pack()` sizes every box to its own label, and widens the gap between two layers to fit the widest label on an edge crossing it.",
         "`pack()` draws an edge as a bound arrow only when both its ends sit in neighbouring layers and its straight centre-to-centre line clears every other box. Every other edge is routed.",
         "A routed edge leaves its box through the gap between rows, crosses the diagram in the empty strip between two layers, runs past the diagram in a lane of its own, and returns the same way. Each routed edge gets its own lane.",
-        "`pack()` raises `ValueError` for a description it cannot lay out: no nodes, a duplicate id, an empty id, an edge naming an unknown node, a self-edge, or a direction other than `\"LR\"` or `\"TB\"`."
+        "`pack()` raises `ValueError` for a description it cannot lay out: no nodes, a duplicate id, an empty id, an edge naming an unknown node, a self-edge, or a direction other than `\"LR\"` or `\"TB\"`.",
+        "`pack()` raises `ValueError` for a group with no members or one naming an unknown node."
       ],
       "verify": [],
       "notes": [
@@ -1298,7 +1291,7 @@
         "`CasesExcalidraw034` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.",
         "-------------------"
       ],
-      "accept": "CASE-1 — a back edge becomes a routed connector, never a straight arrow\n  Given  a three-node cycle\n  When   `pack()` lays it out\n  Then   the two forward edges are bound arrows and the cycle-closing edge is an\n         unbound routed connector with more than two points\n\nCASE-2 — layering a 200-node chain does not recurse\n  Given  200 nodes chained one to the next\n  When   `pack()` lays them out\n  Then   every node is placed, no check reports an offender, and no\n         `RecursionError` is raised\n\nCASE-3 — a long edge label widens its gap instead of crowding its arrow\n  Given  two nodes joined by an edge labelled with a phrase wider than the\n         default gap\n  When   `pack()` lays them out\n  Then   `check_arrow_label_fit()` returns empty\n\nCASE-4 — a node's declared role and shape reach the element\n  Given  a node declaring `kind: \"decision\"` and a fill naming a declared role\n  When   `pack()` places it\n  Then   the scene contains a diamond element carrying that role's colour\n\nCASE-5 — an unlayoutable description raises ValueError\n  Given  six broken descriptions. One has no nodes. One repeats an id. One has an\n         empty id. One names an unknown node in an edge. One carries a self-edge.\n         One asks for a direction that is neither `\"LR\"` nor `\"TB\"`\n  When   `pack()` runs on each\n  Then   `ValueError` is raised every time\n\nCASE-6 — a node outside a group stays outside its frame\n  Given  a top-to-bottom graph whose group spans three layers, with a non-member in the middle one\n  When   `pack()` lays it out\n  Then   `check_overlaps()` returns empty\n\nCASE-7 — a frame caption dodges the arrows entering the group\n  Given  a top-to-bottom group whose members receive three arrows through the caption's usual spot\n  When   `pack()` lays it out\n  Then   `check_arrow_crossings()` returns empty",
+      "accept": "CASE-1 — a back edge becomes a routed connector, never a straight arrow\n  Given  a three-node cycle\n  When   `pack()` lays it out\n  Then   the two forward edges are bound arrows and the cycle-closing edge is an\n         unbound routed connector with more than two points\n\nCASE-2 — layering a 200-node chain does not recurse\n  Given  200 nodes chained one to the next\n  When   `pack()` lays them out\n  Then   every node is placed, no check reports an offender, and no\n         `RecursionError` is raised\n\nCASE-3 — a long edge label widens its gap instead of crowding its arrow\n  Given  two nodes joined by an edge labelled with a phrase wider than the\n         default gap\n  When   `pack()` lays them out\n  Then   `check_arrow_label_fit()` returns empty\n\nCASE-4 — a node's declared role and shape reach the element\n  Given  a node declaring `kind: \"decision\"` and a fill naming a declared role\n  When   `pack()` places it\n  Then   the scene contains a diamond element carrying that role's colour\n\nCASE-5 — an unlayoutable description raises ValueError\n  Given  eight broken descriptions. One has no nodes. One repeats an id. One has an\n         empty id. One names an unknown node in an edge. One carries a self-edge.\n         One asks for a direction that is neither `\"LR\"` nor `\"TB\"`. One has a\n         group naming an unknown node. One has a group with no members\n  When   `pack()` runs on each\n  Then   `ValueError` is raised every time\n\nCASE-6 — a node outside a group stays outside its frame\n  Given  a top-to-bottom graph whose group spans three layers, with a non-member in the middle one\n  When   `pack()` lays it out\n  Then   `check_overlaps()` returns empty\n\nCASE-7 — a frame caption dodges the arrows entering the group\n  Given  a top-to-bottom group whose members receive three arrows through the caption's usual spot\n  When   `pack()` lays it out\n  Then   `check_arrow_crossings()` returns empty",
       "input": "",
       "output": "",
       "desc": "",
@@ -1311,11 +1304,11 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1046"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1081"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:511"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:524"
         }
       ],
       "test_exempt": null,
@@ -1331,7 +1324,7 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "There are 9 clauses and 7 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "question": "There are 10 clauses and 7 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
@@ -1373,11 +1366,11 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1046"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1081"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:512"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:525"
         }
       ],
       "test_exempt": null,
@@ -1566,7 +1559,8 @@
       "contract": [
         "`parse_ddl(sql)` returns one table record per `CREATE TABLE`, in order of appearance, with its columns, primary key and foreign keys.",
         "`parse_ddl()` reads `PRIMARY KEY` and `REFERENCES` written inline or as table constraints.",
-        "`parse_ddl()` reads `ALTER TABLE ... ADD ... FOREIGN KEY` and attaches it to the named table.",
+        "`parse_ddl()` reads every `PRIMARY KEY` and `FOREIGN KEY` an `ALTER TABLE ... ADD` lists and attaches it to the named table.",
+        "`parse_ddl()` never reads a keyword inside a quoted string, such as a `DEFAULT` value, as a constraint.",
         "`parse_ddl()` folds unquoted names to lower case, keeps quoted names as written, drops a schema prefix and strips comments.",
         "`parse_ddl()` ignores statements that define no table, and treats MySQL `KEY name (col)` as an index but `key varchar(20)` as a column.",
         "`parse_ddl()` raises `ValueError` for an unreadable `CREATE TABLE`, a table defined twice, an `ALTER TABLE` on an unknown table, or a script without tables."
@@ -1579,7 +1573,7 @@
         "`parse_ddl()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py`.",
         "`TestParseDdl` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
       ],
-      "accept": "CASE-1 — tables and primary keys\n  Given  the six-table demo schema\n  When   `parse_ddl()` reads it\n  Then   six tables come back in order, each with the primary key it declares\n\nCASE-2 — foreign keys in every form\n  Given  foreign keys written inline, as table constraints and through `ALTER TABLE`\n  When   `parse_ddl()` reads them\n  Then   each table lists its foreign keys with the referenced table and columns\n\nCASE-3 — names, comments and index keywords\n  Given  a quoted schema-qualified name, comments holding semicolons and a MySQL `KEY` index\n  When   `parse_ddl()` reads the script\n  Then   the table is named without its schema and the index is not taken for a column\n\nCASE-4 — an unreadable script is refused\n  Given  `CREATE TABLE t AS SELECT 1`, a duplicate table or an `ALTER TABLE` on an unknown table\n  When   `parse_ddl()` reads it\n  Then   `ValueError` is raised naming the offending statement or table",
+      "accept": "CASE-1 — tables and primary keys\n  Given  the six-table demo schema\n  When   `parse_ddl()` reads it\n  Then   six tables come back in order, each with the primary key it declares\n\nCASE-2 — foreign keys in every form\n  Given  foreign keys written inline, as table constraints and through `ALTER TABLE`\n  When   `parse_ddl()` reads them\n  Then   each table lists its foreign keys with the referenced table and columns\n\nCASE-3 — names, comments and index keywords\n  Given  a quoted schema-qualified name, comments holding semicolons and a MySQL `KEY` index\n  When   `parse_ddl()` reads the script\n  Then   the table is named without its schema and the index is not taken for a column\n\nCASE-4 — an unreadable script is refused\n  Given  `CREATE TABLE t AS SELECT 1`, a duplicate table or an `ALTER TABLE` on an unknown table\n  When   `parse_ddl()` reads it\n  Then   `ValueError` is raised naming the offending statement or table\n\nCASE-5 — a keyword inside a string is text\n  Given  columns whose `DEFAULT` or `COMMENT` strings hold `REFERENCES users(id)`, `PRIMARY KEY` and `NOT NULL`\n  When   `parse_ddl()` reads them\n  Then   the strings add no key, and the real constraints beside them are still read\n\nCASE-6 — one ALTER TABLE adds several keys\n  Given  an `ALTER TABLE` that adds a primary key and two foreign keys, and one that adds nothing\n  When   `parse_ddl()` reads them\n  Then   all three keys reach the table, and the statement that adds nothing is ignored",
       "input": "",
       "output": "",
       "desc": "",
@@ -1596,15 +1590,15 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:229"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:244"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
       "risks": [],
-      "clauses": 4,
-      "covered": 4,
+      "clauses": 6,
+      "covered": 6,
       "clarify": [
         {
           "rule": "clause-without-case",
@@ -1612,7 +1606,7 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "There are 6 clauses and 4 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "question": "There are 7 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
@@ -1626,9 +1620,10 @@
       "title": "Tables as the graph the builder already draws",
       "intent": "The module adds no layout and no renderer. It describes the tables as nodes and foreign keys as edges, and the existing `pack()` and gates do the rest, so a data model is judged by the same bar as every other diagram.",
       "contract": [
-        "`graph_from_tables(tables)` returns a graph description with one node per table and one edge per foreign-key relationship.",
+        "`graph_from_tables(tables)` returns a graph description with one node per table and one edge per foreign-key relationship between two tables.",
         "`graph_from_tables()` merges several foreign keys between the same two tables into one edge labelled with all their columns.",
         "`graph_from_tables()` leaves out a foreign key whose target table is not defined, and `unresolved_fks()` lists it.",
+        "`graph_from_tables()` writes a foreign key to its own table as a line in the table's box, defined in the glossary, and draws no edge for it.",
         "`scene_from_ddl(path)` and the `data-model --from-ddl` command save the scene through every gate.",
         "`graph_from_tables()` sets a fixed seed, so one schema always produces byte-identical files.",
         "The `data-model` command takes `--name`, which sets the diagram's title and its output file name instead of the input's own name."
@@ -1639,7 +1634,7 @@
         "`graph_from_tables()`, `unresolved_fks()` and `scene_from_ddl()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py`; the verb in `cli.py`.",
         "`TestGraph`, `TestScene` and `TestCli` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
       ],
-      "accept": "CASE-1 — one node per table, one edge per relationship\n  Given  the demo schema and a table with two foreign keys to one dimension\n  When   `graph_from_tables()` is called\n  Then   there is one node per table, and the two keys share one edge labelled with both columns\n\nCASE-2 — an unresolved foreign key is listed, not drawn\n  Given  a table whose foreign key names a table the script never defines\n  When   `graph_from_tables()` and `unresolved_fks()` are called\n  Then   the graph holds no edge for it, and `unresolved_fks()` returns that key\n\nCASE-3 — the scene passes every gate\n  Given  the demo, clean and no-prefix schemas\n  When   `scene_from_ddl()` or the `data-model` command is run\n  Then   both files are written without a failed gate, and a call with no input is a usage error\n\nCASE-4 — the output is byte-stable\n  Given  one DDL file\n  When   `scene_from_ddl()` is run twice\n  Then   the two `.excalidraw` files are identical byte for byte\n\nCASE-5 — the title is chosen, not inherited\n  Given  a dbt project in a folder with an unhelpful name\n  When   the `data-model` command is run with `--name Orders`\n  Then   the files are called Orders and the title reads Orders",
+      "accept": "CASE-1 — one node per table, one edge per relationship\n  Given  the demo schema and a table with two foreign keys to one dimension\n  When   `graph_from_tables()` is called\n  Then   there is one node per table, and the two keys share one edge labelled with both columns\n\nCASE-2 — an unresolved foreign key is listed, not drawn\n  Given  a table whose foreign key names a table the script never defines\n  When   `graph_from_tables()` and `unresolved_fks()` are called\n  Then   the graph holds no edge for it, and `unresolved_fks()` returns that key\n\nCASE-3 — the scene passes every gate\n  Given  the demo, clean and no-prefix schemas\n  When   `scene_from_ddl()` or the `data-model` command is run\n  Then   both files are written without a failed gate, and a call with no input is a usage error\n\nCASE-4 — the output is byte-stable\n  Given  one DDL file\n  When   `scene_from_ddl()` is run twice\n  Then   the two `.excalidraw` files are identical byte for byte\n\nCASE-5 — the title is chosen, not inherited\n  Given  a dbt project in a folder with an unhelpful name\n  When   the `data-model` command is run with `--name Orders`\n  Then   the files are called Orders and the title reads Orders\n\nCASE-6 — a table that points at itself\n  Given  an `employees` table whose `manager_id` references `employees`\n  When   `graph_from_tables()` and `scene_from_ddl()` are called\n  Then   the box names `manager_id` as pointing at itself, no edge is drawn and both files are written",
       "input": "",
       "output": "",
       "desc": "",
@@ -1660,15 +1655,19 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:217"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:146"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:228"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
       "risks": [],
-      "clauses": 5,
-      "covered": 5,
+      "clauses": 6,
+      "covered": 6,
       "clarify": [
         {
           "rule": "clause-without-case",
@@ -1676,7 +1675,7 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "There are 6 clauses and 5 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "question": "There are 7 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
@@ -2027,7 +2026,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:239"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:250"
         },
         {
           "role": "implements",
@@ -2211,7 +2210,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:240"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:251"
         }
       ],
       "test_exempt": null,
@@ -2275,7 +2274,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/explain.py:94"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/explain.py:99"
         }
       ],
       "test_exempt": null,
@@ -2335,7 +2334,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:241"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:252"
         }
       ],
       "test_exempt": null,
@@ -2388,7 +2387,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:123"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:125"
         },
         {
           "role": "implements",
@@ -2439,7 +2438,7 @@
       "members": [
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:113"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:114"
         }
       ],
       "test_exempt": null,
@@ -2707,11 +2706,11 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1461"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1516"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:172"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:184"
         }
       ],
       "test_exempt": null,
@@ -3300,17 +3299,26 @@
     },
     {
       "month": "2026-12",
-      "count": 3,
+      "count": 4,
       "first": "2026-12-07",
-      "last": "2026-12-16",
+      "last": "2026-12-17",
       "versions": [
         "v2.22.3",
         "v2.22.4",
-        "v2.22.5"
+        "v2.22.5",
+        "v2.22.6"
       ],
-      "landmark": "v2.22.5",
-      "headline": "The directory edition no longer points at MCP tools it does not declare",
+      "landmark": "v2.22.6",
+      "headline": "Nothing described is lost or invented without a word",
       "entries": [
+        {
+          "version": "v2.22.6",
+          "date": "2026-12-17",
+          "headline": "Nothing described is lost or invented without a word",
+          "body": "**Nothing described is lost or invented without a word.** Full edition.\n\n- `data-model` no longer reads a keyword inside a string as a constraint: `DEFAULT\n  'REFERENCES users(id)'` drew a foreign key that does not exist, and `DEFAULT 'PRIMARY KEY'`\n  moved the table's primary key to that column.\n- `data-model` reads every key one `ALTER TABLE` adds. It kept the first and dropped the rest.\n- `data-model` draws a table whose foreign key points at itself (an employee's manager)\n  instead of failing: the box says \"points at itself: manager_id\" and the glossary defines it.\n- With `edge_style=\"orthogonal\"`, two equally wide buses in one layer swapped places from one\n  process to the next, so a seeded scene was not byte-identical. The node id now settles the tie.\n- A group that names an unknown node, or no node, raises `ValueError` from `pack()`. The\n  frame used to lose that member, or disappear, and the call reported success. **A\n  description that relied on this now fails**; correct the group's `members`.\n- An entry of the wrong type in a graph description is named by its place (`nodes[0] must be\n  an object, not null`). `build_scene` returned an internal error instead.\n- `save()` can be retried on the same scene after a failed write.",
+          "first_commit": "2026-12-17",
+          "last_commit": "2026-12-17"
+        },
         {
           "version": "v2.22.5",
           "date": "2026-12-16",
@@ -3638,10 +3646,10 @@
   ],
   "design": {
     "files": 32,
-    "clean_files": 27,
-    "score": 84,
+    "clean_files": 26,
+    "score": 81,
     "candidates": {
-      "encapsulation": 5,
+      "encapsulation": 6,
       "abstraction": 0,
       "inheritance": 0,
       "polymorphism": 0,
@@ -3673,12 +3681,20 @@
         "detail": "`arrow` takes 7 parameters (over 6)"
       },
       {
+        "pillar": "encapsulation",
+        "kind": "long-parameter-list",
+        "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/explain.py",
+        "line": 93,
+        "name": "glossary",
+        "detail": "`glossary` takes 7 parameters (over 6)"
+      },
+      {
         "pillar": "standards",
         "kind": "file-too-long",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py",
         "line": 1,
         "name": "pack.py",
-        "detail": "520 lines (over 500)"
+        "detail": "535 lines (over 500)"
       },
       {
         "pillar": "encapsulation",

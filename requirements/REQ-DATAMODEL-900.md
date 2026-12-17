@@ -17,7 +17,8 @@ satisfies: [ARCH-DATAMODEL-036]
 Every bullet below is binding.
 - `parse_ddl(sql)` returns one table record per `CREATE TABLE`, in order of appearance, with its columns, primary key and foreign keys.
 - `parse_ddl()` reads `PRIMARY KEY` and `REFERENCES` written inline or as table constraints.
-- `parse_ddl()` reads `ALTER TABLE ... ADD ... FOREIGN KEY` and attaches it to the named table.
+- `parse_ddl()` reads every `PRIMARY KEY` and `FOREIGN KEY` an `ALTER TABLE ... ADD` lists and attaches it to the named table.
+- `parse_ddl()` never reads a keyword inside a quoted string, such as a `DEFAULT` value, as a constraint.
 - `parse_ddl()` folds unquoted names to lower case, keeps quoted names as written, drops a schema prefix and strips comments.
 - `parse_ddl()` ignores statements that define no table, and treats MySQL `KEY name (col)` as an index but `key varchar(20)` as a column.
 - `parse_ddl()` raises `ValueError` for an unreadable `CREATE TABLE`, a table defined twice, an `ALTER TABLE` on an unknown table, or a script without tables.
@@ -42,6 +43,16 @@ CASE-4 — an unreadable script is refused
   Given  `CREATE TABLE t AS SELECT 1`, a duplicate table or an `ALTER TABLE` on an unknown table
   When   `parse_ddl()` reads it
   Then   `ValueError` is raised naming the offending statement or table
+
+CASE-5 — a keyword inside a string is text
+  Given  columns whose `DEFAULT` or `COMMENT` strings hold `REFERENCES users(id)`, `PRIMARY KEY` and `NOT NULL`
+  When   `parse_ddl()` reads them
+  Then   the strings add no key, and the real constraints beside them are still read
+
+CASE-6 — one ALTER TABLE adds several keys
+  Given  an `ALTER TABLE` that adds a primary key and two foreign keys, and one that adds nothing
+  When   `parse_ddl()` reads them
+  Then   all three keys reach the table, and the statement that adds nothing is ignored
 
 ## Context
 **Notes**

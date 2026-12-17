@@ -143,6 +143,7 @@ Every bullet below is binding.
 - `pack()` raises `ValueError` for a description it cannot lay out: no nodes, a
   duplicate id, an empty id, an edge naming an unknown node, a self-edge, or a
   direction other than `"LR"` or `"TB"`.
+- `pack()` raises `ValueError` for a group with no members or one naming an unknown node.
 
 ## Cases
 CASE-1 — a back edge becomes a routed connector, never a straight arrow
@@ -169,9 +170,10 @@ CASE-4 — a node's declared role and shape reach the element
   Then   the scene contains a diamond element carrying that role's colour
 
 CASE-5 — an unlayoutable description raises ValueError
-  Given  six broken descriptions. One has no nodes. One repeats an id. One has an
+  Given  eight broken descriptions. One has no nodes. One repeats an id. One has an
          empty id. One names an unknown node in an edge. One carries a self-edge.
-         One asks for a direction that is neither `"LR"` nor `"TB"`
+         One asks for a direction that is neither `"LR"` nor `"TB"`. One has a
+         group naming an unknown node. One has a group with no members
   When   `pack()` runs on each
   Then   `ValueError` is raised every time
 

@@ -167,6 +167,8 @@ viewer, so a scene that comes back edited can be matched to the description by i
 Call `s.pack(nodes, edges, groups=…, options=PackOptions(direction="TB"))` directly
 when you want the auto-layout inside a generator that also draws things by hand.
 `scene_from_spec(spec, out_dir, name=None)` builds a description already in memory.
+An entry of the wrong type (`nodes[0] must be an object, not null`) and a group that names an
+unknown node or no node are errors, so nothing you described is left out without a word.
 
 ## The `data-model` command
 
@@ -176,7 +178,7 @@ table holding the key to the table it references). It builds the same graph desc
 `scene --from-json` takes, so layout and gates are unchanged. Standard library only.
 
 - **Reads:** `CREATE TABLE` (columns, inline or table-level `PRIMARY KEY` / `REFERENCES`)
-  and `ALTER TABLE ... ADD ... FOREIGN KEY`, PostgreSQL and generic SQL. Other statements
+  and every key an `ALTER TABLE ... ADD` lists, PostgreSQL and generic SQL. Other statements
   are ignored. A `CREATE TABLE` it cannot read (`AS SELECT`, a duplicate, an `ALTER` on an
   unknown table) is an error naming the file and the statement, and nothing is written.
 - **Roles:** each table is a fact (blue), dimension (green), bridge (violet) or unknown
@@ -191,6 +193,8 @@ table holding the key to the table it references). It builds the same graph desc
   then the fewest crossing pairs; every second one in schema order is the baseline, and the answer
   beyond eight fact-like tables. With many facts crossings remain: measured on a five-fact schema,
   11 crossing pairs became 9 and routed loops 3 became 1; with two facts, 1 became 0.
+- **A key to its own table** (an employee's manager) is a line in the box, "points at itself:
+  manager_id", defined in the glossary; no arrow is drawn for it.
 - **Outside the star:** a table the rules could not place (role unknown) that no foreign key and no
   `ref()` line joins is drawn in one frame labelled "outside the star", not as a box that looks forgotten.
   A line routed round the diagram is grey, and dashed only when its own edge is, so it is not mistaken

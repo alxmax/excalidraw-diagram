@@ -774,6 +774,41 @@ class CasesExcalidraw030(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-844  #
                 c2 = f.read()
         self.assertEqual(c1, c2)
 
+    def test_a_seeded_layout_is_the_same_in_every_process(self):  # verifies: REQ-EXCALIDRAW-845#CASE-5
+        # string hashing is salted per process, so a set's order is too: only separate
+        # processes can show a layout that depends on it. Two buses here tie on reach.
+        code = ("import excalidraw_builder as eb, json\n"
+                "s = eb.Scene(seed=7)\n"
+                "s.pack([{'id': n} for n in 'ACDB'], [{'src': a, 'dst': b} for a in 'AB' for b in 'CD'],"
+                " options=eb.PackOptions(edge_style='orthogonal'))\n"
+                "print(json.dumps(s.to_dict()))")
+        seen = set()
+        for salt in range(6):
+            r = subprocess.run([sys.executable, "-X", "utf8", "-c", code], cwd=HERE,
+                               env=dict(os.environ, PYTHONHASHSEED=str(salt)),
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            seen.add(r.stdout)
+        self.assertEqual(len(seen), 1)
+
+    def test_a_failed_write_can_be_retried(self):  # verifies: REQ-EXCALIDRAW-845#CASE-6
+        def build():
+            s = eb.Scene(seed=1)
+            s.box("Only", (0, 0))
+            return s
+        with tempfile.TemporaryDirectory() as d:
+            blocker = os.path.join(d, "x.svg")
+            os.mkdir(blocker)                       # a directory there: the svg cannot open
+            s = build()
+            with self.assertRaises(OSError):
+                s.save("x", out_dir=d, svg=True)
+            os.rmdir(blocker)
+            retried = s.save("x", out_dir=d, svg=True)
+            fresh = build().save("x", out_dir=os.path.join(d, "fresh"), svg=True)
+            for a, b in zip(retried, fresh):
+                with open(a, "rb") as fa, open(b, "rb") as fb:
+                    self.assertEqual(fa.read(), fb.read(), a)
+
     def test_overlapping_boxes_raise_on_a_default_save_naming_both(self):  # verifies: ARCH-EXCALIDRAW-030#CASE-2
         s = eb.Scene(seed=1)
         s.box("Left", (0, 0, 120, 60))
@@ -1170,6 +1205,14 @@ class CasesExcalidraw034(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-851  #
                 build()
 
 
+    def test_a_group_that_would_lose_a_member_is_refused(self):  # verifies: REQ-EXCALIDRAW-851#CASE-5
+        for members, why in ((["a", "ghost"], "'Area' names 'ghost'"),
+                             (["ghost"], "'Area' names 'ghost'"),
+                             ([], "'Area' has no members")):
+            with self.assertRaisesRegex(ValueError, why):
+                eb.Scene(seed=19).pack([{"id": "a"}], groups=[{"label": "Area",
+                                                              "members": members}])
+
     def test_a_node_outside_a_group_stays_outside_its_frame(self):  # verifies: REQ-EXCALIDRAW-851#CASE-6
         nodes = [{"id": i} for i in ("c", "cart", "q", "pay", "back", "paid", "ship")]
         edges = [{"src": "c", "dst": "cart"}, {"src": "cart", "dst": "q"},
@@ -1426,6 +1469,18 @@ class CasesExcalidrawSceneVerb(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-
                 self.assertEqual(r.returncode, 1, "%s: %s" % (name, r.stderr))
                 self.assertTrue(r.stderr.startswith("error: "), r.stderr)
                 self.assertNotIn("Traceback", r.stderr)
+
+    def test_a_wrong_entry_is_named_by_its_list_and_index(self):  # verifies: REQ-EXCALIDRAW-850#CASE-6
+        ok = {"id": "a"}
+        for spec, why in (({"nodes": [ok, None]}, r"nodes\[1\] must be an object, not null"),
+                          ({"nodes": [ok], "edges": ["a"]}, r'edges\[0\] must be an object, not "a"'),
+                          ({"nodes": [ok], "groups": [7]}, r"groups\[0\] must be an object"),
+                          ({"nodes": [ok], "groups": [{"members": "a"}]}, r"groups\[0\]\.members"),
+                          ({"nodes": [ok], "notes": [None]}, r"notes\[0\] must be an object"),
+                          ({"nodes": [ok], "glossary": [None]}, r"glossary\[0\] must be a \[term"),
+                          ({"nodes": [ok], "roles": ["blue"]}, "'roles' must be an object")):
+            with self.assertRaisesRegex(ValueError, why):
+                eb.scene_from_spec(spec, HERE)
 
     def test_the_verb_without_a_spec_exits_2_with_usage(self):  # verifies: REQ-EXCALIDRAW-850#CASE-5
         for args in (["scene"], ["scene", "--from-json"], ["scene", "-o", "out"]):
