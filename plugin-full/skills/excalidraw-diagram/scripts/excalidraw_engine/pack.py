@@ -12,6 +12,7 @@ check_arrow_crossings() empty.
 """
 
 from .annotate import numbered_text
+from .complete import left_out
 from .geometry import as_point, fit_text, segments_cross, text_extent
 from .shapes import SUBLABEL_SIZE
 from .style import Font, Paint
@@ -159,6 +160,18 @@ def validate(nodes, edges):
                              "through" % src)
         links.append(edge)
     return specs, ids, links
+
+
+def validate_groups(groups, ids):
+    """ValueError for a group that would be drawn without a member it names, or not at all."""
+    for group in groups:
+        members = [str(m) for m in group.get("members") or ()]
+        if not members:
+            raise ValueError("pack(): group %r has no members" % group.get("label"))
+        for member in members:
+            if member not in ids:
+                raise ValueError("pack(): group %r names %r, which is not a node"
+                                 % (group.get("label"), member))
 
 
 # ---------------------------------------------------------------------------
@@ -403,7 +416,8 @@ class _PackRun(object):
         for k, ids in sources.items():
             far = self.at[k] + self.extent[k]
             room = (self.at[k + 1] - far) / 2.0
-            ordered = sorted(ids, key=lambda n: (reach[n][1] - reach[n][0], reach[n][0]))
+            # the id settles a tie: `ids` is a set, whose order changes between processes
+            ordered = sorted(ids, key=lambda n: (reach[n][1] - reach[n][0], reach[n][0], n))
             for rank, nid in enumerate(ordered):
                 trunk[nid] = far + min(30.0 + 12.0 * rank, room)
         return trunk
@@ -507,13 +521,21 @@ class PackMixin(object):
         edges:   dicts {src, dst, label, dashed}.
         groups:  dicts {label, members: [id, ...]}, each drawn as an enclose() frame.
         options: a PackOptions (direction, spacing, font size, edge style).
-        Returns {node id: scene id} so the caller can keep annotating."""
+        Returns {node id: scene id} so the caller can keep annotating. Raises
+        ValueError when the drawing lacks a node, an edge or a group it was given."""
         # implements: REQ-EXCALIDRAW-851
         # implements: REQ-EXCALIDRAW-858
-        run = _PackRun(self, validate(nodes, edges), at, options or PackOptions())
+        graph = validate(nodes, edges)
+        validate_groups(groups, graph[0])
+        before = {el["id"] for el in self.elements}
+        run = _PackRun(self, graph, at, options or PackOptions())
         layers = run.layers(groups)
         run.measure(layers)
         run.place(layers, groups)
         run.connect(margin=24.0 if groups else 0.0)
         run.enclose(groups)     # after the arrows, so a caption can dodge them
+        new = [el for el in self.elements if el["id"] not in before]    # frames go in front
+        lost = left_out(self, new, run.placed, graph[0].values(), graph[2], groups)
+        if lost:
+            raise ValueError("pack() left out: " + "; ".join(lost))
         return run.placed

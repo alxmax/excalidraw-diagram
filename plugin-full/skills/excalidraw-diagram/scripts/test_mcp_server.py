@@ -145,6 +145,14 @@ class TestTools(unittest.TestCase):
         self.assertIn("ghost", text)
         self.assertNotIn("\n", text)
 
+    def test_a_malformed_graph_is_a_tool_error_naming_the_entry(self):  # verifies: REQ-EXCALIDRAW-852#CASE-3
+        for graph, why in (({"nodes": [None]}, "nodes[0]"),
+                           (dict(GRAPH, groups=[{"label": "Area", "members": ["ghost"]}]), "ghost")):
+            result = call("build_scene", {"graph": graph, "out_dir": self.tmp})
+            self.assertTrue(result["isError"], result)
+            self.assertIn(why, result["content"][0]["text"])
+        self.assertEqual(os.listdir(self.tmp), [])      # nothing is written
+
     def test_render_html_and_discover_repo(self):  # verifies: REQ-EXCALIDRAW-852#CASE-4
         call("build_scene", {"graph": GRAPH, "out_dir": self.tmp, "name": "src"})
         html_dir = os.path.join(self.tmp, "html")

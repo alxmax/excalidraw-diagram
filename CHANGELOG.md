@@ -1,5 +1,33 @@
 # Changelog
 
+## plugin `v2.23.0` — 2026-12-17
+
+**Nothing described is lost or invented without a word.** Full edition.
+
+- `pack()` compares the finished drawing with what it was given and raises `ValueError` if a
+  node, an edge, a group or one of their labels is missing. The gates judge the layout, so
+  none of them could see a relation that was never drawn.
+- `data-model` reads columns added by `ALTER TABLE ... ADD [COLUMN]`, with their keys, and
+  scripts exported by SQL Server Management Studio: `GO`, `WITH CHECK ADD`, bracketed types
+  and `PRIMARY KEY CLUSTERED`, which used to become a column called `constraint`.
+- **A `REFERENCES` the parser cannot read is now an error** naming the statement. It used to
+  be skipped, and the diagram lacked the relation.
+- `data-model` no longer reads a keyword inside a string as a constraint: `DEFAULT
+  'REFERENCES users(id)'` drew a foreign key that does not exist, and `DEFAULT 'PRIMARY KEY'`
+  moved the table's primary key to that column.
+- `data-model` reads every key one `ALTER TABLE` adds. It kept the first and dropped the rest.
+- `data-model` draws a table whose foreign key points at itself (an employee's manager)
+  instead of failing: the box says "points at itself: manager_id" and the glossary defines it.
+- With `edge_style="orthogonal"`, two equally wide buses in one layer swapped places from one
+  process to the next, so a seeded scene was not byte-identical. The node id now settles the tie.
+- A group that names an unknown node, or no node, raises `ValueError` from `pack()`. The
+  frame used to lose that member, or disappear, and the call reported success. **A
+  description that relied on this now fails**; correct the group's `members`.
+- An entry of the wrong type in a graph description is named by its place (`nodes[0] must be
+  an object, not null`). `build_scene` returned an internal error instead. A glossary entry
+  with no meaning is an error too; it was dropped.
+- `save()` can be retried on the same scene after a failed write.
+
 ## plugin `v2.22.5` — 2026-12-16
 
 **The directory edition no longer points at MCP tools it does not declare.**

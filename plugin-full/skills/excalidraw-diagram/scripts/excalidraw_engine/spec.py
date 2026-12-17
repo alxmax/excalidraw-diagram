@@ -34,18 +34,37 @@ from .scene import Scene
 from .style import Font
 
 
+# the type each list's entries must have, with its JSON name
+_ENTRIES = {"nodes": (dict, "an object"), "edges": (dict, "an object"),
+            "groups": (dict, "an object"), "notes": (dict, "an object"),
+            "glossary": ((list, tuple), "a [term, meaning] list")}
+
+
 def _checked(spec, where):
-    """`spec`'s nodes, edges and groups, or ValueError naming `where`."""
+    """`spec`'s nodes, edges and groups, or ValueError naming `where` and the entry."""
     if not isinstance(spec, dict):
         raise ValueError("%s must hold a JSON object, not a %s"
                          % (where, type(spec).__name__))
     nodes = spec.get("nodes")
     if not isinstance(nodes, list) or not nodes:
         raise ValueError("%s needs a non-empty 'nodes' list" % where)
-    edges, groups = spec.get("edges") or [], spec.get("groups") or []
-    for name, value in (("edges", edges), ("groups", groups)):
-        if not isinstance(value, list):
+    for name, (kind, wanted) in _ENTRIES.items():
+        entries = spec.get(name) or []
+        if not isinstance(entries, (list, tuple)):
             raise ValueError("%s: '%s' must be a list" % (where, name))
+        for i, entry in enumerate(entries):
+            if not isinstance(entry, kind):
+                raise ValueError("%s: %s[%d] must be %s, not %s"
+                                 % (where, name, i, wanted, json.dumps(entry, default=repr)))
+    for i, entry in enumerate(spec.get("glossary") or []):
+        if len(entry) < 2:
+            raise ValueError("%s: glossary[%d] needs a term and a meaning" % (where, i))
+    edges, groups = spec.get("edges") or [], spec.get("groups") or []
+    for i, group in enumerate(groups):
+        if not isinstance(group.get("members") or [], (list, tuple)):
+            raise ValueError("%s: groups[%d].members must be a list of node ids" % (where, i))
+    if not isinstance(spec.get("roles") or {}, dict):
+        raise ValueError("%s: 'roles' must be an object of name: colour" % where)
     return nodes, edges, groups
 
 
@@ -83,7 +102,7 @@ def scene_from_spec(spec, out_dir, name=None, offline=None, svg=False, gates=Non
                                             edge_style=str(spec.get("edge_style",
                                                                     "straight"))))
     for note in spec.get("notes") or []:
-        target = str(note.get("target", "")) if isinstance(note, dict) else ""
+        target = str(note.get("target", ""))
         if target not in placed:
             raise ValueError("the graph description: a note's target %r is not a node"
                              % target)
@@ -95,7 +114,7 @@ def scene_from_spec(spec, out_dir, name=None, offline=None, svg=False, gates=Non
     if spec.get("legend", bool(spec.get("roles"))) and scene.roles:
         key = scene.rect(scene.legend(at=(40, key_y), title="What the colours mean"))
         glossary_x = max(glossary_x, int(key.x + key.w) + 40)   # clear of a wide legend
-    entries = [(str(t[0]), str(t[1])) for t in spec.get("glossary") or [] if len(t) >= 2]
+    entries = [(str(t[0]), str(t[1])) for t in spec.get("glossary") or []]
     if entries:
         scene.glossary(entries, (glossary_x, key_y))
     return scene.save(str(name or spec.get("name") or "diagram"), out_dir,

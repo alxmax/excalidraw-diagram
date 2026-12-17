@@ -28,6 +28,8 @@ Every bullet below is binding.
   that. [[REQ-EXCALIDRAW-858]] details the behaviour.
 - An edge can be flipped, laying its source out beyond its target, so two sources that share targets
   do not cross. [[REQ-EXCALIDRAW-859]] details the behaviour.
+- `pack()` refuses to return a drawing that lacks something it was given. [[REQ-EXCALIDRAW-863]] details
+  the behaviour.
 - A layout `pack()` produces passes the same gates a hand-written generator's does.
   Passing is the definition of a finished layout: a run that places every node and
   leaves a shape sitting on another one has failed.
@@ -143,6 +145,7 @@ Every bullet below is binding.
 - `pack()` raises `ValueError` for a description it cannot lay out: no nodes, a
   duplicate id, an empty id, an edge naming an unknown node, a self-edge, or a
   direction other than `"LR"` or `"TB"`.
+- `pack()` raises `ValueError` for a group with no members or one naming an unknown node.
 
 ## Cases
 CASE-1 — a back edge becomes a routed connector, never a straight arrow
@@ -169,9 +172,10 @@ CASE-4 — a node's declared role and shape reach the element
   Then   the scene contains a diamond element carrying that role's colour
 
 CASE-5 — an unlayoutable description raises ValueError
-  Given  six broken descriptions. One has no nodes. One repeats an id. One has an
+  Given  eight broken descriptions. One has no nodes. One repeats an id. One has an
          empty id. One names an unknown node in an edge. One carries a self-edge.
-         One asks for a direction that is neither `"LR"` nor `"TB"`
+         One asks for a direction that is neither `"LR"` nor `"TB"`. One has a
+         group naming an unknown node. One has a group with no members
   When   `pack()` runs on each
   Then   `ValueError` is raised every time
 

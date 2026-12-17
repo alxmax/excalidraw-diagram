@@ -22,16 +22,20 @@
       "reason": "2.0.0: the Scene API takes at/paint/font/Gates values, the builder became the excalidraw_engine package, and the MCP server was added; contracts renamed to match, obligations unchanged, and REQ-853/REQ-852 added"
     },
     "ARCH-EXCALIDRAW-034": {
-      "hash": "d92307d27b57",
-      "reason": "ARCH-EXCALIDRAW-034: pack() picks the routing strip with the fewest connector crossings (CASE-5)"
+      "hash": "9626deeeb832",
+      "reason": "v2.23.0: pack() completeness check, altered tables and SQL Server scripts, unread REFERENCES refused"
     },
     "ARCH-RELEASE-035": {
       "hash": "a29e804efb66",
       "reason": "plugin/ -> plugin-full/ folder move for the directory submission"
     },
+    "REQ-DATAMODEL-900": {
+      "hash": "053b2b983e84",
+      "reason": "v2.22.6: keywords in strings, several keys per ALTER, self keys, refused groups, named entries, process-independent seeds, retryable save"
+    },
     "REQ-DATAMODEL-901": {
-      "hash": "e8e1c86f61ac",
-      "reason": "--name flag (901), searched sides (913), outside-the-star frame and routed look (914), viewer fits the scene (854)"
+      "hash": "7593d9b01d56",
+      "reason": "v2.22.6: keywords in strings, several keys per ALTER, self keys, refused groups, named entries, process-independent seeds, retryable save"
     },
     "REQ-DATAMODEL-902": {
       "hash": "5891f69e4f1d",
@@ -46,8 +50,8 @@
       "reason": "2.0.0: the Scene API takes at/paint/font/Gates values, the builder became the excalidraw_engine package, and the MCP server was added; contracts renamed to match, obligations unchanged, and REQ-853/REQ-852 added"
     },
     "REQ-EXCALIDRAW-845": {
-      "hash": "93c0f5a395cb",
-      "reason": "2.0.0: the Scene API takes at/paint/font/Gates values, the builder became the excalidraw_engine package, and the MCP server was added; contracts renamed to match, obligations unchanged, and REQ-853/REQ-852 added"
+      "hash": "04a900ddf822",
+      "reason": "v2.22.6: keywords in strings, several keys per ALTER, self keys, refused groups, named entries, process-independent seeds, retryable save"
     },
     "REQ-EXCALIDRAW-846": {
       "hash": "5ac8045389f2",
@@ -66,12 +70,12 @@
       "reason": "2.0.0: the Scene API takes at/paint/font/Gates values, the builder became the excalidraw_engine package, and the MCP server was added; contracts renamed to match, obligations unchanged, and REQ-853/REQ-852 added"
     },
     "REQ-EXCALIDRAW-850": {
-      "hash": "8b5f0a553ac5",
-      "reason": "visual hierarchy pass: three design gates (focus, node budget, orthogonal), elbow arrows, sublabels and the teaching additions; strict() leaves design gates warning"
+      "hash": "057eb8d31f02",
+      "reason": "v2.22.6: keywords in strings, several keys per ALTER, self keys, refused groups, named entries, process-independent seeds, retryable save"
     },
     "REQ-EXCALIDRAW-851": {
-      "hash": "e0b7380e2a31",
-      "reason": "REQ-846/847: crossing and overlap also judge enclose() frames; REQ-851: pack() clears non-members out of frames and draws arrows before frames"
+      "hash": "433056f6f9bd",
+      "reason": "v2.22.6: keywords in strings, several keys per ALTER, self keys, refused groups, named entries, process-independent seeds, retryable save"
     },
     "REQ-EXCALIDRAW-852": {
       "hash": "d46256e2aa1f",

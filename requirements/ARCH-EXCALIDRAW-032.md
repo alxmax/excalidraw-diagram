@@ -177,6 +177,7 @@ Every bullet below is binding.
 - A description the builder cannot use raises `ValueError`, and the CLI turns that
   into one line on stderr and exit code 1. Invoking `scene` with no description
   prints usage and exits 2.
+- `scene_from_spec()` names the list and the index of an entry of the wrong type.
 
 ## Cases
 CASE-1 — a coordinate-free description writes both files
@@ -209,6 +210,11 @@ CASE-5 — the verb without a description prints usage and exits 2
   Given  `scene`, or `scene --from-json` with nothing after it
   When   the CLI runs
   Then   it exits 2 and prints a usage line
+
+CASE-6 — a wrong entry is named by its place
+  Given  a description with a `null` node, a text edge, or a group whose `members` is not a list
+  When   it is built
+  Then   `ValueError` names the list and the index, such as `nodes[1]`
 
 ## Context
 **Notes**

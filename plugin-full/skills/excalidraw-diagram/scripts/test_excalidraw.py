@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# tested-by: ARCH-EXCALIDRAW-030  # tested-by: REQ-EXCALIDRAW-844  # tested-by: REQ-EXCALIDRAW-845
+# tested-by: REQ-EXCALIDRAW-863  # tested-by: ARCH-EXCALIDRAW-030  # tested-by: REQ-EXCALIDRAW-844  # tested-by: REQ-EXCALIDRAW-845
 # tested-by: ARCH-EXCALIDRAW-031
 # tested-by: ARCH-EXCALIDRAW-032
 # tested-by: ARCH-EXCALIDRAW-034
@@ -774,6 +774,41 @@ class CasesExcalidraw030(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-844  #
                 c2 = f.read()
         self.assertEqual(c1, c2)
 
+    def test_a_seeded_layout_is_the_same_in_every_process(self):  # verifies: REQ-EXCALIDRAW-845#CASE-5
+        # string hashing is salted per process, so a set's order is too: only separate
+        # processes can show a layout that depends on it. Two buses here tie on reach.
+        code = ("import excalidraw_builder as eb, json\n"
+                "s = eb.Scene(seed=7)\n"
+                "s.pack([{'id': n} for n in 'ACDB'], [{'src': a, 'dst': b} for a in 'AB' for b in 'CD'],"
+                " options=eb.PackOptions(edge_style='orthogonal'))\n"
+                "print(json.dumps(s.to_dict()))")
+        seen = set()
+        for salt in range(6):
+            r = subprocess.run([sys.executable, "-X", "utf8", "-c", code], cwd=HERE,
+                               env=dict(os.environ, PYTHONHASHSEED=str(salt)),
+                               capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            seen.add(r.stdout)
+        self.assertEqual(len(seen), 1)
+
+    def test_a_failed_write_can_be_retried(self):  # verifies: REQ-EXCALIDRAW-845#CASE-6
+        def build():
+            s = eb.Scene(seed=1)
+            s.box("Only", (0, 0))
+            return s
+        with tempfile.TemporaryDirectory() as d:
+            blocker = os.path.join(d, "x.svg")
+            os.mkdir(blocker)                       # a directory there: the svg cannot open
+            s = build()
+            with self.assertRaises(OSError):
+                s.save("x", out_dir=d, svg=True)
+            os.rmdir(blocker)
+            retried = s.save("x", out_dir=d, svg=True)
+            fresh = build().save("x", out_dir=os.path.join(d, "fresh"), svg=True)
+            for a, b in zip(retried, fresh):
+                with open(a, "rb") as fa, open(b, "rb") as fb:
+                    self.assertEqual(fa.read(), fb.read(), a)
+
     def test_overlapping_boxes_raise_on_a_default_save_naming_both(self):  # verifies: ARCH-EXCALIDRAW-030#CASE-2
         s = eb.Scene(seed=1)
         s.box("Left", (0, 0, 120, 60))
@@ -1170,6 +1205,66 @@ class CasesExcalidraw034(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-851  #
                 build()
 
 
+    WHOLE = ([{"id": "a", "label": "a label that wraps onto lines", "step": 1},
+              {"id": "b", "sublabel": "b.py"}, {"id": "c"}],
+             [{"src": "a", "dst": "b", "label": "go"}, {"src": "b", "dst": "c"},
+              {"src": "c", "dst": "a", "label": "back"}, {"src": "a", "dst": "b"}],
+             [{"label": "Area", "members": ["b", "c"]}])
+
+    def _pack_whole(self, style="straight"):
+        nodes, edges, groups = self.WHOLE
+        s = eb.Scene(seed=3)
+        s.title("drawn before pack()", (0, -200))
+        return s.pack(nodes, edges, groups=groups, options=eb.PackOptions(edge_style=style))
+
+    def test_a_whole_drawing_raises_no_alarm(self):  # verifies: REQ-EXCALIDRAW-863#CASE-1
+        for style in ("straight", "orthogonal"):
+            self.assertEqual(sorted(self._pack_whole(style)), ["a", "b", "c"])
+
+    def test_overlapping_boxes_do_not_hide_a_connector(self):  # verifies: REQ-EXCALIDRAW-863#CASE-1
+        # two boxes on one spot are the overlap gate's finding, not a missing edge
+        from excalidraw_engine.complete import left_out
+        s = eb.Scene(seed=3)
+        placed = {n: s.box(n, at) for n, at in (("a", (0, 0, 100, 50)), ("b", (0, 0, 100, 50)),
+                                                ("c", (300, 0, 100, 50)))}
+        s.path([(100, 25), (300, 25)])
+        nodes = [{"id": n} for n in placed]
+        for src, lost in (("a", []), ("b", []), ("c", ["edge 'c' -> 'a'"])):
+            edge = {"src": src, "dst": "a" if src == "c" else "c"}
+            self.assertEqual(left_out(s, s.elements, placed, nodes, [edge], []), lost)
+
+    def test_whatever_the_drawing_lacks_is_named(self):  # verifies: REQ-EXCALIDRAW-863#CASE-2  # verifies: REQ-EXCALIDRAW-863#CASE-3
+        # each step is broken in turn, as a bug in it would
+        from excalidraw_engine import pack
+        arrow, label = eb.Scene.arrow, eb.Scene.label
+
+        def one_arrow(scene, a, b, **kw):       # the second a -> b is never drawn
+            if not any(e["type"] == "arrow" and e["startBinding"]
+                       and e["startBinding"]["elementId"] == a for e in scene.elements):
+                return arrow(scene, a, b, **kw)
+        for owner, name, broken, style, lost in (
+                (pack._PackRun, "_route", lambda *a, **k: None, "straight", "edge 'c' -> 'a'"),
+                (pack._PackRun, "_bus", lambda *a, **k: None, "orthogonal", "edge 'b' -> 'c'"),
+                (pack._PackRun, "enclose", lambda *a, **k: None, "straight", "group 'Area'"),
+                (eb.Scene, "arrow", one_arrow, "straight", "edge 'a' -> 'b'"),
+                (eb.Scene, "_arrow_label", lambda *a, **k: None, "straight",
+                 "the label of edge 'a' -> 'b'"),
+                (eb.Scene, "label", lambda s, t, *a, **k: label(s, "other", *a, **k), "straight",
+                 "group 'Area'"),
+                (pack, "fit_text", lambda t, **k: ("cut", 150, 58), "straight",
+                 "the text of node 'a'")):
+            with mock.patch.object(owner, name, broken):
+                with self.assertRaisesRegex(ValueError, "left out: .*" + lost):
+                    self._pack_whole(style)
+
+    def test_a_group_that_would_lose_a_member_is_refused(self):  # verifies: REQ-EXCALIDRAW-851#CASE-5
+        for members, why in ((["a", "ghost"], "'Area' names 'ghost'"),
+                             (["ghost"], "'Area' names 'ghost'"),
+                             ([], "'Area' has no members")):
+            with self.assertRaisesRegex(ValueError, why):
+                eb.Scene(seed=19).pack([{"id": "a"}], groups=[{"label": "Area",
+                                                              "members": members}])
+
     def test_a_node_outside_a_group_stays_outside_its_frame(self):  # verifies: REQ-EXCALIDRAW-851#CASE-6
         nodes = [{"id": i} for i in ("c", "cart", "q", "pay", "back", "paid", "ship")]
         edges = [{"src": "c", "dst": "cart"}, {"src": "cart", "dst": "q"},
@@ -1426,6 +1521,19 @@ class CasesExcalidrawSceneVerb(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-
                 self.assertEqual(r.returncode, 1, "%s: %s" % (name, r.stderr))
                 self.assertTrue(r.stderr.startswith("error: "), r.stderr)
                 self.assertNotIn("Traceback", r.stderr)
+
+    def test_a_wrong_entry_is_named_by_its_list_and_index(self):  # verifies: REQ-EXCALIDRAW-850#CASE-6
+        ok = {"id": "a"}
+        for spec, why in (({"nodes": [ok, None]}, r"nodes\[1\] must be an object, not null"),
+                          ({"nodes": [ok], "edges": ["a"]}, r'edges\[0\] must be an object, not "a"'),
+                          ({"nodes": [ok], "groups": [7]}, r"groups\[0\] must be an object"),
+                          ({"nodes": [ok], "groups": [{"members": "a"}]}, r"groups\[0\]\.members"),
+                          ({"nodes": [ok], "notes": [None]}, r"notes\[0\] must be an object"),
+                          ({"nodes": [ok], "glossary": [None]}, r"glossary\[0\] must be a \[term"),
+                          ({"nodes": [ok], "glossary": [["term"]]}, r"glossary\[0\] needs a term"),
+                          ({"nodes": [ok], "roles": ["blue"]}, "'roles' must be an object")):
+            with self.assertRaisesRegex(ValueError, why):
+                eb.scene_from_spec(spec, HERE)
 
     def test_the_verb_without_a_spec_exits_2_with_usage(self):  # verifies: REQ-EXCALIDRAW-850#CASE-5
         for args in (["scene"], ["scene", "--from-json"], ["scene", "-o", "out"]):

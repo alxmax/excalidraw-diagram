@@ -1,10 +1,11 @@
 """SQL DDL -> tables: the first half of the data-model module.
 
 Reads `CREATE TABLE` (columns, primary keys, foreign keys, inline or table-level) and
-`ALTER TABLE ... ADD [CONSTRAINT n] PRIMARY|FOREIGN KEY` for PostgreSQL and generic
+`ALTER TABLE ... ADD` (keys and columns) for PostgreSQL, SQL Server and generic
 SQL, with the standard library only. Every other statement (indexes, inserts, comments,
-schemas) is ignored; a `CREATE TABLE` this parser cannot read raises ValueError naming
-the statement, because a table silently dropped would draw a confident, wrong diagram.
+schemas) is ignored; a `CREATE TABLE` or a REFERENCES this parser cannot read raises
+ValueError naming the statement, because a table or a relation silently dropped would
+draw a confident, wrong diagram.
 
 Names are folded the way SQL folds them: unquoted -> lower case, quoted kept as written,
 and a schema prefix (`public.orders`) dropped, so two schemas holding a same-named
@@ -21,10 +22,21 @@ _CREATE = re.compile(
     r"^\s*CREATE\s+(?:OR\s+REPLACE\s+)?(?:(?:GLOBAL\s+|LOCAL\s+)?(?:TEMP|TEMPORARY)\s+"
     r"|UNLOGGED\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>%s)\s*(?=\()" % _QNAME, _OPT)
 _ALTER = re.compile(
-    r"^\s*ALTER\s+TABLE\s+(?:ONLY\s+)?(?:IF\s+EXISTS\s+)?(?P<name>%s)\s+ADD\s+(?P<item>.+)$"
+    r"^\s*ALTER\s+TABLE\s+(?:ONLY\s+)?(?:IF\s+EXISTS\s+)?(?P<name>%s)\s+(?P<actions>.+)$"
     % _QNAME, _OPT)
+# SQL Server writes WITH CHECK ADD, or WITH NOCHECK ADD
+_ADD = re.compile(r"^\s*(?:WITH\s+(?:NO)?CHECK\s+)?ADD\b\s*", _OPT)
+_ADD_COLUMN = re.compile(r"^(?:COLUMN\s+)?(?:IF\s+NOT\s+EXISTS\s+)?", _OPT)
+# what ADD may be followed by when it adds no column (COLUMN itself is optional)
+_NOT_COLUMN = re.compile(r"^(?:CONSTRAINT|PRIMARY|FOREIGN|UNIQUE|CHECK|EXCLUDE|INDEX|KEY|FULLTEXT|"
+                         r"SPATIAL|PARTITION|DEFAULT|PERIOD\s+FOR)\b", _OPT)
+_REFERENCES = re.compile(r"\bREFERENCES\b", re.I)
+_QUOTED_NAME = re.compile(r'"[^"]*"|`[^`]*`|\[[^\]]*\]')
+# SQL Server's batch separator: GO alone on its line
+_GO = re.compile(r"^[ \t]*GO(?:[ \t]+\d+)?[ \t\r]*$", re.I | re.M)
 _CONSTRAINT = r"(?:CONSTRAINT\s+%s\s+)?" % _Q
-_PK = re.compile(r"^%sPRIMARY\s+KEY\s*\((?P<cols>[^)]*)\)" % _CONSTRAINT, _OPT)
+_PK = re.compile(r"^%sPRIMARY\s+KEY\s*(?:(?:NON)?CLUSTERED\s*)?\((?P<cols>[^)]*)\)"
+                 % _CONSTRAINT, _OPT)
 _FK = re.compile(
     r"^%sFOREIGN\s+KEY\s*\((?P<cols>[^)]*)\)\s*REFERENCES\s+(?P<ref>%s)\s*(?:\((?P<rcols>[^)]*)\))?"
     % (_CONSTRAINT, _QNAME), _OPT)
@@ -34,7 +46,7 @@ _IGNORED_ITEM = re.compile(r"^(?:%s(?:UNIQUE|CHECK|EXCLUDE)\b|LIKE\b|(?:UNIQUE\s
                            r"\s*(?:%s\s*)?\(\s*[A-Za-z_`\"\[])" % (_CONSTRAINT, _Q), _OPT)
 _COLUMN = re.compile(r"^(?P<name>%s)\s*(?P<rest>.*)$" % _Q, _OPT)
 _TYPE_END = re.compile(r"\s+(?:NOT|NULL|DEFAULT|PRIMARY|REFERENCES|UNIQUE|CHECK|CONSTRAINT|"
-                       r"GENERATED|COLLATE|AUTO_INCREMENT|IDENTITY)\b", _OPT)
+                       r"GENERATED|COLLATE|AUTO_INCREMENT|IDENTITY|AFTER|FIRST)\b", _OPT)
 _INLINE_REF = re.compile(r"\bREFERENCES\s+(?P<ref>%s)\s*(?:\((?P<rcols>[^)]*)\))?" % _QNAME, _OPT)
 
 
@@ -84,7 +96,9 @@ def _ident(text):
 
 
 def _names(text):
-    return [_ident(p) for p in _split(text, ",") if p.strip()]
+    """The identifiers of a key's column list, without a sort order (`id ASC`)."""
+    return [_ident(re.sub(r"\s+(?:ASC|DESC)\s*$", "", p, flags=re.I))
+            for p in _split(text, ",") if p.strip()]
 
 
 def _clean(sql):
@@ -122,6 +136,17 @@ def _skip_quote(text, i):
     return len(text)
 
 
+def _without_literals(text):
+    """`text` with the inside of every '...' string blanked and every offset kept, so a
+    keyword in a DEFAULT or COMMENT value is never read as a constraint."""
+    out, i = [], 0
+    while i < len(text):
+        j = _skip_quote(text, i) if text[i] in "'\"`" else i + 1
+        out.append("'%s'" % (" " * (j - i - 2)) if text[i] == "'" else text[i:j])
+        i = j
+    return "".join(out)
+
+
 def _split(text, sep):
     """`text` cut at every top-level `sep`: outside quotes and outside parentheses."""
     parts, depth, start, i = [], 0, 0, 0
@@ -140,6 +165,14 @@ def _split(text, sep):
         i += 1
     parts.append(text[start:])
     return parts
+
+
+def _statements(sql):
+    """The statements of a script, without comments: cut at `;` and at SQL Server's GO."""
+    text = _clean(sql)
+    for m in _GO.finditer(_without_literals(text)):
+        text = text[:m.start()] + ";" * (m.end() - m.start()) + text[m.end():]
+    return _split(text, ";")
 
 
 def _body(statement, start):
@@ -180,13 +213,15 @@ def _column(item, table):
     if not m:
         raise ValueError("table %s: cannot read column definition %r" % (table.name, item.strip()))
     name, rest = _ident(m.group("name")), m.group("rest")
-    end = _TYPE_END.search(" " + rest)
+    code = _without_literals(rest)
+    end = _TYPE_END.search(" " + code)
     type_ = " ".join((" " + rest)[:end.start()].split()) if end else " ".join(rest.split())
-    table.columns.append(Column(name, type_, nullable=not re.search(r"\bNOT\s+NULL\b", rest, _OPT)))
-    if re.search(r"\bPRIMARY\s+KEY\b", rest, _OPT):
+    type_ = re.sub(r"^\[([^\]]+)\]", r"\1", type_)         # SQL Server's [int]
+    table.columns.append(Column(name, type_, nullable=not re.search(r"\bNOT\s+NULL\b", code, _OPT)))
+    if re.search(r"\bPRIMARY\s+KEY\b", code, _OPT):
         table.primary_key = [name]
         table.columns[-1].nullable = False
-    ref = _INLINE_REF.search(rest)
+    ref = _INLINE_REF.search(code)
     if ref:
         table.foreign_keys.append(ForeignKey(
             [name], _ident(ref.group("ref")), _names(ref.group("rcols") or "")))
@@ -212,30 +247,62 @@ def _create(statement, found):
 
 def _alter(statement, found):
     m = _ALTER.match(statement)
-    if not m:
+    actions = _split(m.group("actions"), ",") if m else []
+    if not any(_ADD.match(a) for a in actions):
         return
     name = _ident(m.group("name"))
     if name not in found:
         raise ValueError("ALTER TABLE names %s, which no CREATE TABLE defines: %s"
                          % (name, _head(statement)))
-    _constraint(m.group("item").strip(), found[name])
+    for action in actions:      # one ALTER may add several keys and columns
+        item = _ADD.sub("", action).strip()
+        # SQL Server writes ADD once for the whole list, and only it quotes names with [
+        adds = _ADD.match(action) or item.startswith("[")
+        for part in _split(_body(item, 0), ",") if item.startswith("(") else [item]:
+            _added(part.strip(), found[name], adds)
+
+
+def _added(item, table, adds):
+    """Apply one item of an ALTER TABLE to `table`: a key, or a new column when the item
+    `adds` something. A column the table already has is left as it is."""
+    if _constraint(item, table) or not adds or _NOT_COLUMN.match(item):
+        return
+    item = _ADD_COLUMN.sub("", item)
+    m = _COLUMN.match(item)
+    if not (m and table.column(_ident(m.group("name")))):
+        _column(item, table)
+
+
+def _count_keys(found):
+    return sum(len(t.foreign_keys) for t in found.values())
+
+
+def _all_read(statement, read):
+    """ValueError when `statement` holds more REFERENCES than the `read` foreign keys."""
+    written = len(_REFERENCES.findall(_QUOTED_NAME.sub("", _without_literals(statement))))
+    if written > read:
+        raise ValueError("%d of the %d REFERENCES in this statement cannot be read: %s"
+                         % (written - read, written, _head(statement)))
 
 
 def parse_ddl(sql):
     """The tables a DDL script defines, in order of appearance, as a list of Table.
 
-    Raises ValueError when a CREATE TABLE cannot be read, a table is defined twice, an
-    ALTER TABLE names an unknown table, or the script defines no table at all."""
+    Raises ValueError when a CREATE TABLE or a REFERENCES cannot be read, a table is
+    defined twice, an ALTER TABLE names an unknown table, or the script defines no table."""
     # implements: REQ-DATAMODEL-900
+    # implements: REQ-DATAMODEL-917
     found = {}
-    for statement in _split(_clean(sql), ";"):
-        head = statement.lstrip()[:12].upper()
+    for statement in _statements(sql):
+        head, before = statement.lstrip()[:12].upper(), _count_keys(found)
         if head.startswith("CREATE"):
             if re.match(r"CREATE\s+(?:OR\s+REPLACE\s+)?(?:(?:GLOBAL\s+|LOCAL\s+)?"
                         r"(?:TEMP|TEMPORARY)\s+|UNLOGGED\s+)?TABLE\b", statement.lstrip(), _OPT):
                 _create(statement, found)
-        elif head.startswith("ALTER"):
+                _all_read(statement, _count_keys(found) - before)
+        elif re.match(r"ALTER\s+TABLE\b", statement.lstrip(), _OPT):
             _alter(statement, found)
+            _all_read(statement, _count_keys(found) - before)
     if not found:
         raise ValueError("no CREATE TABLE statement found")
     return list(found.values())
