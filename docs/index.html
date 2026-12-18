@@ -63,15 +63,19 @@
       <h2>From prompt to <em>picture.</em></h2>
       <div class="walk">
         <div class="steps" role="group" aria-label="Walkthrough steps">
-          <button aria-pressed="true"><strong>Describe the flow</strong><span>Tell Claude Code what happens when someone signs in. Name the parts that need to talk to each other.</span></button>
-          <button aria-pressed="false"><strong>Follow the request</strong><span>The Python builder places the nodes and routes the arrows. Seven layout checks catch issues like overlaps and clipped text.</span></button>
-          <button aria-pressed="false"><strong>Open the result</strong><span>Edit the shapes in Excalidraw or send the standalone HTML viewer. The recipient can open it offline.</span></button>
+          <button aria-pressed="true"><strong>Ask in plain English</strong><span>Open your project in Claude Code and ask for a diagram.</span></button>
+          <button aria-pressed="false"><strong>See the connections</strong><span>Claude reads the code. The plugin lays out the diagram and checks it for overlaps.</span></button>
+          <button aria-pressed="false"><strong>Open the result</strong><span>Edit the diagram in Excalidraw or share the HTML file. It opens offline.</span></button>
         </div>
         <div class="player">
+          <div class="demo-picker" role="group" aria-label="Walkthrough example">
+            <button aria-pressed="true" data-demo="repo">This repo</button>
+            <button aria-pressed="false" data-demo="login">Sign-in flow</button>
+          </div>
           <div id="slides">
-            <div class="slide prompt"><small>Claude Code</small><q>Draw a sign-in sequence with a browser, API gateway, auth server and user database. Include the wrong-password case.</q></div>
-            <div class="slide" hidden><svg id="flow" viewBox="0 0 560 300" role="img" aria-label="The browser sends a request to the API gateway, which passes it to the auth server. The server checks the user database."></svg></div>
-            <div class="slide" hidden><button class="result"><img src="sequence_diagram.png" loading="lazy" alt="View the full sign-in sequence diagram"></button><div class="filetypes">sign-in.excalidraw &nbsp; + &nbsp; sign-in.html</div></div>
+            <div class="slide prompt"><small>Claude Code</small><q>Turn this repo into an Excalidraw diagram.</q></div>
+            <div class="slide" hidden><svg id="flow" viewBox="0 0 560 300" role="img" aria-label="Claude Code uses the skill and the Python builder to generate the diagram."></svg></div>
+            <div class="slide" hidden><button class="result"><img src="repo_map.png" loading="lazy" alt="Open the repository map"></button><div class="filetypes">repo_map.excalidraw + repo_map.html</div></div>
           </div>
           <div class="transport"><button id="toggle" aria-label="Play walkthrough" data-icon="play"></button><progress max="1" value="0" aria-label="Walkthrough progress"></progress><span>1 / 3</span><button aria-label="Replay walkthrough" data-icon="reset" id="replay"></button></div>
         </div>

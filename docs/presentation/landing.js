@@ -31,9 +31,8 @@
     zoom.classList.toggle('large',on);$('#size').textContent=on?'Fit diagram':'Zoom in';
     zoom.scrollTo(0,0);
   }
-  function preview(i){
+  function preview([file,name,desc]){
     pauseDemo();
-    const [file,name,desc]=examples[i];
     $('#example-title').textContent=name;
     $('.zoom img').src=file+'.png';$('.zoom img').alt=desc;
     $('.bar a').href=file+'.png';
@@ -51,7 +50,7 @@
     sheet.className='poster';
     sheet.onclick=e=>{
       if(dragged && e.detail) return;
-      if(i===current) preview(i);
+      if(i===current) preview(examples[i]);
       else show(i);
     };
     posters.push(sheet);
@@ -119,10 +118,45 @@
   const steps=all('.steps button'), slides=all('.slide');
   const duration=5200;
   let progress=0, start=0, frame=0, active=-1;
-  $('#flow').innerHTML=`<path d="M205 72H350M430 109V188M350 226H207" stroke="currentColor" stroke-width="3" fill="none" stroke-dasharray="7 6"/>
-    <path d="M338 64l12 8-12 8M422 176l8 12 8-12M219 218l-12 8 12 8" stroke="currentColor" stroke-width="3" fill="none"/>`+
-    ['Browser','API gateway','Auth server','User database'].map((name,i)=>
-      `<g transform="translate(${i===1||i===2?430:127} ${i>1?226:72})"><rect x="-78" y="-35" width="156" height="70" rx="12" fill="${['#e3e7ed','#badfff','#badfff','#aff0cc'][i]}" stroke="#1b2138" stroke-width="2.5"/><text y="7" font-size="18" text-anchor="middle" fill="#1b2138">${name}</text></g>`).join('');
+  const choices=all('.demo-picker button');
+  const demos={
+    repo:{
+      prompt:$('.prompt q').textContent,
+      nodes:['Claude Code','Skill','Python builder','Diagram'],
+      description:$('#flow').getAttribute('aria-label'),
+      result:['repo_map','Repository map','The plugin files, diagram builder and CI checks'],
+      basename:'repo_map'
+    },
+    login:{
+      prompt:'Explain how this works with an Excalidraw diagram.',
+      nodes:['Browser','API gateway','Auth server','User database'],
+      description:'The API gateway passes the browser request to the auth server, which checks the user database.',
+      result:examples.find(([file])=>file==='sequence_diagram'),
+      basename:'sign-in'
+    }
+  };
+  let demo;
+  function selectDemo(key){
+    if(demo===demos[key])return;
+    const wasPlaying=Boolean(frame);
+    pauseDemo();
+    demo=demos[key];
+    choices.forEach(button=>button.setAttribute('aria-pressed',button.dataset.demo===key));
+    $('.prompt q').textContent=demo.prompt;
+    $('#flow').setAttribute('aria-label',demo.description);
+    const [file,title]=demo.result;
+    $('.result img').src=file+'.png';
+    $('.result img').alt='Open '+title;
+    $('.filetypes').textContent=demo.basename+'.excalidraw + '+demo.basename+'.html';
+    $('#flow').innerHTML=`<path d="M205 72H350M430 109V188M350 226H207" stroke="currentColor" stroke-width="3" fill="none" stroke-dasharray="7 6"/>
+      <path d="M338 64l12 8-12 8M422 176l8 12 8-12M219 218l-12 8 12 8" stroke="currentColor" stroke-width="3" fill="none"/>`+
+      demo.nodes.map((name,i)=>
+        `<g transform="translate(${i===1||i===2?430:127} ${i>1?226:72})"><rect x="-78" y="-35" width="156" height="70" rx="12" fill="${['#e3e7ed','#badfff','#badfff','#aff0cc'][i]}" stroke="#1b2138" stroke-width="2.5"/><text y="7" font-size="18" text-anchor="middle" fill="#1b2138">${name}</text></g>`).join('');
+    progress=0;
+    render();
+    if(wasPlaying)playDemo(true);
+  }
+  choices.forEach(button=>button.onclick=()=>selectDemo(button.dataset.demo));
   function render(){
     const next=Math.min(2,Math.floor(progress/duration));
     $('progress').value=progress/(3*duration);
@@ -152,8 +186,8 @@
   steps.forEach((el,i)=>el.onclick=()=>{pauseDemo();progress=i*duration;render();$('#flow').getAnimations({subtree:true}).forEach(a=>a.finish())});
   $('#toggle').onclick=()=>frame?pauseDemo():playDemo(false);
   $('#play').onclick=$('#replay').onclick=()=>playDemo(true);
-  $('.result').onclick=()=>preview(1);
-  render();
+  $('.result').onclick=()=>preview(demo.result);
+  selectDemo('repo');
   const copy=$('#copy'), original=copy.innerHTML;
   let timer;
   copy.onclick=async()=>{
