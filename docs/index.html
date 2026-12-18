@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Excalidraw Diagram — Turn text into editable diagrams</title>
+  <meta name="description" content="Explore the Excalidraw Diagram plugin for Claude Code. See how a description becomes an editable diagram and an offline HTML viewer.">
+  <link rel="icon" href="presentation/mark.svg">
+  <link rel="stylesheet" href="presentation/landing.css">
+  <script defer src="presentation/scene.js"></script>
+  <script defer src="presentation/landing.js"></script>
+</head>
+<body>
+  <a class="skip" href="#how">Skip to walkthrough</a>
+  <main>
+    <div id="top">
+      <header class="wrap">
+        <a class="brand" href="#top"><img width="40" height="40" src="presentation/mark.svg" alt="">Excalidraw Diagram</a>
+        <nav><a href="#gallery">Gallery</a><a href="#how">How it works</a><a href="https://github.com/alxmax/excalidraw-diagram" target="_blank" rel="noopener"><i data-icon="github"></i> GitHub</a></nav>
+        <a class="btn install" href="#install"><i data-icon="terminal"></i>Install<span> plugin</span></a>
+      </header>
+      <section class="intro wrap" aria-label="Overview">
+        <div class="copy">
+          <div class="label"><i data-icon="claude"></i>Claude Code plugin</div>
+          <h1 class="sketch">Turn text into<br><em>diagrams.<svg viewBox="0 0 425 35" aria-hidden="true"><path d="M5 26 Q138 -9 417 16 Q157 4 43 32" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg></em></h1>
+          <p class="lead sketch">Describe a system or workflow. Get an editable Excalidraw diagram and an HTML viewer that works offline.</p>
+          <div class="actions">
+            <a class="btn primary" href="#how" id="play"><i data-icon="play"></i>Watch demo</a>
+            <a class="btn outline" href="#gallery"><i data-icon="gallery"></i>Explore gallery</a>
+          </div>
+          <noscript><p>Enable JavaScript to rotate the artwork and browse the gallery. The full installation commands are below.</p></noscript>
+        </div>
+        <div class="sculpture" tabindex="0" role="group" aria-label="3D diagram. Drag or use arrow keys to rotate. Double click or press Home to reset.">
+          <span class="drag-zone" aria-hidden="true"></span>
+          <svg id="stage" viewBox="0 0 780 680" aria-hidden="true"></svg>
+        </div>
+      </section>
+      <div class="dock wrap">
+        <a href="#gallery" class="scroll"><i data-icon="mouse"></i>Scroll to explore</a>
+        <div class="tools">
+          <button aria-label="Pause motion" title="Pause motion" id="motion"></button>
+          <button aria-label="Reset rotation" title="Reset rotation" id="reset" data-icon="reset"></button>
+        </div>
+      </div>
+    </div>
+    <section id="gallery" aria-labelledby="gallery-title">
+      <div class="label"><i data-icon="gallery"></i>Example gallery</div>
+      <h2 id="gallery-title">Ideas on <em>paper.</em></h2>
+      <p class="gallery-note">Six diagrams made with the plugin. Select the center sheet to zoom in.</p>
+      <div class="reel" role="group" aria-roledescription="carousel" aria-label="Example diagrams">
+        <div class="posters"></div>
+        <div class="paging">
+          <button aria-label="Previous diagram" data-icon="prev"></button>
+          <div class="selector" role="group" aria-label="Choose a diagram"></div>
+          <button aria-label="Next diagram" data-icon="next"></button>
+        </div>
+        <div class="caption" aria-live="polite"></div>
+      </div>
+      <noscript><a href="https://github.com/alxmax/excalidraw-diagram#readme">Browse examples on GitHub</a></noscript>
+    </section>
+    <section class="part wrap" id="how">
+      <div class="label">How it works</div>
+      <h2>From prompt to <em>picture.</em></h2>
+      <div class="walk">
+        <div class="steps" role="group" aria-label="Walkthrough steps">
+          <button aria-pressed="true"><strong>Describe the flow</strong><span>Tell Claude Code what happens when someone signs in. Name the parts that need to talk to each other.</span></button>
+          <button aria-pressed="false"><strong>Follow the request</strong><span>The Python builder places the nodes and routes the arrows. Seven layout checks catch issues like overlaps and clipped text.</span></button>
+          <button aria-pressed="false"><strong>Open the result</strong><span>Edit the shapes in Excalidraw or send the standalone HTML viewer. The recipient can open it offline.</span></button>
+        </div>
+        <div class="player">
+          <div id="slides">
+            <div class="slide prompt"><small>Claude Code</small><q>Draw a sign-in sequence with a browser, API gateway, auth server and user database. Include the wrong-password case.</q></div>
+            <div class="slide" hidden><svg id="flow" viewBox="0 0 560 300" role="img" aria-label="The browser sends a request to the API gateway, which passes it to the auth server. The server checks the user database."></svg></div>
+            <div class="slide" hidden><button class="result"><img src="sequence_diagram.png" loading="lazy" alt="View the full sign-in sequence diagram"></button><div class="filetypes">sign-in.excalidraw &nbsp; + &nbsp; sign-in.html</div></div>
+          </div>
+          <div class="transport"><button id="toggle" aria-label="Play walkthrough" data-icon="play"></button><progress max="1" value="0" aria-label="Walkthrough progress"></progress><span>1 / 3</span><button aria-label="Replay walkthrough" data-icon="reset" id="replay"></button></div>
+        </div>
+      </div>
+    </section>
+    <section class="part wrap" id="install">
+      <div class="label">Installation</div>
+      <h2>Try it in <em>Claude Code.</em></h2>
+      <p>Run these two commands in order to install the full edition with the Python builder, layout checks and MCP server.</p>
+      <div class="commands">
+        <pre><code>/plugin marketplace add alxmax/excalidraw-diagram
+/plugin install excalidraw-diagram-full@excalidraw-diagram</code></pre>
+        <button id="copy" class="btn primary"><i data-icon="copy"></i>Copy commands</button>
+      </div>
+      <p>Then ask Claude to draw the architecture of your repository. <a href="https://github.com/alxmax/excalidraw-diagram#two-editions">Compare editions</a></p>
+    </section>
+  </main>
+  <footer class="wrap"><a href="#top" class="brand"><img width="32" height="32" src="presentation/mark.svg" alt="">Excalidraw Diagram</a><a href="https://github.com/alxmax/excalidraw-diagram">alxmax / excalidraw-diagram</a></footer>
+  <dialog aria-labelledby="example-title">
+    <div class="bar"><strong id="example-title"></strong><button data-icon="close" aria-label="Close preview"></button></div>
+    <div class="zoom"><img alt=""></div>
+    <div class="bar"><button id="size">Zoom in</button><a target="_blank" rel="noopener">Open original PNG</a></div>
+  </dialog>
+</body>
+</html>
