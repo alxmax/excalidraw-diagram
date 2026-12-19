@@ -12,4 +12,4 @@ GitHub Pages should serve the `/docs` folder of `main` (Settings → Pages → D
 - Check the installation text against the repository README and test the copy button over HTTPS or localhost.
 - On a phone, drag the center of the paper along each axis and scroll from the edges. Check a narrow viewport and reduced motion. The initial scene should stay still with reduced motion.
 
-The seven PNGs live in `docs/` and are shared with the repository documentation. The sketch is drawn in `scene.js`. The WOFF fonts are Latin subsets of Inter, Caveat, DM Mono and Fraunces. Their SIL Open Font Licenses are included beside them.
+The seven PNGs live in `docs/` and are shared with the repository documentation. The sketch is drawn in `scene.js`. The page uses system fonts and inline SVG lettering for “diagrams.” Check the browser network panel on reload to confirm there are no font downloads or requests to third-party hosts.

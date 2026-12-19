@@ -3,12 +3,12 @@
   const all = sel => Array.from(document.querySelectorAll(sel));
   const icons = {
     terminal:'<path d="M4 5l7 7-7 7m9-1h7"/>',
-    claude:Array.from({length:14},(_,i)=>`<path d="M12 12L${i%2?12:11} ${i%3?2:3}" transform="rotate(${i*360/14} 12 12)" stroke-width="2.4"/>`).join(''),
+    spark:'<path d="M11 3Q12 12 20 13Q12 14 11 22Q10 14 2 13Q10 12 11 3ZM18 3v5m-2.5-2.5h5"/>',
     mouse:'<rect x="5" y="1" width="14" height="22" rx="7"/><path d="M12 6v4"/>',
     play:'<path d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z" fill="currentColor" stroke="none"/>',
     pause:'<path d="M8 5v14m8-14v14" stroke-width="3"/>',
     reset:'<path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/>',
-    github:'<path stroke="none" fill="currentColor" d="M12 .7A11.5 11.5 0 0 0 8.36 23.1c.57.11.78-.25.78-.55v-2.14c-3.2.69-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.35.95.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.12-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.24 2.76.12 3.05a4.45 4.45 0 0 1 1.19 3.09c0 4.42-2.69 5.38-5.26 5.67.42.36.78 1.06.78 2.14v3.16c0 .3.2.66.79.55A11.5 11.5 0 0 0 12 .7Z"/>',
+    branch:'<circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M6 8v8M18 9q0 4-6 4t-6 4"/>',
     gallery:'<rect x="5.5" y="4" width="13" height="16" rx="2"/><path d="M2 7v10M22 7v10M6 16l4-4 3 3 2-2 3 3"/><circle cx="14" cy="9" r="1"/>',
     prev:'<path d="M15 5l-7 7 7 7"/>',next:'<path d="M9 5l7 7-7 7"/>',
     copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/>',

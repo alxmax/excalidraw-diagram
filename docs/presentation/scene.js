@@ -8,8 +8,8 @@ const scene = (() => {
     `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${rest}/>`;
   const shape = (d, fill, stroke = ink, w = 3) =>
     `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${w}" stroke-linejoin="round"/>`;
-  const text = (x,y,s,size=35,c=ink) =>
-    `<text x="${x}" y="${y}" font-family="Caveat,cursive" font-weight="700" font-size="${size}" fill="${c}" text-anchor="middle">${s}</text>`;
+  const text = (x,y,s,size=27,c=ink) =>
+    `<text x="${x}" y="${y}" font-family="system-ui,sans-serif" font-weight="700" font-size="${size}" fill="${c}" text-anchor="middle">${s}</text>`;
   const group = (id, inside) => `<g id="${id}">${inside}</g>`;
   const at = (x,y,inside) => `<g transform="translate(${x} ${y})">${inside}</g>`;
   const star = (x,y,s,c) => `<g transform="translate(${x} ${y}) scale(${s})">${shape('M0 -23 Q2 -2 17 0 Q1 2 0 23 Q-1 3 -17 0 Q-2 -2 0 -23Z',c,ink,2.4)}</g>`;
@@ -28,7 +28,7 @@ const scene = (() => {
     const d = `M14 1 Q${w/2} -1 ${w-14} 1 Q${w} 0 ${w} 14 L${w-1} ${h-13} Q${w} ${h+1} ${w-15} ${h} L14 ${h+1} Q-1 ${h} 0 ${h-14} L1 13 Q0 0 14 1Z`;
     return at(x,y,at(2,5,shape(d,'#d7cfe9',ink,2))+shape(d,fill)+
       line(`M3 16 Q1 -2 16 3 L${w-15} -1 M${w+1} 20 L${w-3} ${h-4} M9 ${h+3} L${w-28} ${h-1}`,ink,1.3)+
-      at(31,h/2,icon)+text(w/2+17,h/2+11,label));
+      at(31,h/2,icon)+text(w/2+21,h/2+9,label));
   }
   const user = '<circle cy="-9" r="9" fill="#fff" stroke="#221f30" stroke-width="3"/>'+shape('M-16 15 Q-16 0 0 2 Q17 1 16 15Z','#fff');
   const server = shape('M-17 -17H17V-3H-17Z M-17 2H17V16H-17Z','#fff')+line('M-10 -10h2M-10 9h2 M1 -10h9M1 9h9',ink,2.4);
@@ -73,8 +73,8 @@ const scene = (() => {
       star(102,110,1.18,'#ffda68')+star(144,75,.62,'#fff')+star(672,478,1.1,'#a385ff')+
       line('M36 347 Q-6 362 14 390 Q37 410 45 390 C57 363 -8 405 44 456 Q66 474 85 461',ink,2.6)+
       line('M624 122l-9 -26 M641 116l5 -22 M608 135l-17 -11',ink,3.4)+
-      '<g transform="translate(642 639) rotate(-8)">'+text(0,0,'drag to rotate',29)+
-      line('M-89 -10Q-105 -40 -62 -75 M-83 -73L-62 -75L-62 -56',ink,2.5)+'</g>';
+      '<g transform="translate(642 639) rotate(-8)">'+text(0,0,'drag to rotate',21)+
+      line('M-99 -16Q-105 -40 -62 -75 M-83 -73L-62 -75L-62 -56',ink,2.5)+'</g>';
   }
   let playing=!reduced.matches, yaw=0, tilt=0, aim=0, pitch=0, clock=0, last=0, frame=0, drag, scroll=0;
   let ids={};
