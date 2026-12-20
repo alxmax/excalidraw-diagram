@@ -9,8 +9,6 @@ every element still hand-editable) and `<name>.html` (opens by double-click). Bo
 work with the network unplugged, and nothing you draw is ever sent anywhere — see
 [Everything happens on your machine](#everything-happens-on-your-machine).
 
-**[Interactive introduction](https://alxmax.github.io/excalidraw-diagram/)** · [Walkthrough](https://alxmax.github.io/excalidraw-diagram/#how) · [Example gallery](https://alxmax.github.io/excalidraw-diagram/#gallery)
-
 ![How this repository works](docs/repo_map.png)
 
 *Made with the skill, from `docs/make_repo_map.py`. Every picture below is a committed
