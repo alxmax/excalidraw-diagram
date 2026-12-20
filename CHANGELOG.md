@@ -7,6 +7,8 @@
 - `SKILL.md` no longer refers to another edition. Each check stands on its own wording.
 - It says where the two files go: the folder the user names, or the current one. Claude
   writes no other file and changes no setting.
+- A question about how something works gets an answer and an offer of a diagram. No file is
+  written until the user accepts.
 
 ## plugin `v2.23.1` — 2026-12-17
 

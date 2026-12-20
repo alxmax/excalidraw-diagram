@@ -38,6 +38,9 @@ the flow between them, how it is invoked, how it ships. Three things pass:
 
 ## Workflow
 
+**Ask before writing files.** When the request asks how something works and names no
+diagram or file, answer it, then offer the diagram. Write nothing until the user says yes.
+
 1. **Understand the subject.** For a repo, read its README and layout first. List the
    nodes, the directed edges (each with a verb), the groups and the reading direction.
 2. **State the plan before drawing.** Write down the regions, the node count per region
