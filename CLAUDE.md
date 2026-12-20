@@ -134,10 +134,9 @@ self-tags of the repository it was written in, and those requirements do not liv
 the installed plugin (the `update-engine` action does the copy). `.reqmapignore` also excludes `examples/`: a generator demonstrates the builder
 rather than implementing a capability, so tagging one claims a requirement it does not carry.
 
-**Twenty-two requirements:** `SYS-DIAGRAM-001` (the need), five `ARCH-EXCALIDRAW-*`
-capabilities with their thirteen `REQ-*` children, and `ARCH-RELEASE-035` (the version
-match) with its two children `REQ-RELEASE-855` (the script that checks it) and
-`REQ-RELEASE-857` (`--bump`, which starts a release).
+**The corpus:** `SYS-DIAGRAM-001` (the need), the `ARCH-EXCALIDRAW-*` capabilities,
+`ARCH-DATAMODEL-036` (a data model drawn from its SQL) and `ARCH-RELEASE-035` (the version
+match), with their `REQ-*` children.
 `requirements/_config.json` raises `LINT_FILE_SPREAD_MAX` to 6: the engine is one module
 per responsibility on purpose, so a REQ spanning up to five modules is cohesive, not
 diffuse. The count is what `reqmap.py gate` prints, not a number to carry by hand. All are `confirmed`, so the gate enforces them as truth. Editing a confirmed
