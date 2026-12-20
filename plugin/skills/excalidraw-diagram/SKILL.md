@@ -18,7 +18,7 @@ description: >-
 Turn a description of a system into a real **Excalidraw scene** (`.excalidraw`), editable
 in the Excalidraw editor, plus an **HTML viewer** (`.html`): a read-only, offline picture of it.
 This edition ships no code. **You write the scene JSON yourself**, so you carry the
-invariants and the seven readability checks that the full edition's builder enforces.
+invariants and the seven readability checks below.
 [`references/excalidraw_format.md`](references/excalidraw_format.md) has every field;
 [`references/example_scene.json`](references/example_scene.json) is a correct scene to copy from;
 [`references/worked_examples.md`](references/worked_examples.md) has the layouts;
@@ -50,6 +50,8 @@ the flow between them, how it is invoked, how it ships. Three things pass:
 4. **Run the self-check** on the table. Fix the coordinates and re-check until all seven
    checks are clean.
 5. **Write both files**: `<name>.excalidraw`, then `<name>.html` from the viewer template.
+   Write them in the folder the user names, or the current one. Write no other file and
+   change no setting.
    ONE scene per request; several views stack as labelled regions in it.
 
 ## Element invariants (break one and the import misbehaves)
@@ -104,7 +106,7 @@ the flow between them, how it is invoked, how it ships. Three things pass:
 
 ## The seven self-checks (run all of them on your table before saving)
 
-The full edition refuses a scene that fails any of these. You refuse it too.
+A scene that fails any of these is not delivered.
 
 1. **overlap**: no two non-frame shapes overlap by more than 1px on both axes, and no
    shape sits inside a frame that does not group it.
@@ -121,7 +123,7 @@ The full edition refuses a scene that fails any of these. You refuse it too.
 Also check that every `boundElements` entry points to an element that points back, and
 that every `containerId`, `elementId` and `id` resolves.
 
-**The three design checks** (the full edition warns on these; you fix them):
+**The three design checks** (fix every one):
 - **focus**: at most 2 shapes in the accent colour, and at most 4 role fills beside
   neutral grey and the accent.
 - **node_budget**: no region or frame holds more than 12 nodes (a group of cells that
