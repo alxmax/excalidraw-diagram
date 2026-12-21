@@ -1,5 +1,17 @@
 # Changelog
 
+## plugin `v2.25.0` — 2026-12-22
+
+**Wide diagrams say when their text is too small, and a note's line stays out of other lanes.**
+Full edition only; the directory edition changes its version number alone.
+
+- New design gate `small_text`: it warns when the smallest text falls under 9px once the whole
+  scene is shrunk to a 1500px window. Like the other design gates it never refuses a file.
+- The `crossing` gate reports a `note()` whose dashed line passes through a frame its box is not
+  in. **A generator that passed before may now be reported.** A note placed without `at` no
+  longer takes such a path.
+- The skill asks for scenes under about 2000px wide, growing downwards.
+
 ## plugin `v2.24.0` — 2026-12-21
 
 **Large schemas are drawn, MySQL keys are read, and the viewer zooms.** Both editions.

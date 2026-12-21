@@ -192,7 +192,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:724"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:727"
         },
         {
           "role": "implements",
@@ -262,7 +262,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:724"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:727"
         },
         {
           "role": "implements",
@@ -274,7 +274,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/gates.py:118"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/gates.py:124"
         }
       ],
       "test_exempt": null,
@@ -321,7 +321,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:872"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:875"
         },
         {
           "role": "implements",
@@ -391,7 +391,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1629"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1633"
         },
         {
           "role": "implements",
@@ -421,7 +421,7 @@
       "contract": [
         "`.save(gates=Gates(...))` runs five advisory gates (`crossing`, `legend`, `overflow`, `text_overlap`, `label_fit`), each set to `\"warn\"` (the default, prints to stderr), `\"error\"` (raises `ValueError`) or `\"off\"`. [[REQ-EXCALIDRAW-846]]",
         "`.save()` additionally enforces two hard gates that raise `ValueError` by default — overlapping shapes and arrows clamped too short to render — each switchable through the same `Gates` object for a deliberate exception. [[REQ-EXCALIDRAW-847]]",
-        "`.save()` also runs three design gates that judge hierarchy rather than defects: one focus and a node budget [[REQ-EXCALIDRAW-860]], and right-angle connectors [[REQ-EXCALIDRAW-861]]. They warn by default and under `Gates.strict()`, so they advise and never refuse a file unless a caller names one."
+        "`.save()` also runs four design gates that give advice rather than name defects: one focus, a node budget and text that reads [[REQ-EXCALIDRAW-860]], and right-angle connectors [[REQ-EXCALIDRAW-861]]. They warn by default and under `Gates.strict()`, so they advise and never refuse a file unless a caller names one."
       ],
       "verify": [],
       "notes": [
@@ -433,7 +433,7 @@
         "`plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py` (gate regression suite).",
         "-------------------"
       ],
-      "accept": "CASE-1\n  Given  a scene where a bound arrow's path passes through an unrelated box\n  When   `save(gates=Gates(crossing=\"error\"))` is called\n  Then   a `ValueError` is raised; with the default `Gates()` a warning is\n         printed and the files are written\n\nCASE-2\n  Given  a scene with `paint=\"blue\"` on a box and a `legend()` that omits blue\n  When   `save(gates=Gates(legend=\"error\"))` is called\n  Then   a `ValueError` is raised naming the unlegended colour\n\nCASE-3\n  Given  a box whose bound text is wider than the box width\n  When   `save(gates=Gates(overflow=\"error\"))` is called\n  Then   a `ValueError` is raised; `check_text_overflow()` returns the\n         offending shape\n\nCASE-4\n  Given  two `label()` elements placed at overlapping coordinates\n  When   `save(gates=Gates(text_overlap=\"error\"))` is called\n  Then   a `ValueError` is raised naming the overlapping pair\n\nCASE-5\n  Given  each maintained example generator in `examples/`\n  When   `test_excalidraw.py` runs it\n  Then   the generator produces zero violations on every gate (the five\n         advisory gates, both hard gates and the three design gates)\n\nCASE-6\n  Given  two boxes placed close but not overlapping, joined by a bound arrow\n  When   `save()` is called with defaults\n  Then   a `ValueError` is raised (the connector is too short to render);\n         `save(gates=Gates(short_arrows=\"off\"))` writes the files, and\n         `check_short_arrows()` returns the offending pair\n\nCASE-7\n  Given  a bound arrow whose label is wider than the arrow's visible line\n  When   `save(gates=Gates(label_fit=\"error\"))` is called\n  Then   a `ValueError` is raised; `check_arrow_label_fit()` returns the\n         offending label",
+      "accept": "CASE-1\n  Given  a scene where a bound arrow's path passes through an unrelated box\n  When   `save(gates=Gates(crossing=\"error\"))` is called\n  Then   a `ValueError` is raised; with the default `Gates()` a warning is\n         printed and the files are written\n\nCASE-2\n  Given  a scene with `paint=\"blue\"` on a box and a `legend()` that omits blue\n  When   `save(gates=Gates(legend=\"error\"))` is called\n  Then   a `ValueError` is raised naming the unlegended colour\n\nCASE-3\n  Given  a box whose bound text is wider than the box width\n  When   `save(gates=Gates(overflow=\"error\"))` is called\n  Then   a `ValueError` is raised; `check_text_overflow()` returns the\n         offending shape\n\nCASE-4\n  Given  two `label()` elements placed at overlapping coordinates\n  When   `save(gates=Gates(text_overlap=\"error\"))` is called\n  Then   a `ValueError` is raised naming the overlapping pair\n\nCASE-5\n  Given  each maintained example generator in `examples/`\n  When   `test_excalidraw.py` runs it\n  Then   the generator produces zero violations on every gate (the five\n         advisory gates, both hard gates and the four design gates)\n\nCASE-6\n  Given  two boxes placed close but not overlapping, joined by a bound arrow\n  When   `save()` is called with defaults\n  Then   a `ValueError` is raised (the connector is too short to render);\n         `save(gates=Gates(short_arrows=\"off\"))` writes the files, and\n         `check_short_arrows()` returns the offending pair\n\nCASE-7\n  Given  a bound arrow whose label is wider than the arrow's visible line\n  When   `save(gates=Gates(label_fit=\"error\"))` is called\n  Then   a `ValueError` is raised; `check_arrow_label_fit()` returns the\n         offending label",
       "input": "",
       "output": "",
       "desc": "",
@@ -503,15 +503,11 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:188"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:191"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:116"
-        },
-        {
-          "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:175"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:121"
         },
         {
           "role": "implements",
@@ -519,7 +515,11 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/gates.py:118"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:215"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/gates.py:124"
         }
       ],
       "test_exempt": null,
@@ -572,31 +572,31 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:188"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:191"
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1009"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1013"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:54"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:59"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:230"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:250"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:248"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:268"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:266"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:286"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/gates.py:119"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/gates.py:125"
         }
       ],
       "test_exempt": null,
@@ -623,8 +623,8 @@
       "level": "code",
       "status": "confirmed",
       "area": "REQ",
-      "title": "Design gates: one focus and a node budget",
-      "intent": "A diagram can pass every defect gate and still not say where to look: a box per colour of the palette, five things in the accent, thirty nodes in one region. Two design gates name those cases, so the builder advises on hierarchy the way it refuses defects, without refusing a file for a judgement call.",
+      "title": "Design gates: one focus, a node budget and text that reads",
+      "intent": "A diagram can pass every defect gate and still not say where to look: a box per colour of the palette, five things in the accent, thirty nodes in one region, or a scene so wide that its text is tiny when shown whole. Three design gates name those cases, so the builder advises on hierarchy the way it refuses defects, without refusing a file for a judgement call.",
       "contract": [
         "`Scene(accent=...)` names the focal colour, orange by default. A paint of `\"accent\"` resolves to it, and so does a role declared as `\"accent\"`.",
         "`check_focus()` reports more than 2 shapes filled in the accent colour, with their labels.",
@@ -632,19 +632,20 @@
         "`check_node_budget()` reports every `section()` region, or the whole scene without one, holding more than 12 nodes.",
         "`check_node_budget()` also reports every `enclose()` frame holding more than 12 nodes.",
         "`check_node_budget()` counts shapes sharing one `Paint(group=...)` as one node.",
-        "`Gates` carries `focus` and `node_budget` as design gates. They default to `\"warn\"`, and `Gates.strict()` leaves them at `\"warn\"`; naming one as `\"error\"` makes it raise."
+        "`check_small_text()` reports the smallest text when it falls under 9px with the whole scene shrunk to a window 1500px wide. A scene up to 1500px wide is never reported.",
+        "`Gates` carries `focus`, `node_budget` and `small_text` as design gates. They default to `\"warn\"`, and `Gates.strict()` leaves them at `\"warn\"`; naming one as `\"error\"` makes it raise."
       ],
       "verify": [],
       "notes": [
-        "The limits are `MAX_ACCENTS`, `MAX_ROLE_FILLS` and `NODE_BUDGET` in `checks.py`. The contract states them as a rule in `SKILL.md` under the quality rules **One focus** and **Node budget: 9–12 nodes per region**, cited here by name.",
-        "Every maintained example holds to both checks in full: `TestExampleDiagrams` asserts them empty, although `save()` only warns."
+        "The limits are `MAX_ACCENTS`, `MAX_ROLE_FILLS`, `NODE_BUDGET`, `READ_WIDTH` and `READ_PX` in `checks.py`. The contract states them as a rule in `SKILL.md` under the quality rules **One focus** and **Node budget: 9–12 nodes per region**, cited here by name.",
+        "Every maintained example holds to these checks in full: `TestExampleDiagrams` asserts them empty, although `save()` only warns."
       ],
       "current_impl": [
-        "`check_focus()` and `check_node_budget()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py`; the `focus` and `node_budget` rows of `_GATES` and the `design` mode in `excalidraw_engine/gates.py`; `Scene(accent=...)` in `excalidraw_engine/canvas.py`.",
+        "`check_focus()`, `check_node_budget()` and `check_small_text()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py`; the `focus`, `node_budget` and `small_text` rows of `_GATES` and the `design` mode in `excalidraw_engine/gates.py`; `Scene(accent=...)` in `excalidraw_engine/canvas.py`.",
         "`CasesExcalidrawDesignGates` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.",
         "-------------------"
       ],
-      "accept": "CASE-1 — the focus gate names a rainbow and a crowd of accents\n  Given  five boxes in five role colours, and separately three boxes painted \"accent\"\n  When   `check_focus()` is called on each scene\n  Then   the first reports 5 role fills, and the second reports 3 accent shapes by label\n\nCASE-2 — grey, the accent and four roles is one clear focus\n  Given  two grey boxes, two accent boxes, four boxes in four role colours, and a legend\n  When   `check_focus()` is called\n  Then   it returns an empty list, because legend swatches are not nodes\n\nCASE-3 — the node budget counts per region and per frame\n  Given  a section of 9 nodes, and a second section of 13 nodes framed by `enclose()`\n  When   `check_node_budget()` is called\n  Then   it names the second section and the frame, each with 13, and not the first\n\nCASE-4 — a painted group counts once\n  Given  twenty boxes that share one `Paint(group=...)`, like the cells of one waveform row\n  When   `check_node_budget()` is called\n  Then   it returns an empty list\n\nCASE-5 — the design gates warn, even under strict\n  Given  a scene with five role fills\n  When   it is saved with the default `Gates()`, then with `Gates.strict()`, then with\n         `Gates(focus=\"error\")`\n  Then   the first two print a `focus` warning and write the files, and the third raises\n         `ValueError`",
+      "accept": "CASE-1 — the focus gate names a rainbow and a crowd of accents\n  Given  five boxes in five role colours, and separately three boxes painted \"accent\"\n  When   `check_focus()` is called on each scene\n  Then   the first reports 5 role fills, and the second reports 3 accent shapes by label\n\nCASE-2 — grey, the accent and four roles is one clear focus\n  Given  two grey boxes, two accent boxes, four boxes in four role colours, and a legend\n  When   `check_focus()` is called\n  Then   it returns an empty list, because legend swatches are not nodes\n\nCASE-3 — the node budget counts per region and per frame\n  Given  a section of 9 nodes, and a second section of 13 nodes framed by `enclose()`\n  When   `check_node_budget()` is called\n  Then   it names the second section and the frame, each with 13, and not the first\n\nCASE-4 — a painted group counts once\n  Given  twenty boxes that share one `Paint(group=...)`, like the cells of one waveform row\n  When   `check_node_budget()` is called\n  Then   it returns an empty list\n\nCASE-5 — the design gates warn, even under strict\n  Given  a scene with five role fills\n  When   it is saved with the default `Gates()`, then with `Gates.strict()`, then with\n         `Gates(focus=\"error\")`\n  Then   the first two print a `focus` warning and write the files, and the third raises\n         `ValueError`\n\nCASE-6 — text too small for the width of its scene\n  Given  a scene 2400px wide with 13px text, and the same text in a scene 1900px wide\n  When   `check_small_text()` is called on each\n  Then   the first reports the 13px text shown at about 8px, and the second returns an empty list",
       "input": "",
       "output": "",
       "desc": "",
@@ -661,27 +662,31 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1835"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1839"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:312"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:332"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:338"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:358"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/gates.py:89"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:382"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/gates.py:95"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
       "risks": [],
-      "clauses": 5,
-      "covered": 5,
+      "clauses": 6,
+      "covered": 6,
       "clarify": [
         {
           "rule": "clause-without-case",
@@ -689,7 +694,7 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "There are 7 clauses and 5 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "question": "There are 8 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
@@ -737,11 +742,11 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1901"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1915"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:363"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:397"
         },
         {
           "role": "implements",
@@ -872,7 +877,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:542"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:545"
         },
         {
           "role": "implements",
@@ -937,7 +942,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1456"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1460"
         },
         {
           "role": "implements",
@@ -1052,7 +1057,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1734"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1738"
         },
         {
           "role": "implements",
@@ -1122,7 +1127,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1030"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1034"
         }
       ],
       "test_exempt": null,
@@ -1149,7 +1154,7 @@
         "`takeaway(text, at)` draws one line opened by \"Takeaway:\".",
         "`note(text, target, at=None)` draws a margin note joined to `target` by a dashed right-angle leader. Without `at` it goes in the first margin whose leader cuts no shape.",
         "`note()` raises `ValueError` on a third note in one scene.",
-        "`check_arrow_crossings()` judges a note's leader along its legs.",
+        "`check_arrow_crossings()` judges a note's leader along its legs. It also reports a leader that passes through a frame its target is not in.",
         "A graph description carries `takeaway`, `notes`, and a node's `sublabel` and `step`."
       ],
       "verify": [],
@@ -1161,7 +1166,7 @@
         "`numbered_text()`, `takeaway()` and `note()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py`; `box(..., sublabel=...)` in `excalidraw_engine/shapes.py`; the `step` and `sublabel` keys in `excalidraw_engine/pack.py`; `takeaway` and `notes` in `excalidraw_engine/spec.py`.",
         "`CasesExcalidrawTeaching` and the explainer case in `CasesExcalidraw033`, in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
       ],
-      "accept": "CASE-1 — a sublabel is a second code tier that must fit\n  Given  a box named \"Orders API\" with the sublabel \"orders/api.py\"\n  When   it is drawn, and separately a box too narrow for its sublabel is drawn\n  Then   the sublabel is code type, smaller, under the name and grouped with the shape. The\n         narrow box's sublabel is reported by `check_text_overflow()`\n\nCASE-2 — steps are numbered on the path\n  Given  a three-step `pipeline(numbered=True, line=\"accent\")`, and a `pack()` of two nodes\n         with `step` 1 and 2\n  When   the scenes are built\n  Then   the steps read \"① ask\", \"② build\", \"③ check\" with accent arrows, and the packed\n         labels open with ① and ②\n\nCASE-3 — the takeaway opens with its word\n  Given  a scene, and a graph description with a `takeaway` key\n  When   `takeaway(\"one writer, many readers\", (0, 0))` is called, and the description is built\n  Then   each scene holds a line that starts with \"Takeaway:\"\n\nCASE-4 — a margin note is joined, limited and checked\n  Given  a box with a margin note, a box with two notes, and a note whose leader runs\n         through an unrelated box\n  When   each note is drawn\n  Then   the first note sits in the margin on a dashed leader with every check clean. The\n         third note raises `ValueError`, and the leader through a box is a crossing\n\nCASE-5 — the explainer carries the teaching shape\n  Given  `examples/make_explainer.py`\n  When   `test_excalidraw.py` runs it\n  Then   its scene holds one takeaway, steps ① to ⑤, two margin notes and a sublabel",
+      "accept": "CASE-1 — a sublabel is a second code tier that must fit\n  Given  a box named \"Orders API\" with the sublabel \"orders/api.py\"\n  When   it is drawn, and separately a box too narrow for its sublabel is drawn\n  Then   the sublabel is code type, smaller, under the name and grouped with the shape. The\n         narrow box's sublabel is reported by `check_text_overflow()`\n\nCASE-2 — steps are numbered on the path\n  Given  a three-step `pipeline(numbered=True, line=\"accent\")`, and a `pack()` of two nodes\n         with `step` 1 and 2\n  When   the scenes are built\n  Then   the steps read \"① ask\", \"② build\", \"③ check\" with accent arrows, and the packed\n         labels open with ① and ②\n\nCASE-3 — the takeaway opens with its word\n  Given  a scene, and a graph description with a `takeaway` key\n  When   `takeaway(\"one writer, many readers\", (0, 0))` is called, and the description is built\n  Then   each scene holds a line that starts with \"Takeaway:\"\n\nCASE-4 — a margin note is joined, limited and checked\n  Given  a box with a margin note, a box with two notes, and a note whose leader runs\n         through an unrelated box\n  When   each note is drawn\n  Then   the first note sits in the margin on a dashed leader with every check clean. The\n         third note raises `ValueError`, and the leader through a box is a crossing\n\nCASE-5 — the explainer carries the teaching shape\n  Given  `examples/make_explainer.py`\n  When   `test_excalidraw.py` runs it\n  Then   its scene holds one takeaway, steps ① to ⑤, two margin notes and a sublabel\n\nCASE-6 — a leader does not pass through another lane\n  Given  two lanes drawn as frames, and a note above them on a box in the lower one\n  When   `check_arrow_crossings()` is called\n  Then   it reports the leader, and it reports nothing when the note is on a box in the upper lane",
       "input": "",
       "output": "",
       "desc": "",
@@ -1178,7 +1183,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1963"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1977"
         },
         {
           "role": "implements",
@@ -1190,11 +1195,11 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:73"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:74"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:212"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:232"
         },
         {
           "role": "implements",
@@ -1205,8 +1210,8 @@
       "milestone": null,
       "priority": "",
       "risks": [],
-      "clauses": 5,
-      "covered": 5,
+      "clauses": 6,
+      "covered": 6,
       "clarify": [
         {
           "rule": "clause-without-case",
@@ -1214,7 +1219,7 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "There are 9 clauses and 5 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "question": "There are 9 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
@@ -1324,7 +1329,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1098"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1102"
         },
         {
           "role": "implements",
@@ -1386,7 +1391,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1098"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1102"
         },
         {
           "role": "implements",
@@ -1681,7 +1686,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:266"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:268"
         }
       ],
       "test_exempt": null,
@@ -2048,7 +2053,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:288"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:290"
         },
         {
           "role": "implements",
@@ -2232,7 +2237,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:289"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:291"
         }
       ],
       "test_exempt": null,
@@ -2356,7 +2361,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:290"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:292"
         }
       ],
       "test_exempt": null,
@@ -2871,15 +2876,15 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:188"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:191"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:187"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:191"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:213"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:217"
         }
       ],
       "test_exempt": null,
@@ -2929,7 +2934,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1586"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1590"
         },
         {
           "role": "implements",
@@ -3600,9 +3605,9 @@
     },
     {
       "month": "2026-12",
-      "count": 7,
+      "count": 8,
       "first": "2026-12-07",
-      "last": "2026-12-21",
+      "last": "2026-12-22",
       "versions": [
         "v2.22.3",
         "v2.22.4",
@@ -3610,11 +3615,20 @@
         "v2.23.0",
         "v2.23.1",
         "v2.23.2",
-        "v2.24.0"
+        "v2.24.0",
+        "v2.25.0"
       ],
-      "landmark": "v2.24.0",
-      "headline": "Large schemas are drawn, MySQL keys are read, and the viewer zooms",
+      "landmark": "v2.25.0",
+      "headline": "Wide diagrams say when their text is too small, and a note's line stays out of other lanes",
       "entries": [
+        {
+          "version": "v2.25.0",
+          "date": "2026-12-22",
+          "headline": "Wide diagrams say when their text is too small, and a note's line stays out of other lanes",
+          "body": "**Wide diagrams say when their text is too small, and a note's line stays out of other lanes.**\nFull edition only; the directory edition changes its version number alone.\n\n- New design gate `small_text`: it warns when the smallest text falls under 9px once the whole\n  scene is shrunk to a 1500px window. Like the other design gates it never refuses a file.\n- The `crossing` gate reports a `note()` whose dashed line passes through a frame its box is not\n  in. **A generator that passed before may now be reported.** A note placed without `at` no\n  longer takes such a path.\n- The skill asks for scenes under about 2000px wide, growing downwards.",
+          "first_commit": "2026-12-22",
+          "last_commit": "2026-12-22"
+        },
         {
           "version": "v2.24.0",
           "date": "2026-12-21",
@@ -4004,7 +4018,7 @@
         "pillar": "abstraction",
         "kind": "deep-nesting",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py",
-        "line": 112,
+        "line": 117,
         "name": "check_arrow_crossings",
         "detail": "`check_arrow_crossings` nests 5 levels deep (over 4)"
       },

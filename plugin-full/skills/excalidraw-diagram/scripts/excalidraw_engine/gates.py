@@ -51,7 +51,7 @@ _GATES = (
           "arrow label(s) too wide for their connector (the label crowds the "
           "arrowheads or spills onto the boxes): ",
           ". Widen the gap between the shapes, or shorten or wrap the label."),
-    # the three design gates: hierarchy, not defects
+    # the four design gates: advice, not defects
     _Gate("focus", "check_focus",
           lambda hits: "; ".join(
               f"{n} accent-coloured shapes ({', '.join(str(x) for x in names[:4])})"
@@ -69,10 +69,16 @@ _GATES = (
           "diagonal connector(s): ",
           ". Draw them square with arrow(..., elbow=True), or "
           "PackOptions(edge_style='orthogonal') in pack()."),
+    _Gate("small_text", "check_small_text",
+          lambda hits: "; ".join(f"{size:g}px text shows at {shown:g}px"
+                                 for size, shown, _widest in hits),
+          "too wide to read whole on a screen: ",
+          ". Make the scene narrower (12px text reads up to 2000px wide, 14px up to "
+          "2333px): turn columns into rows, or stack a region below."),
 )
 _NAMES = tuple(g.name for g in _GATES)
 _HARD = ("overlap", "short_arrows")
-_DESIGN = ("focus", "node_budget", "orthogonal")
+_DESIGN = ("focus", "node_budget", "orthogonal", "small_text")
 
 
 class Gates(object):
@@ -80,8 +86,8 @@ class Gates(object):
     stderr, "off" ignores.
 
     The two hard gates — overlap and short_arrows — are real defects and default
-    to "error". The five advisory gates default to "warn". The three design gates —
-    focus, node_budget, orthogonal — judge hierarchy, not defects: they default to
+    to "error". The five advisory gates default to "warn". The four design gates —
+    focus, node_budget, orthogonal, small_text — give advice: they default to
     "warn" and strict() leaves them there. Name any gate to set it alone:
     Gates(crossing="error"), Gates(overlap="off"), Gates(orthogonal="error")."""
 

@@ -13,7 +13,7 @@ the examples and every generated stub use; this package is how it is organised.
     annotate    title(), label(), section(), legend(), glossary(), takeaway(), note()
     pack        pack() — coordinate-free graph layout
     complete    left_out(): is everything pack() was given in the drawing
-    checks      the seven inspection checks and the three design checks
+    checks      the seven inspection checks and the four design checks
     gates       Gates and save()
     scene       Scene, assembled from the above
     assets      the vendored Excalidraw runtime the offline viewer inlines

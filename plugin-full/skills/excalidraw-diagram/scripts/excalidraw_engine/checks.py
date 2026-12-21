@@ -1,6 +1,6 @@
 """The inspection checks: what makes a diagram unreadable while its JSON stays
-perfectly valid. Seven judge defects; three more judge hierarchy (focus, node
-budget, right-angle connectors). Each returns its offenders, `[]` when clean, and
+perfectly valid. Seven judge defects; four more judge design (focus, node budget,
+right-angle connectors, text size). Each returns its offenders, `[]` when clean, and
 none of them writes or raises — save() decides what a hit means (see gates.py)."""
 
 import math
@@ -10,10 +10,15 @@ from .style import FILL, resolve
 
 _FILLABLE = {"rectangle", "ellipse", "diamond"}
 
-# The design limits the three hierarchy checks hold a scene to.
+# The design limits the four design checks hold a scene to.
 MAX_ACCENTS = 2        # shapes in the accent colour: the headline path's focal nodes
 MAX_ROLE_FILLS = 4     # distinct role colours beside neutral grey and the accent
 NODE_BUDGET = 12       # nodes one region or frame holds before it should split
+
+# A reader opens the whole scene in a window about this wide, so a wider scene is shrunk to
+# it. Text that ends up smaller than READ_PX there cannot be read without zooming.
+READ_WIDTH = 1500.0
+READ_PX = 9.0
 
 # px of an unrelated box a connector may cut. Lower is not better: pack() sends an arrow that
 # cuts more round the whole diagram, and a long detour reads worse than a clipped corner.
@@ -121,6 +126,8 @@ class ChecksMixin(object):
             if el["id"] in self._leaders:           # a note's leader: its own legs
                 ends = (None, self._leaders[el["id"]])
                 crossed = self._leg_hits(el, ends, threshold)
+                if self._foreign_frames(_legs(el), ends[1], threshold):
+                    hits.append(("note", labels.get(ends[1], "?"), "a frame it is not in"))
             elif el["id"] in self._routes:          # pack()'s detour or bus: its legs
                 ends = self._routes[el["id"]]
                 crossed = self._leg_hits(el, ends, threshold)
@@ -145,6 +152,19 @@ class ChecksMixin(object):
                 continue
             if any(seg_rect_overlap(a, b, (nx, ny, nw, nh)) > threshold for a, b in _legs(el)):
                 hits.append(nid)
+        return hits
+
+    def _foreign_frames(self, legs, target, threshold=CLIP_MAX):
+        """Ids of the containers a note's leader cuts through although `target` is not
+        in them: the note then seems to belong to a lane it only passes."""
+        tx, ty = self._centre(target)
+        hits = []
+        for fid in self._containers:
+            x, y, w, h, _s = self._geom[fid]
+            if fid == target or (x <= tx <= x + w and y <= ty <= y + h):
+                continue
+            if any(seg_rect_overlap(a, b, (x, y, w, h)) > threshold for a, b in legs):
+                hits.append(fid)
         return hits
 
     def _caption_crossings(self, labels):
@@ -298,7 +318,7 @@ class ChecksMixin(object):
                 return -1.0
         return float("inf")
 
-    # -- the three hierarchy checks -------------------------------------------
+    # -- the four design checks -------------------------------------------
     def _real_nodes(self):
         """[(id, x, y, w, h, label), ...] for every placed shape that is not a
         container: what a reader counts as a node."""
@@ -354,6 +374,20 @@ class ChecksMixin(object):
             if count > limit:
                 hits.append(("frame %r" % self._caption_text(fid), count))
         return hits
+
+    def check_small_text(self):
+        """[(smallest px, px on screen, widest px), ...], one entry when the smallest text
+        falls under READ_PX once the whole scene is shrunk to READ_WIDTH; `widest` is the
+        scene width at which that text still reads. `[]` when all of it does."""
+        # implements: REQ-EXCALIDRAW-860
+        sizes = [el["fontSize"] for el in self.elements if el.get("type") == "text"]
+        x0, _y0, x1, _y1 = self.bounds()
+        if not sizes or x1 - x0 <= READ_WIDTH:
+            return []
+        shown = min(sizes) * READ_WIDTH / (x1 - x0)
+        if shown >= READ_PX:
+            return []
+        return [(min(sizes), round(shown, 1), int(min(sizes) * READ_WIDTH / READ_PX))]
 
     def check_orthogonal_arrows(self, tol=1.0):
         """[(src_label, dst_label), ...] for every bound arrow with a leg that is

@@ -291,7 +291,7 @@ between the same two share it). It builds the same graph description
 | `s.legend(entries=None, at=(0, 0), title="Legend", font=…)` | colour → meaning key; `entries=[(label, colour), …]` or omit for the roles |
 | `s.glossary(entries, at, title="Glossary", font=…)` | term → meaning key; overlap-checked like a box |
 | `s.takeaway(text, at, font=…)` | the one line a reader should remember, under the subtitle: 15px black, opened by "Takeaway:" |
-| `s.note(text, target, at=None, font=…)` | a margin note saying WHY, joined to `target` by a dashed right-angle leader. Omit `at` and it goes in the margin level with the target (right, left, then below, above) where its leader cuts no shape. At most two per scene; a third raises `ValueError`. The note is overlap-checked; the leader is judged by the `crossing` gate |
+| `s.note(text, target, at=None, font=…)` | a margin note saying WHY, joined to `target` by a dashed right-angle leader. Omit `at` and it goes in the margin level with the target (right, left, then below, above) where its leader cuts no shape and no frame the target is outside of. In a diagram with lanes, explain a node in the outer lane, or pass `at` to set the note inside the node's own lane. At most two per scene; a third raises `ValueError`. The note is overlap-checked; the leader is judged by the `crossing` gate |
 | **Connectors** — each returns its id | |
 | `s.arrow(src, dst, label=None, paint=…, heads="end", curve=False, elbow=False)` | a bound arrow node → node; `heads`: end, start, both, none. `elbow=True` draws it with right angles only: one straight leg when the shapes share a row or column, else three legs turning in the gap between them, with the label on the middle leg. Each elbow end takes its own point on the side it meets, 24px from any other, so arrows into one box never share an attach point. It stays bound, so moving a box in the editor keeps it attached |
 | `s.path(points, label=None, paint=…, heads="end")` | an unbound connector through absolute `(x, y)` points; its label gets an overlap-checked knock-out panel |
@@ -302,7 +302,7 @@ between the same two share it). It builds the same graph description
 | **Inspection and save** | |
 | `s.bounds()` / `s.rect(node_id)` | `(min_x, min_y, max_x, max_y)` of everything / one node's `Rect` |
 | `s.check_overlaps()` `check_arrow_crossings()` `check_legend_coverage()` `check_text_overflow()` `check_text_overlaps()` `check_short_arrows()` `check_arrow_label_fit()` | the seven checks, each a list of offenders, `[]` when clean. `check_overlaps()` also names a box inside an `enclose()` frame that was not enclosed; `check_arrow_crossings()` also names an arrow through a frame caption, and judges an elbow arrow, a note leader or an edge `pack()` routed along its actual legs. A connector may cut at most 12px of another box |
-| `s.check_focus()` `check_node_budget()` `check_orthogonal_arrows()` | the three design checks. `check_focus()`: `[(kind, count, names)]` for more than 2 accent-coloured shapes or more than 4 role fills beside neutral grey and the accent. `check_node_budget()`: `[(region, count)]` for a `section()` region (the whole scene without one) or an `enclose()` frame past 12 nodes. `check_orthogonal_arrows()`: `[(src, dst)]` for a bound arrow with a diagonal leg |
+| `s.check_focus()` `check_node_budget()` `check_orthogonal_arrows()` `check_small_text()` | the four design checks. `check_focus()`: `[(kind, count, names)]` for more than 2 accent-coloured shapes or more than 4 role fills beside neutral grey and the accent. `check_node_budget()`: `[(region, count)]` for a `section()` region (the whole scene without one) or an `enclose()` frame past 12 nodes. `check_orthogonal_arrows()`: `[(src, dst)]` for a bound arrow with a diagonal leg. `check_small_text()`: `[(smallest px, px shown, widest px)]` when the smallest text falls under 9px with the whole scene shrunk to a 1500px window |
 | `s.save(basename, out_dir=".", gates=None, offline=None, svg=False) → (excalidraw, html[, svg])` | runs the gates and writes both files, once; `svg=True` also writes `<basename>.svg` and returns it third |
 | `fit_text(text, size=14, max_chars=20, min_size=(120, 48)) → (wrapped, w, h)` | wrap a label and size a box that will not overflow; a `\n` in `text` is kept as a line break |
 
@@ -310,9 +310,9 @@ between the same two share it). It builds the same graph description
 gate to `"error"` (raise), `"warn"` (print to stderr) or `"off"`. The hard gates are
 `overlap` and `short_arrows`; the advisory ones `crossing`, `legend`, `overflow`,
 `text_overlap`, `label_fit`. `Gates.strict()` puts those seven at `"error"` — ship with
-it. `Gates(overlap="off")` is how a deliberately overlapping demo gets written. The three
-**design gates** — `focus`, `node_budget`, `orthogonal` — judge hierarchy rather than
-defects, so they warn, under `strict()` too; name one (`Gates(focus="error")`) to make it
+it. `Gates(overlap="off")` is how a deliberately overlapping demo gets written. The four
+**design gates** — `focus`, `node_budget`, `orthogonal`, `small_text` — give advice rather
+than name defects, so they warn, under `strict()` too; name one (`Gates(focus="error")`) to make it
 refuse.
 
 **The viewer's renderer.** `save()` and `render_html()` inline the vendored Excalidraw

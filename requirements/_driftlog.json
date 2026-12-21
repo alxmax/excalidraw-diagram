@@ -10,8 +10,8 @@
       "reason": "wikilink REQ-EXCALIDRAW-854 from its parent's Description"
     },
     "ARCH-EXCALIDRAW-031": {
-      "hash": "a0f747644c81",
-      "reason": "visual hierarchy pass: three design gates (focus, node budget, orthogonal), elbow arrows, sublabels and the teaching additions; strict() leaves design gates warning"
+      "hash": "9a12a5e2afae",
+      "reason": "small_text design gate; a note leader is judged against frames"
     },
     "ARCH-EXCALIDRAW-032": {
       "hash": "84271fe3667b",
@@ -100,6 +100,14 @@
     "REQ-EXCALIDRAW-858": {
       "hash": "e068d8377bd0",
       "reason": "pack nodes carry customData id (REQ-858)"
+    },
+    "REQ-EXCALIDRAW-860": {
+      "hash": "a4671438752b",
+      "reason": "small_text design gate; a note leader is judged against frames"
+    },
+    "REQ-EXCALIDRAW-862": {
+      "hash": "448f5edcac62",
+      "reason": "small_text design gate; a note leader is judged against frames"
     },
     "REQ-RELEASE-855": {
       "hash": "855043555a8a",
