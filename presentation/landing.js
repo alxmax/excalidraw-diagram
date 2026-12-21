@@ -115,7 +115,7 @@
   }
   motion();$('#motion').onclick=()=>{scene.toggle();motion();reveal()};$('#reset').onclick=scene.reset;
   const steps=all('.steps button'), slides=all('.slide');
-  const duration=6500;
+  const duration=9000;
   let progress=0, start=0, frame=0, active=-1;
   const choices=all('.demo-picker button');
   // Each `run` is the output of the command it shows, cut only where it says "…". To redo it,
@@ -126,10 +126,14 @@
       prompt:'Turn this repo into an Excalidraw diagram.',
       script:'docs/make_repo_map.py',
       run:[
+        ['note','1. Boxes too close together, on purpose: the check stops it'],
         ['cmd','python docs/make_repo_map.py out/'],
         ['bad',"ValueError: 5 arrow(s) too short to render as a visible line (only the label would show): … 'write'->'run it against' (10px); 'run it against'->'save():' (10px); … Move the shapes farther apart (~60px+ of clear space) …"],
+        ['why','What it means: the arrows between the boxes would be only 10px long, too short to see. The plugin refuses to save a diagram like that.'],
+        ['note','2. The fix: more space between the boxes'],
         ['del','], (120, flow_y), gap=20)'],
         ['add','], (120, flow_y), gap=110)'],
+        ['note','3. Second try: the checks pass and the files are saved'],
         ['cmd','python docs/make_repo_map.py out/'],
         ['good','wrote repo_map.excalidraw + .html']
       ],
@@ -140,10 +144,14 @@
       prompt:'Draw signing in as a sequence diagram, with the wrong-password case.',
       script:'plugin-full/skills/excalidraw-diagram/examples/make_sequence_diagram.py',
       run:[
+        ['note','1. Columns too close together, on purpose: the check stops it'],
         ['cmd','python …/examples/make_sequence_diagram.py out/'],
         ['bad',"AssertionError: message label wider than a lifeline gap: 'invalid credentials'"],
+        ['why','What it means: the text “invalid credentials” is wider than the space between two columns, so it would run over a line. The script stops before saving.'],
+        ['note','2. The fix: more space between the columns'],
         ['del','X0, SPACING = 60, 165'],
         ['add','X0, SPACING = 60, 250'],
+        ['note','3. Second try: the checks pass and the files are saved'],
         ['cmd','python …/examples/make_sequence_diagram.py out/'],
         ['good','wrote sequence_diagram.excalidraw + .html']
       ],
@@ -184,7 +192,7 @@
     steps.forEach((el,i)=>{el.setAttribute('aria-pressed',i===active);slides[i].hidden=i!==active});
     $('.transport span').textContent=(active+1)+' / 3';
     if(active===1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      all('#run span').forEach((el,i)=>el.animate([{opacity:0},{opacity:1}],{duration:200,delay:[0,600,2100,2500,3100,3700][i],fill:'backwards'}));
+      all('#run span').forEach((el,i)=>el.animate([{opacity:0},{opacity:1}],{duration:200,delay:[0,300,900,1500,3400,3700,4000,4900,5200,5700][i],fill:'backwards'}));
   }
   function pauseDemo(){
     cancelAnimationFrame(frame);frame=0;

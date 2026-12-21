@@ -67,7 +67,7 @@ h2{font-size:clamp(2.6rem,5vw,5.25rem);margin:0 0 .7em}
 .demo-picker{display:flex;justify-content:center;gap:6px;padding:10px;border-bottom:1px solid var(--line)}
 .demo-picker button{min-height:44px;padding:0 18px;font-size:.94rem;font-weight:700;letter-spacing:-.025em;border-radius:10px}
 .demo-picker button[aria-pressed=true]{color:var(--accent);background:#eee9ff}
-#slides{position:relative;height:clamp(340px,31vw,545px);background:radial-gradient(#77699729 1px,transparent 1px) center/18px 18px}
+#slides{position:relative;height:clamp(420px,31vw,545px);background:radial-gradient(#77699729 1px,transparent 1px) center/18px 18px}
 .slide:not([hidden]){position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1em;padding:5%;animation:enter .4s ease}
 .prompt small,.filetypes{font: .85rem monospace;color:var(--accent)}
 .prompt q{font-size:clamp(1.2rem,2.1vw,2.5rem);max-width:19em;text-align:center;text-wrap:balance;line-height:1.36;letter-spacing:-.04em}
@@ -75,10 +75,12 @@ h2{font-size:clamp(2.6rem,5vw,5.25rem);margin:0 0 .7em}
 #run{flex:1;overflow:auto;padding:clamp(16px,2.4vw,34px);color:#e9e6f2;font:clamp(.78rem,1vw,1rem)/1.6 ui-monospace,Consolas,monospace}
 #run span{display:block;padding-left:1.6em;text-indent:-1.6em}
 #run .cmd:before{content:'$ ';color:#b39bff}
-#run .cmd:not(:first-child){margin-top:1em}
-#run .bad{color:#ff9aa8}
+#run .note,#run .why{font-family:system-ui,sans-serif;padding-left:0;text-indent:0}
+#run .note{color:#fff;font-weight:700}
+#run .note:not(:first-child){margin-top:1em}
+#run .why{margin-top:.4em;padding-left:.9em;border-left:3px solid #ffda68;color:#ffe9a8}
+#run .bad{color:#ffb877}
 #run .del,#run .add{color:#b9b4c9}
-#run .del{margin-top:1em}
 #run .del:before{content:'- ';color:#ff9aa8}
 #run .add:before{content:'+ ';color:#93e7cb}
 #run .good{color:#93e7cb}
@@ -133,7 +135,7 @@ body:has(dialog[open]){overflow:hidden}
   .poster{width:72vw;height:95%;padding:14px}
   .commands{padding:14px}code{font-size:.86rem}
   .demo-picker button{font-size:.875rem;padding:0 12px}
-  #slides{height:330px}.filetypes{font-size:.75rem}
+  #slides{height:480px}.filetypes{font-size:.75rem}
   .transport,.bar{padding:9px;gap:8px}.bar{font-size:.9rem}
   .zoom.large img{min-width:240%;max-width:320%}
 }
