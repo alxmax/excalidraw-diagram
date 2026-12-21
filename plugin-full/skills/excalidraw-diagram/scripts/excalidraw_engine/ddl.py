@@ -51,16 +51,22 @@ _START = re.compile(
 # a routine's body is not run by the script, so a table it creates is not part of the model
 _ROUTINE = re.compile(r"^\s*(?:CREATE|ALTER)\s+(?:(?!TABLE\b)\S+\s+)*?"
                       r"(?:FUNCTION|PROCEDURE|PROC|TRIGGER|EVENT|PACKAGE)\b", _OPT)
-_CONSTRAINT = r"(?:CONSTRAINT\s+%s\s+)?" % _Q
-_PK = re.compile(r"^%sPRIMARY\s+KEY\s*(?:(?:NON)?CLUSTERED\s*)?\((?P<cols>[^)]*)\)"
-                 % _CONSTRAINT, _OPT)
+# MySQL lets a constraint, and the index behind a key, go without a name or with one
+_CONSTRAINT = r"(?:CONSTRAINT\s+(?:(?!(?:PRIMARY|FOREIGN|UNIQUE|CHECK)\b)%s\s+)?)?" % _Q
+_INDEX_NAME = r"(?:(?!USING\b)%s\s*)?(?:USING\s+\w+\s*)?" % _Q
+_PK = re.compile(r"^%sPRIMARY\s+KEY\s*(?:(?:NON)?CLUSTERED\s*)?%s\((?P<cols>[^)]*)\)"
+                 % (_CONSTRAINT, _INDEX_NAME), _OPT)
 _FK = re.compile(
-    r"^%sFOREIGN\s+KEY\s*\((?P<cols>[^)]*)\)\s*REFERENCES\s+(?P<ref>%s)\s*(?:\((?P<rcols>[^)]*)\))?"
-    % (_CONSTRAINT, _QNAME), _OPT)
+    r"^%sFOREIGN\s+KEY\s*%s\((?P<cols>[^)]*)\)\s*REFERENCES\s+(?P<ref>%s)\s*(?:\((?P<rcols>[^)]*)\))?"
+    % (_CONSTRAINT, _INDEX_NAME, _QNAME), _OPT)
 # MySQL's `KEY idx (col)` is an index; `key varchar(20)` is a column, told apart by the
 # identifier (not a number) that opens the parenthesis
-_IGNORED_ITEM = re.compile(r"^(?:%s(?:UNIQUE|CHECK|EXCLUDE)\b|LIKE\b|(?:UNIQUE\s+)?(?:KEY|INDEX)"
-                           r"\s*(?:%s\s*)?\(\s*[A-Za-z_`\"\[])" % (_CONSTRAINT, _Q), _OPT)
+_IGNORED_ITEM = re.compile(r"^(?:%s(?:UNIQUE|CHECK|EXCLUDE)\b|LIKE\b|PERIOD\s+FOR\b|"
+                           r"(?:KEY|INDEX|(?:FULLTEXT|SPATIAL)(?:\s+(?:KEY|INDEX))?)"
+                           r"\s*%s\(\s*[A-Za-z_`\"\[(])" % (_CONSTRAINT, _INDEX_NAME), _OPT)
+# no column can be called one of these unquoted, so an item that starts with one and was not
+# read as a key is a key in a form this parser does not know
+_KEY_WORD = re.compile(r"^(?:CONSTRAINT|PRIMARY|FOREIGN)\b", _OPT)
 _COLUMN = re.compile(r"^(?P<name>%s)\s*(?P<rest>.*)$" % _Q, _OPT)
 _TYPE_END = re.compile(r"\s+(?:NOT|NULL|DEFAULT|PRIMARY|REFERENCES|UNIQUE|CHECK|CONSTRAINT|"
                        r"GENERATED|COLLATE|AUTO_INCREMENT|IDENTITY|AFTER|FIRST)\b", _OPT)
@@ -243,8 +249,8 @@ def _constraint(item, table):
 
 def _column(item, table):
     m = _COLUMN.match(item)
-    if not m:
-        raise ValueError("table %s: cannot read column definition %r" % (table.name, item.strip()))
+    if not m or _KEY_WORD.match(item):
+        raise ValueError("table %s: cannot read the column or key %r" % (table.name, item.strip()))
     name, rest = _ident(m.group("name")), m.group("rest")
     code = _without_literals(rest)
     end = _TYPE_END.search(" " + code)

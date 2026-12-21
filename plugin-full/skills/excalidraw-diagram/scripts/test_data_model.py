@@ -91,6 +91,29 @@ class TestParseDdl(unittest.TestCase):
         self.assertEqual([c.name for c in t.columns], ["key", "n"])
         self.assertEqual(t.columns[0].type, "varchar(20)")
 
+    def test_a_key_with_an_index_name_or_no_constraint_name_is_read(self):  # verifies: REQ-DATAMODEL-900#CASE-7
+        for key in ("CONSTRAINT f FOREIGN KEY ix (p_id)", "FOREIGN KEY `ix` (p_id)",
+                    "CONSTRAINT FOREIGN KEY (p_id)", "FOREIGN KEY ix(p_id)"):
+            t = _tables("CREATE TABLE p (id int, PRIMARY KEY USING BTREE (id));"
+                        "CREATE TABLE c (p_id int, %s REFERENCES p (id));" % key)
+            self.assertEqual(t["p"].primary_key, ["id"])
+            self.assertEqual([c.name for c in t["c"].columns], ["p_id"], key)
+            self.assertEqual([(f.columns, f.ref_table) for f in t["c"].foreign_keys],
+                             [(["p_id"], "p")], key)
+
+    def test_no_index_becomes_a_column(self):  # verifies: REQ-DATAMODEL-900#CASE-7
+        for index in ("FULLTEXT KEY ft (n)", "FULLTEXT (n)", "SPATIAL INDEX `s` (n)",
+                      "KEY ix USING BTREE (n)", "INDEX ((n + 1))", "PERIOD FOR SYSTEM_TIME (n, m)"):
+            t = _tables("CREATE TABLE a (n int, %s);" % index)["a"]
+            self.assertEqual([c.name for c in t.columns], ["n"], index)
+        t = _tables("CREATE TABLE a (fulltext varchar(20), period int, `primary` int);")["a"]
+        self.assertEqual([c.name for c in t.columns], ["fulltext", "period", "primary"])
+
+    def test_a_key_in_an_unknown_form_is_refused(self):  # verifies: REQ-DATAMODEL-900#CASE-7
+        for bad in ("CONSTRAINT k SOMETHING (n)", "PRIMARY KEY BY HASH OF (n)"):
+            with self.assertRaisesRegex(ValueError, "table a: cannot read the column or key"):
+                parse_ddl("CREATE TABLE a (n int, %s);" % bad)
+
     def test_a_keyword_inside_a_string_is_not_a_constraint(self):  # verifies: REQ-DATAMODEL-900#CASE-5
         t = _tables("CREATE TABLE users (id int PRIMARY KEY);"
                     "CREATE TABLE log (id int PRIMARY KEY, "
@@ -1281,6 +1304,17 @@ def _crossing_pairs(elements):
     return len(routed), pairs
 
 
+def _wide_schema(facts, tables):
+    """DDL of `tables` tables: `facts` facts sharing dim_0, the other dimensions dealt out."""
+    dims = tables - facts
+    sql = ["CREATE TABLE dim_%d (d%d_key int PRIMARY KEY, name text);" % (d, d) for d in range(dims)]
+    for f in range(facts):
+        keys = [0] + [d for d in range(1, dims) if d % facts == f]
+        sql.append("CREATE TABLE fact_%d (%s, amount numeric);" % (f, ", ".join(
+            "d%d_key int REFERENCES dim_%d (d%d_key)" % (d, d, d) for d in keys)))
+    return "\n".join(sql)
+
+
 class TestStarLayout(unittest.TestCase):
     """REQ-DATAMODEL-913: facts sharing dimensions sit on opposite sides of them."""
 
@@ -1315,11 +1349,18 @@ class TestStarLayout(unittest.TestCase):
         self.assertEqual(_crossing_pairs(_scene_elements("shop_noprefix.sql")), (0, 1))
 
     def test_the_search_gives_way_to_alternating_when_there_are_too_many_tables(self):  # verifies: REQ-DATAMODEL-913#CASE-5
-        names = ["fact_%d" % n for n in range(sides.FREE_MAX + 2)]
+        names = ["fact_%d" % n for n in range(sides.FACTS_MAX + 1)]
 
         def never(_right):
             raise AssertionError("a search this wide must not pack a single layout")
         self.assertEqual(sides.best_right(names, never), set(names[1::2]))
+
+    def test_a_large_schema_is_searched_only_within_the_work_limit(self):  # verifies: REQ-DATAMODEL-913#CASE-6
+        # counts the layouts rather than the seconds, which depend on the machine
+        for facts in range(2, 11):
+            with mock.patch.object(sides, "_cost", return_value=(0, 0)) as cost:
+                spec = graph_from_tables(parse_ddl(_wide_schema(facts, 100)))
+            self.assertLessEqual(cost.call_count * len(spec["edges"]) ** 2, sides.WORK_MAX, facts)
 
     def test_a_dimension_only_a_right_hand_table_reaches_sits_beside_it(self):  # verifies: REQ-DATAMODEL-913#CASE-3
         elements = _scene_elements("order_process.sql")

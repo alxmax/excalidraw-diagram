@@ -15,7 +15,8 @@ from .geometry import segments_cross
 from .pack import PackOptions
 from .scene import Scene
 
-FREE_MAX = 8        # most tables whose side is searched: 2^8 = 256 layouts to measure
+FACTS_MAX = 8       # most fact-like tables whose sides are searched: 2^7 = 128 layouts
+WORK_MAX = 40000    # most layouts x edges^2 a search may cost: 1 to 3 seconds of packing
 
 
 def _lines(elements):
@@ -52,16 +53,21 @@ def best_right(fact_like, spec_for):
     """The set of `fact_like` names to draw on the far side.
 
     `spec_for(right)` is the graph description when the names in `right` are on the far
-    side. Every assignment is tried when there are at most FREE_MAX tables to place; the
-    first one stays on the left, because a mirrored layout costs the same. The alternating
-    assignment wins any tie, and beyond FREE_MAX tables it is the answer: the search grows
-    as 2^n, and one that never finishes is worse than a layout that is merely good."""
+    side. Every assignment is tried when there are at most FACTS_MAX tables and the search
+    stays under WORK_MAX; the first one stays on the left, because a mirrored layout costs
+    the same. The alternating assignment wins any tie, and beyond either limit it is the
+    answer: the layouts to try grow as 2^n and each costs about edges^2, and a search that
+    never finishes is worse than a layout that is merely good. The limits count work, not
+    seconds, so the same schema gives the same picture on every machine."""
     # implements: REQ-DATAMODEL-913
     alternating = set(fact_like[1::2])
     free = fact_like[1:]
-    if not free or len(free) > FREE_MAX:
+    if not free or len(fact_like) > FACTS_MAX:
         return alternating
-    best, found = _cost(spec_for(alternating)), alternating
+    baseline = spec_for(alternating)
+    if (1 << len(free)) * len(baseline["edges"]) ** 2 > WORK_MAX:
+        return alternating
+    best, found = _cost(baseline), alternating
     for mask in range(1 << len(free)):
         right = {name for k, name in enumerate(free) if mask >> k & 1}
         if right == alternating:

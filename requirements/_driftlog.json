@@ -30,8 +30,8 @@
       "reason": "plugin/ -> plugin-full/ folder move for the directory submission"
     },
     "REQ-DATAMODEL-900": {
-      "hash": "053b2b983e84",
-      "reason": "v2.22.6: keywords in strings, several keys per ALTER, self keys, refused groups, named entries, process-independent seeds, retryable save"
+      "hash": "6b1be28fe482",
+      "reason": "search bounded by work, not only by fact count; MySQL named and unnamed keys read, unknown key forms refused"
     },
     "REQ-DATAMODEL-901": {
       "hash": "7593d9b01d56",
@@ -42,8 +42,8 @@
       "reason": "ten review rules (915), keys-only table joining two (916), ARCH-036 and 903 wording"
     },
     "REQ-DATAMODEL-913": {
-      "hash": "874de45079df",
-      "reason": "--name flag (901), searched sides (913), outside-the-star frame and routed look (914), viewer fits the scene (854)"
+      "hash": "fa598139a962",
+      "reason": "search bounded by work, not only by fact count; MySQL named and unnamed keys read, unknown key forms refused"
     },
     "REQ-DATAMODEL-917": {
       "hash": "cea9aec52718",

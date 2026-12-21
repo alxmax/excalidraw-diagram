@@ -35,7 +35,7 @@
     },
     "REQ-DATAMODEL-913": {
       "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py#_flipped": "30be8919bc041297ffa7a14341776899c3a77549171d462043ee760c5fbdcafb",
-      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/sides.py#best_right": "5d1c3a800c41a6d668aa2e5cff0187adbe75728f748d01c3f9f142540dd02188"
+      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/sides.py#best_right": "88241ae2117d748014a023f3a01434b9ba5e9732401c38d0185745d1f7a55692"
     },
     "REQ-DATAMODEL-914": {
       "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py#_outside_star": "0aeceda4d8a6d4c7f6e2c4d9fb01715057798bc6f1644f63c88f2167365db760"

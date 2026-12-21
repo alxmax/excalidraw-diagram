@@ -182,6 +182,14 @@ def segments_cross(a, b):
     """True when segments a = (p1, p2) and b = (p3, p4) cross at a point inside
     both. Touching, a shared end and collinear overlap do not count."""
     (p1, p2), (p3, p4) = a, b
+    (x1, y1), (x2, y2), (x3, y3), (x4, y4) = p1, p2, p3, p4
+    # Most pairs in a drawing are far apart, one wholly to one side of the other. Written
+    # out because a large graph asks this millions of times.
+    if ((x1 < x3 and x1 < x4 and x2 < x3 and x2 < x4)
+            or (x1 > x3 and x1 > x4 and x2 > x3 and x2 > x4)
+            or (y1 < y3 and y1 < y4 and y2 < y3 and y2 < y4)
+            or (y1 > y3 and y1 > y4 and y2 > y3 and y2 > y4)):
+        return False
     return (_turn(p3, p4, p1) * _turn(p3, p4, p2) < 0
             and _turn(p1, p2, p3) * _turn(p1, p2, p4) < 0)
 
