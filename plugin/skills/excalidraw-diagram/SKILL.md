@@ -16,7 +16,7 @@ description: >-
 # Excalidraw diagram (instructions-only edition)
 
 Turn a description of a system into a real **Excalidraw scene** (`.excalidraw`), editable
-in the Excalidraw editor, plus an **HTML viewer** (`.html`): a read-only, offline picture of it.
+in the Excalidraw editor, plus an **HTML viewer** (`.html`): a read-only, offline picture of it that zooms and pans.
 This edition ships no code. **You write the scene JSON yourself**, so you carry the
 invariants and the seven readability checks below.
 [`references/excalidraw_format.md`](references/excalidraw_format.md) has every field;
@@ -166,8 +166,8 @@ Palette (fill / stroke): grey `#e9ecef`/`#343a40` (the neutral default), orange
 ## The HTML viewer
 
 Copy the page in [`references/viewer_template.md`](references/viewer_template.md). Its own
-short script draws the embedded scene as SVG, fitted to the window: it loads nothing and
-works offline. Substitute the title and the scene JSON. **Escape every `</` in the JSON as `<\/`** before embedding it, or a label
+short script draws the embedded scene as SVG, opened at full width with zoom and pan: it loads
+nothing and works offline. Substitute the title, the text's language code and the scene JSON. **Escape every `</` in the JSON as `<\/`** before embedding it, or a label
 containing `</script>` ends the script early. The page is a read-only view; the
 `.excalidraw` file is what opens in the Excalidraw editor for editing.
 
