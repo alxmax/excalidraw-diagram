@@ -9,6 +9,8 @@ built from fewer tables, so a table keeps the role and the notes the whole schem
 
 import re
 
+from .sides import spread_star
+
 SPLIT_ABOVE = 25        # tables one picture holds before each fact gets its own
 
 
@@ -54,4 +56,4 @@ def _star(spec, tables, fact, note_key):
                 glossary=[row for row in spec["glossary"] if not row[0].startswith(gone or ("\0",))])
     part.pop("groups", None)            # the frame holds only tables nothing joins
     part["title"] = "%s: %s" % (spec["title"], fact) if spec.get("title") else fact
-    return part
+    return spread_star(part, fact)

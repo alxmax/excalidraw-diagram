@@ -29,7 +29,8 @@
         "Facts that share dimensions are drawn on opposite sides of them, so their arrows do not cross. [[REQ-DATAMODEL-913]]",
         "Tables the rules could not place and nothing joins are framed as outside the star, and a routed line is not drawn like a review link. [[REQ-DATAMODEL-914]]",
         "Tables changed after they are created, and SQL Server's own script format, are read too. [[REQ-DATAMODEL-917]]",
-        "A large schema is drawn whole and once more per fact, and no label is allowed to stop it. [[REQ-DATAMODEL-918]]"
+        "A large schema is drawn whole and once more per fact, and no label is allowed to stop it. [[REQ-DATAMODEL-918]]",
+        "One fact with many dimensions has them on both sides, so its arrows stay straight. [[REQ-DATAMODEL-919]]"
       ],
       "verify": [],
       "notes": [
@@ -70,7 +71,8 @@
         "REQ-DATAMODEL-915",
         "REQ-DATAMODEL-916",
         "REQ-DATAMODEL-917",
-        "REQ-DATAMODEL-918"
+        "REQ-DATAMODEL-918",
+        "REQ-DATAMODEL-919"
       ],
       "members": [
         {
@@ -939,11 +941,11 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:96"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:97"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:129"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:131"
         }
       ],
       "test_exempt": null,
@@ -1671,15 +1673,15 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:54"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:53"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:170"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:173"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:263"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:266"
         }
       ],
       "test_exempt": null,
@@ -1869,7 +1871,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:55"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:54"
         }
       ],
       "test_exempt": null,
@@ -1922,7 +1924,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:56"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:55"
         }
       ],
       "test_exempt": null,
@@ -2042,11 +2044,11 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:57"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:56"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:285"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:288"
         },
         {
           "role": "implements",
@@ -2230,7 +2232,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:286"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:289"
         }
       ],
       "test_exempt": null,
@@ -2286,7 +2288,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:58"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:57"
         },
         {
           "role": "implements",
@@ -2354,7 +2356,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:287"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:290"
         }
       ],
       "test_exempt": null,
@@ -2378,7 +2380,7 @@
         "The first fact-like table stays on the near side, because a mirrored layout costs the same.",
         "Every second fact-like table in schema order is the baseline: it wins any tie, and it is the answer beyond either search limit.",
         "The search has two limits: eight fact-like tables, and 40000 for layouts to try times edges squared. Both count work, so one schema draws the same on every machine.",
-        "The only fact-like table, when there is one, is laid out as before.",
+        "The only fact-like table, when there is one, is never moved; [[REQ-DATAMODEL-919]] places its dimensions.",
         "The foreign-key arrow of a laid-out table still runs from that table to the dimension."
       ],
       "verify": [],
@@ -2392,7 +2394,7 @@
         "`best_right()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/sides.py`; `_flipped()` and `graph_from_tables()` in `data_model.py`; the layout in `pack.py`.",
         "`TestStarLayout` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
       ],
-      "accept": "CASE-1 — two facts, no crossing\n  Given  two fact tables that share two dimensions\n  When   the graph is built and drawn\n  Then   the second fact is flipped, and the drawing has no crossing pair of arrows and no routed edge\n\nCASE-2 — one fact, nothing flipped\n  Given  a schema with one fact table\n  When   the graph is built\n  Then   no edge carries `flip`\n\nCASE-3 — many facts, measured\n  Given  an order process of five fact-like tables and eight dimensions, one dimension reached only by a flipped bridge\n  When   it is drawn\n  Then   at most one edge is routed and at most nine pairs of arrows cross, and that dimension shares its column with the others\n\nCASE-4 — the search beats alternating\n  Given  two fact-like tables for which alternating sides routes an edge round the diagram\n  When   the graph is built and drawn\n  Then   neither table is flipped, and the drawing has no routed edge and one crossing pair\n\nCASE-5 — too many to search\n  Given  more than eight fact-like tables\n  When   the sides are chosen\n  Then   every second one is flipped, and no candidate layout is drawn to measure it\n\nCASE-6 — a large schema stays inside the work limit\n  Given  schemas of a hundred tables with two to ten facts\n  When   the graph is built\n  Then   the layouts measured times edges squared never pass the limit",
+      "accept": "CASE-1 — two facts, no crossing\n  Given  two fact tables that share two dimensions\n  When   the graph is built and drawn\n  Then   the second fact is flipped, and the drawing has no crossing pair of arrows and no routed edge\n\nCASE-2 — one fact, nothing flipped\n  Given  a schema with one fact table and a few dimensions\n  When   the graph is built\n  Then   no edge carries `flip`\n\nCASE-3 — many facts, measured\n  Given  an order process of five fact-like tables and eight dimensions, one dimension reached only by a flipped bridge\n  When   it is drawn\n  Then   at most one edge is routed and at most nine pairs of arrows cross, and that dimension shares its column with the others\n\nCASE-4 — the search beats alternating\n  Given  two fact-like tables for which alternating sides routes an edge round the diagram\n  When   the graph is built and drawn\n  Then   neither table is flipped, and the drawing has no routed edge and one crossing pair\n\nCASE-5 — too many to search\n  Given  more than eight fact-like tables\n  When   the sides are chosen\n  Then   every second one is flipped, and no candidate layout is drawn to measure it\n\nCASE-6 — a large schema stays inside the work limit\n  Given  schemas of a hundred tables with two to ten facts\n  When   the graph is built\n  Then   the layouts measured times edges squared never pass the limit",
       "input": "",
       "output": "",
       "desc": "",
@@ -2409,11 +2411,11 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:149"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:152"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/sides.py:62"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/sides.py:69"
         }
       ],
       "test_exempt": null,
@@ -2460,7 +2462,7 @@
       "members": [
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:138"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:141"
         }
       ],
       "test_exempt": null,
@@ -2713,13 +2715,13 @@
       "verify": [],
       "notes": [
         "The stars are added to the whole picture, not drawn instead of it, so a table no fact reaches is still on a page.",
-        "One fact with 99 dimensions gave 456 overlapping labels and no output."
+        "One fact with 99 dimensions gave 456 overlapping labels and no output. [[REQ-DATAMODEL-919]] now gives the labels room, so leaving them off is the last resort."
       ],
       "current_impl": [
         "`stars()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/stars.py`; `_labels_meet()` and `_draw()` in `data_model.py` beside it.",
         "`TestLargeSchema` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
       ],
-      "accept": "CASE-1 — the key names go only when they would meet\n  Given  one fact with 99 dimensions, and one with eleven\n  When   each is drawn\n  Then   the first passes every gate with no key names, and the second keeps them all\n\nCASE-2 — one scene per fact above the limit\n  Given  three facts in a schema of 26 tables, and three in a schema of 25\n  When   the `data-model` command draws each\n  Then   the first writes the whole and three stars, each holding its fact and that fact's dimensions. The second writes one scene\n\nCASE-3 — a star keeps its own notes and reasons\n  Given  a large schema with one review note, on a dimension only the second fact uses\n  When   the stars are cut\n  Then   only the second star has the note, and the first explains no table it does not draw\n\nCASE-4 — a star that cannot be drawn\n  Given  a large schema with one star that fails a gate\n  When   the `data-model` command draws it\n  Then   a warning names that table, and the whole and the other stars are written",
+      "accept": "CASE-1 — the key names go only when they would meet\n  Given  one fact with 99 dimensions, drawn as usual and with its dimensions kept in one column\n  When   each is drawn\n  Then   the first passes every gate with every key name, and the second leaves them all off\n\nCASE-2 — one scene per fact above the limit\n  Given  three facts in a schema of 26 tables, and three in a schema of 25\n  When   the `data-model` command draws each\n  Then   the first writes the whole and three stars, each holding its fact and that fact's dimensions. The second writes one scene\n\nCASE-3 — a star keeps its own notes and reasons\n  Given  a large schema with one review note, on a dimension only the second fact uses\n  When   the stars are cut\n  Then   only the second star has the note, and the first explains no table it does not draw\n\nCASE-4 — a star that cannot be drawn\n  Given  a large schema with one star that fails a gate\n  When   the `data-model` command draws it\n  Then   a warning names that table, and the whole and the other stars are written",
       "input": "",
       "output": "",
       "desc": "",
@@ -2736,7 +2738,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:127"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:131"
         },
         {
           "role": "implements",
@@ -2758,6 +2760,77 @@
           "quote": "",
           "question": "There are 5 clauses and 4 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        }
+      ]
+    },
+    {
+      "id": "REQ-DATAMODEL-919",
+      "layer": "feature",
+      "level": "code",
+      "status": "confirmed",
+      "area": "REQ",
+      "title": "One fact with many dimensions, drawn with straight arrows",
+      "intent": "All the dimensions of a fact stood in one column beside it. From about eight on, the arrows to the ends were so steep that they would cut the neighbouring boxes, so they were sent round the whole diagram instead, and the star no longer looked like one.",
+      "contract": [
+        "`spread_star()` returns a star with no routed edge as it is.",
+        "`spread_star()` puts about half of the tables the fact points at on its other side, and widens the columns in fixed steps until no edge is routed.",
+        "When no step removes every routed edge, `spread_star()` keeps the layout with the fewest, then the fewest crossing pairs. The original wins a tie.",
+        "Tables joined to each other, and a table and its review notes, stay on the same side.",
+        "The layout applies to a schema with one fact-like table and to each fact's own scene.",
+        "A graph description takes `gap`, the space between two layers in pixels."
+      ],
+      "verify": [],
+      "notes": [
+        "Before, 10 dimensions gave 4 routed edges and 16 gave 10. A review note counts as a table here, because it takes the same place in a column."
+      ],
+      "current_impl": [
+        "`spread_star()` and `_halved()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/sides.py`.",
+        "`TestSpreadStar` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
+      ],
+      "accept": "CASE-1 — many dimensions, no detour\n  Given  one fact with 8, 16 or 40 dimensions, with and without a review note on each\n  When   the graph is built and drawn\n  Then   no edge is routed, no pair of edges crosses, and the two sides hold the same number of tables\n\nCASE-2 — a small star does not change\n  Given  one fact with six dimensions, and one whose dimensions form a cycle that no layout can draw straight\n  When   the graph is built\n  Then   no edge carries `flip` and the description sets no `gap`\n\nCASE-3 — joined tables stay together\n  Given  one fact with ten dimensions, one of them split into a sub-table\n  When   the graph is built\n  Then   the sub-table is on the side of the dimension that points at it\n\nCASE-4 — each fact's own scene\n  Given  a schema of 30 tables with three facts\n  When   the stars are cut\n  Then   no star has a routed edge",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "ARCH-DATAMODEL-036"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "tested-by",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py:2"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/sides.py:95"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [],
+      "clauses": 4,
+      "covered": 4,
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 6 clauses and 4 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        },
+        {
+          "rule": "case-monoculture",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "3 of 4 Given lines open on the same word (\"fact\"). Do the cases cover the other kinds of input a caller can supply?",
+          "suggest": "Read the Givens in context: a repeated word need not be a repeated kind of input. Add a case from the caller's side only if a kind is missing."
         }
       ]
     },
@@ -3173,6 +3246,10 @@
       "ARCH-DATAMODEL-036"
     ],
     [
+      "REQ-DATAMODEL-919",
+      "ARCH-DATAMODEL-036"
+    ],
+    [
       "REQ-EXCALIDRAW-849",
       "ARCH-EXCALIDRAW-033"
     ],
@@ -3542,7 +3619,7 @@
           "version": "v2.24.0",
           "date": "2026-12-21",
           "headline": "Large schemas are drawn, MySQL keys are read, and the viewer zooms",
-          "body": "**Large schemas are drawn, MySQL keys are read, and the viewer zooms.** Both editions.\n\nDirectory edition:\n\n- The viewer zooms and pans: wheel, pinch, double-click, drag, `+`, `-`, `0` and buttons. It\n  opens at the scene's full width instead of shrinking a tall scene until its text is unreadable.\n- The page carries the language of the diagram's text instead of always `en`.\n\nFull edition:\n\n- `data-model` draws 100 tables in under 4 seconds. Two to nine facts took from 10 seconds to\n  over a minute. The search for each fact's side now has a limit on its work.\n- One fact with many dimensions is drawn. Its arrow labels overlapped, which stopped the output;\n  they are left off when they would meet.\n- Above 25 tables, each fact also gets a scene of its own beside the whole.\n- MySQL's `FOREIGN KEY ix (col)`, a `CONSTRAINT` with no name, `FULLTEXT`, `SPATIAL` and\n  `USING BTREE` indexes no longer become columns. A key in an unknown form is an error.\n- New MCP tool `data_model`.\n- The `crossing` gate checks the edges `pack()` routes, and reports a cut of more than 12px. It let\n  through a line 19px inside another box. **A generator that passed before may now be reported.**\n- The viewer fits the scene when the renderer is ready, not 600 ms after loading.",
+          "body": "**Large schemas are drawn, MySQL keys are read, and the viewer zooms.** Both editions.\n\nDirectory edition:\n\n- The viewer zooms and pans: wheel, pinch, double-click, drag, `+`, `-`, `0` and buttons. It\n  opens at the scene's full width instead of shrinking a tall scene until its text is unreadable.\n- The page carries the language of the diagram's text instead of always `en`.\n\nFull edition:\n\n- `data-model` draws 100 tables in under 4 seconds. Two to nine facts took from 10 seconds to\n  over a minute. The search for each fact's side now has a limit on its work.\n- One fact with many dimensions has them on both sides, with every arrow straight. From eight\n  dimensions on, arrows used to loop round the diagram, and past twenty their overlapping\n  labels stopped the output.\n- A graph description takes `gap`, the space between two layers.\n- Above 25 tables, each fact also gets a scene of its own beside the whole.\n- MySQL's `FOREIGN KEY ix (col)`, a `CONSTRAINT` with no name, `FULLTEXT`, `SPATIAL` and\n  `USING BTREE` indexes no longer become columns. A key in an unknown form is an error.\n- New MCP tool `data_model`.\n- The `crossing` gate checks the edges `pack()` routes, and reports a cut of more than 12px. It let\n  through a line 19px inside another box. **A generator that passed before may now be reported.**\n- The viewer fits the scene when the renderer is ready, not 600 ms after loading.",
           "first_commit": "2026-12-21",
           "last_commit": "2026-12-21"
         },
@@ -3901,7 +3978,7 @@
     "score": 76,
     "candidates": {
       "encapsulation": 6,
-      "abstraction": 1,
+      "abstraction": 2,
       "inheritance": 0,
       "polymorphism": 0,
       "standards": 2
@@ -3940,12 +4017,20 @@
         "detail": "`arrow` takes 7 parameters (over 6)"
       },
       {
+        "pillar": "abstraction",
+        "kind": "long-function",
+        "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py",
+        "line": 34,
+        "name": "graph_from_tables",
+        "detail": "`graph_from_tables` is 84 lines (over 80)"
+      },
+      {
         "pillar": "standards",
         "kind": "line-too-long",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py",
-        "line": 40,
+        "line": 39,
         "name": "data_model.py",
-        "detail": "1 line(s) wider than 120 columns, first at line 40"
+        "detail": "1 line(s) wider than 120 columns, first at line 39"
       },
       {
         "pillar": "encapsulation",
@@ -3985,19 +4070,20 @@
       "deep-nesting": "nesting this deep hides the main path: return early, or extract the inner block",
       "file-too-long": "a file this long is several modules sharing a name: split it along the prefix families it already shows",
       "line-too-long": "lines wider than the limit hide their tail in every diff and side-by-side view: wrap them",
+      "long-function": "a function this long hides several steps: extract each step under a name that says what it does",
       "long-parameter-list": "a parameter list this long is an object waiting to be named: group the parameters that travel together"
     }
   },
   "health": {
     "score": 94,
-    "total": 47,
-    "scored": 47,
-    "healthy": 44,
+    "total": 48,
+    "scored": 48,
+    "healthy": 45,
     "exempt": 0,
     "deprecated": 0,
-    "confirmed": 47,
-    "implemented": 46,
-    "tested": 43,
+    "confirmed": 48,
+    "implemented": 47,
+    "tested": 44,
     "drafts": 0,
     "orphans": 0,
     "untested": 3,

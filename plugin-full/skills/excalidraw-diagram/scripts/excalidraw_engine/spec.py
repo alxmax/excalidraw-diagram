@@ -10,6 +10,7 @@ Python API. A caller who wants control over the layout writes a generator instea
       "subtitle": "Left to right: ...",
       "direction": "LR",                // or "TB"
       "edge_style": "orthogonal",       // or "straight" (the default)
+      "gap": 140,                       // px between two layers
       "seed": 7,                        // byte-stable re-runs
       "accent": "orange",               // the focal colour; fill "accent" uses it
       "takeaway": "...",                // the one line to remember, under the subtitle
@@ -99,6 +100,7 @@ def scene_from_spec(spec, out_dir, name=None, offline=None, svg=False, gates=Non
                   accent=spec.get("accent", "orange"))
     placed = scene.pack(nodes, edges, groups=groups, at=(40, 0.0),
                         options=PackOptions(direction=str(spec.get("direction", "LR")),
+                                            gap_major=float(spec.get("gap", PackOptions().gap_major)),
                                             edge_style=str(spec.get("edge_style",
                                                                     "straight"))))
     for note in spec.get("notes") or []:

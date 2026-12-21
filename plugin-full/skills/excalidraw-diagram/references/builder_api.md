@@ -117,6 +117,7 @@ the API above. The MCP tool `build_scene` takes the same object as its `graph`.
   "subtitle": "Left to right: ...",    // -> label(), one line, say the direction
   "direction": "LR",                   // "LR" = layers are columns, "TB" = rows
   "edge_style": "orthogonal",          // or "straight" (the default): see below
+  "gap": 140,                          // px between two layers (the default)
   "seed": 7,                           // byte-identical re-runs; set it if committed
   "accent": "orange",                  // the focal colour; a fill of "accent" uses it
   "takeaway": "one writer, many readers",  // -> takeaway(), under the subtitle
@@ -199,6 +200,8 @@ between the same two share it). It builds the same graph description
 - **A large schema:** above 25 tables with two or more fact-like tables, each of them also gets a scene
   of its own, `<name>-<table>`: the table, everything its keys reach, and their notes. The whole is always
   drawn too. 100 tables take 2 to 4 seconds, stars included.
+- **One fact with many dimensions** has half of them on each side, and the columns move apart until every
+  arrow runs straight. A star small enough to need neither is one column, as before.
 - **A key to its own table** (an employee's manager) is a line in the box, "points at itself:
   manager_id", defined in the glossary; no arrow is drawn for it.
 - **Outside the star:** a table the rules could not place (role unknown) that no foreign key and no

@@ -21,7 +21,7 @@ Every bullet below is binding.
 - The first fact-like table stays on the near side, because a mirrored layout costs the same.
 - Every second fact-like table in schema order is the baseline: it wins any tie, and it is the answer beyond either search limit.
 - The search has two limits: eight fact-like tables, and 40000 for layouts to try times edges squared. Both count work, so one schema draws the same on every machine.
-- The only fact-like table, when there is one, is laid out as before.
+- The only fact-like table, when there is one, is never moved; [[REQ-DATAMODEL-919]] places its dimensions.
 - The foreign-key arrow of a laid-out table still runs from that table to the dimension.
 
 ## Cases
@@ -31,7 +31,7 @@ CASE-1 — two facts, no crossing
   Then   the second fact is flipped, and the drawing has no crossing pair of arrows and no routed edge
 
 CASE-2 — one fact, nothing flipped
-  Given  a schema with one fact table
+  Given  a schema with one fact table and a few dimensions
   When   the graph is built
   Then   no edge carries `flip`
 

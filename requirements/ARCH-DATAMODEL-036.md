@@ -37,6 +37,7 @@ Every bullet below is binding.
 - Tables the rules could not place and nothing joins are framed as outside the star, and a routed line is not drawn like a review link. [[REQ-DATAMODEL-914]]
 - Tables changed after they are created, and SQL Server's own script format, are read too. [[REQ-DATAMODEL-917]]
 - A large schema is drawn whole and once more per fact, and no label is allowed to stop it. [[REQ-DATAMODEL-918]]
+- One fact with many dimensions has them on both sides, so its arrows stay straight. [[REQ-DATAMODEL-919]]
 
 ## Cases
 CASE-1

@@ -16,6 +16,8 @@ from .pack import PackOptions
 from .scene import Scene
 
 FACTS_MAX = 8       # most fact-like tables whose sides are searched: 2^7 = 128 layouts
+GAP = PackOptions().gap_major    # px between two columns unless a star needs more
+GAPS = (1, 2, 4, 8, 16, 32)      # the multiples of it that spread_star() tries
 WORK_MAX = 40000    # most layouts x edges^2 a search may cost: 1 to 3 seconds of packing
 
 
@@ -40,13 +42,18 @@ def crossings(elements):
     return sum(1 for routed, _ in lines if routed), pairs
 
 
+def laid_out(spec):
+    """A throwaway Scene holding the graph of `spec` and nothing else, to be measured."""
+    scene = Scene(seed=spec.get("seed"), roles=spec.get("roles") or {})
+    scene.pack(spec["nodes"], spec["edges"], groups=spec.get("groups") or (),
+               options=PackOptions(gap_major=spec.get("gap", GAP)))
+    return scene
+
+
 def _cost(spec):
     """The crossings of `spec` packed on its own: routed connectors first, because one that
     loops round the diagram is worse than a crossing, then crossing pairs."""
-    scene = Scene(seed=spec.get("seed"), roles=spec.get("roles") or {})
-    scene.pack(spec["nodes"], spec["edges"], groups=spec.get("groups") or (),
-               options=PackOptions())
-    return crossings(scene.elements)
+    return crossings(laid_out(spec).elements)
 
 
 def best_right(fact_like, spec_for):
@@ -76,3 +83,53 @@ def best_right(fact_like, spec_for):
         if cost < best:
             best, found = cost, right
     return found
+
+
+def spread_star(spec, fact):
+    """`spec`, a graph with the single fact-like table `fact`, with its arrows kept straight.
+
+    One column of dimensions makes the arrows to its ends so steep that they would cut the
+    boxes beside their target, and pack() sends them round the diagram. So half of the
+    dimensions go on the other side of the fact, and the columns move apart until no arrow
+    is routed. A star that needs neither is returned as it is."""
+    # implements: REQ-DATAMODEL-919
+    cost, best = _cost(spec), spec
+    if not cost[0]:
+        return spec
+    halved = _halved(spec, fact)
+    # An arrow clears its target's neighbours at a slope of about 1, so a gap far under half
+    # the height of a side cannot do; such a layout, all detours, is also the slow one to try.
+    least = 20 * sum(fact in (e["src"], e["dst"]) for e in spec["edges"]) / 2
+    for times in [t for t in GAPS if GAP * t >= least] or GAPS[-1:]:
+        wider = dict(halved, gap=GAP * times)
+        found = _cost(wider)
+        if found < cost:
+            cost, best = found, wider
+        if not found[0]:
+            break
+    return best
+
+
+def _halved(spec, fact):
+    """`spec` with about half of what `fact` points at laid out on its other side. Tables
+    joined to each other, and a table and its review notes, stay on one side."""
+    joined = {}
+    for edge in spec["edges"]:
+        if fact not in (edge["src"], edge["dst"]):
+            joined.setdefault(edge["src"], []).append(edge["dst"])
+            joined.setdefault(edge["dst"], []).append(edge["src"])
+    placed, size = {}, [0, 0]
+    for edge in spec["edges"]:
+        start = edge["dst"] if edge["src"] == fact else edge["src"]
+        if start in placed or fact not in (edge["src"], edge["dst"]):
+            continue
+        side, todo = int(size[1] < size[0]), [start]
+        while todo:
+            name = todo.pop()
+            if name not in placed:
+                placed[name] = side
+                size[side] += 1
+                todo += joined.get(name, ())
+    return dict(spec, edges=[
+        dict(e, flip=True) if placed.get(e["dst"] if e["src"] == fact else e["src"]) else e
+        for e in spec["edges"]])

@@ -23,9 +23,9 @@ Every bullet below is binding.
 
 ## Cases
 CASE-1 — the key names go only when they would meet
-  Given  one fact with 99 dimensions, and one with eleven
+  Given  one fact with 99 dimensions, drawn as usual and with its dimensions kept in one column
   When   each is drawn
-  Then   the first passes every gate with no key names, and the second keeps them all
+  Then   the first passes every gate with every key name, and the second leaves them all off
 
 CASE-2 — one scene per fact above the limit
   Given  three facts in a schema of 26 tables, and three in a schema of 25
@@ -46,7 +46,8 @@ CASE-4 — a star that cannot be drawn
 **Notes**
 - The stars are added to the whole picture, not drawn instead of it, so a table no fact
   reaches is still on a page.
-- One fact with 99 dimensions gave 456 overlapping labels and no output.
+- One fact with 99 dimensions gave 456 overlapping labels and no output. [[REQ-DATAMODEL-919]]
+  now gives the labels room, so leaving them off is the last resort.
 
 **Current implementation**
 - `stars()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/stars.py`;

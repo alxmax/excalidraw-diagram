@@ -2,8 +2,8 @@
   "_schema": 1,
   "accepted": {
     "ARCH-DATAMODEL-036": {
-      "hash": "9c3aa1d63bb3",
-      "reason": "v2.24.0: data_model MCP tool, stars for large schemas, crossing gate follows routed edges, viewer fit waits for the renderer"
+      "hash": "0f9cbf5c09b4",
+      "reason": "one fact's dimensions go on both sides, so its arrows stay straight"
     },
     "ARCH-EXCALIDRAW-030": {
       "hash": "d6cc8ab05de6",
@@ -42,12 +42,16 @@
       "reason": "ten review rules (915), keys-only table joining two (916), ARCH-036 and 903 wording"
     },
     "REQ-DATAMODEL-913": {
-      "hash": "fa598139a962",
-      "reason": "search bounded by work, not only by fact count; MySQL named and unnamed keys read, unknown key forms refused"
+      "hash": "73066c755b47",
+      "reason": "one fact's dimensions go on both sides, so its arrows stay straight"
     },
     "REQ-DATAMODEL-917": {
       "hash": "cea9aec52718",
       "reason": "v2.23.1: column lists, MODIFY keys and statements without separators"
+    },
+    "REQ-DATAMODEL-918": {
+      "hash": "460e6fe0dc16",
+      "reason": "one fact's dimensions go on both sides, so its arrows stay straight"
     },
     "REQ-EXCALIDRAW-844": {
       "hash": "b4c3cc05737b",

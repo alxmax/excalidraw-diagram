@@ -19,10 +19,9 @@ from .mapping import mapping_markdown
 from .ddl import parse_ddl
 from .review import review_tables
 from .roles import parse_roles
-from .sides import best_right
+from .sides import best_right, laid_out, spread_star
 from .stars import stars
 from .gates import Gates
-from .scene import Scene
 from .spec import scene_from_spec
 
 
@@ -93,15 +92,7 @@ def graph_from_tables(tables, title=None, seed=1, columns=False, overrides=None,
     legend = {explain.role_key(r): col for r, col in ROLE_COLOURS.items() if r in used}
     if issues:
         legend[NOTE] = NOTE_COLOUR
-    if named and _labels_meet(nodes, edges):
-        named = False
-        for edge in edges[:fk_edges]:
-            del edge["label"]
-    subtitle = (explain.SUBTITLE + ("" if named or columns else explain.SUBTITLE_NO_COLUMNS)
-                + (explain.SUBTITLE_LINEAGE if drawn else "")
-                + (explain.SUBTITLE_NOTES if issues else ""))
-    spec = {"nodes": nodes, "edges": edges, "seed": seed, "subtitle": subtitle,
-            "roles": legend,
+    spec = {"nodes": nodes, "edges": edges, "seed": seed, "roles": legend,
             "glossary": explain.glossary(tables, roles, issues, columns, bool(drawn),
                                          bool(outside),
                                          any(self_keys(t) for t in tables))}
@@ -110,6 +101,19 @@ def graph_from_tables(tables, title=None, seed=1, columns=False, overrides=None,
     if title:
         spec["title"] = title
     fact_like = _fact_like(spec)
+
+    def arranged():
+        return spread_star(spec, fact_like[0]) if len(fact_like) == 1 else spec
+    drawing = arranged()
+    if named and _labels_meet(drawing):
+        named = False
+        for edge in edges[:fk_edges]:
+            del edge["label"]
+        drawing = arranged()            # the columns stood apart for the labels too
+    spec = dict(drawing, subtitle=(
+        explain.SUBTITLE + ("" if named or columns else explain.SUBTITLE_NO_COLUMNS)
+        + (explain.SUBTITLE_LINEAGE if drawn else "")
+        + (explain.SUBTITLE_NOTES if issues else "")))
     return _flipped(spec, fk_edges, best_right(fact_like, lambda far: _flipped(spec, fk_edges, far)))
 
 
@@ -119,14 +123,13 @@ def _fact_like(spec):
     return [n["id"] for n in spec["nodes"] if n["fill"] in fills]
 
 
-def _labels_meet(nodes, edges):
+def _labels_meet(spec):
     """True when the key names on the arrows of this graph would land on something. A fact
     with some twenty dimensions fans its arrows so steeply that the labels at their middles
     pile up; how many it takes depends on the names, so it is measured on a throwaway
     layout."""
     # implements: REQ-DATAMODEL-918
-    scene = Scene(seed=1)
-    scene.pack([{k: v for k, v in n.items() if k != "fill"} for n in nodes], edges)
+    scene = laid_out(spec)
     return any(name.startswith('label "') for hit in scene.check_overlaps() for name in hit)
 
 

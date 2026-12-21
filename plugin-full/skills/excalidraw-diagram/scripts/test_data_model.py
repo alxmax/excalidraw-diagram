@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# tested-by: REQ-DATAMODEL-918  # tested-by: REQ-DATAMODEL-917  # tested-by: REQ-DATAMODEL-900  # tested-by: REQ-DATAMODEL-901  # tested-by: REQ-DATAMODEL-902  # tested-by: REQ-DATAMODEL-903  # tested-by: REQ-DATAMODEL-904  # tested-by: ARCH-DATAMODEL-036  # tested-by: REQ-DATAMODEL-905  # tested-by: REQ-DATAMODEL-906  # tested-by: REQ-DATAMODEL-907  # tested-by: REQ-DATAMODEL-908  # tested-by: REQ-DATAMODEL-909  # tested-by: REQ-DATAMODEL-910  # tested-by: REQ-DATAMODEL-911  # tested-by: REQ-DATAMODEL-912  # tested-by: REQ-DATAMODEL-913
+# tested-by: REQ-DATAMODEL-919  # tested-by: REQ-DATAMODEL-918  # tested-by: REQ-DATAMODEL-917  # tested-by: REQ-DATAMODEL-900  # tested-by: REQ-DATAMODEL-901  # tested-by: REQ-DATAMODEL-902  # tested-by: REQ-DATAMODEL-903  # tested-by: REQ-DATAMODEL-904  # tested-by: ARCH-DATAMODEL-036  # tested-by: REQ-DATAMODEL-905  # tested-by: REQ-DATAMODEL-906  # tested-by: REQ-DATAMODEL-907  # tested-by: REQ-DATAMODEL-908  # tested-by: REQ-DATAMODEL-909  # tested-by: REQ-DATAMODEL-910  # tested-by: REQ-DATAMODEL-911  # tested-by: REQ-DATAMODEL-912  # tested-by: REQ-DATAMODEL-913
 """Tests for the data-model module: DDL parser, table graph, end-to-end scene.
 
 Run:  python -X utf8 -m unittest test_data_model -v   (from this scripts/ dir)
@@ -1395,6 +1395,49 @@ class TestOutsideTheStar(unittest.TestCase):
         self.assertEqual({e["strokeColor"] for e in routed}, {routed[0]["strokeColor"]})
 
 
+class TestSpreadStar(unittest.TestCase):
+    """REQ-DATAMODEL-919: one fact with many dimensions keeps its arrows straight."""
+
+    def test_many_dimensions_draw_no_detour(self):  # verifies: REQ-DATAMODEL-919#CASE-1
+        for dims in (8, 16, 40):
+            for key in ("_key", "_id"):         # an _id key brings a review note
+                spec = graph_from_tables(parse_ddl(_wide_schema(1, dims + 1).replace("_key", key)))
+                self.assertEqual(_crossing_pairs(sides.laid_out(spec).elements), (0, 0), (dims, key))
+                flipped = {e["dst"] for e in spec["edges"] if e.get("flip")}
+                self.assertEqual(2 * len(flipped), len(spec["nodes"]) - 1, (dims, key))
+
+    def test_a_small_star_does_not_change(self):  # verifies: REQ-DATAMODEL-919#CASE-2
+        spec = graph_from_tables(parse_ddl(_wide_schema(1, 7)))
+        self.assertFalse(any(e.get("flip") for e in spec["edges"]))
+        self.assertNotIn("gap", spec)
+
+    def test_a_detour_no_layout_avoids_changes_nothing(self):  # verifies: REQ-DATAMODEL-919#CASE-2
+        # two tables that point at each other: the edge that closes the cycle is always routed
+        spec = graph_from_tables(parse_ddl(
+            "CREATE TABLE dim_a (a_key int PRIMARY KEY, name text, b_key int);"
+            "CREATE TABLE dim_b (b_key int PRIMARY KEY, name text, a_key int REFERENCES dim_a (a_key));"
+            "ALTER TABLE dim_a ADD FOREIGN KEY (b_key) REFERENCES dim_b (b_key);"
+            "CREATE TABLE fact_f (f_key int PRIMARY KEY, a_key int REFERENCES dim_a (a_key), n numeric);"))
+        self.assertEqual(sides.crossings(sides.laid_out(spec).elements)[0], 1)
+        self.assertNotIn("gap", spec)
+
+    def test_joined_tables_stay_on_one_side(self):  # verifies: REQ-DATAMODEL-919#CASE-3
+        for dim in range(10):
+            sql = _wide_schema(1, 11).replace(
+                "CREATE TABLE dim_%d (" % dim, "CREATE TABLE dim_%d (region_key int REFERENCES "
+                "dim_region (region_key), " % dim)
+            spec = graph_from_tables(parse_ddl(
+                sql + "CREATE TABLE dim_region (region_key int PRIMARY KEY, name text);"))
+            side = {e["dst"]: bool(e.get("flip")) for e in spec["edges"]}
+            self.assertEqual(side["dim_region"], side["dim_%d" % dim])
+            self.assertEqual(len(set(side.values())), 2)
+
+    def test_each_facts_own_scene_is_spread(self):  # verifies: REQ-DATAMODEL-919#CASE-4
+        tables = parse_ddl(_wide_schema(3, 30))
+        cut = stars.stars(graph_from_tables(tables), tables, ["fact_0", "fact_1", "fact_2"], NOTE)
+        self.assertEqual([sides.crossings(sides.laid_out(s).elements)[0] for _, s in cut], [0, 0, 0])
+
+
 class TestLargeSchema(unittest.TestCase):
     """REQ-DATAMODEL-918: a large schema still passes its gates, and each fact gets a scene."""
 
@@ -1410,9 +1453,15 @@ class TestLargeSchema(unittest.TestCase):
         self.assertEqual(code, 0, self.err.getvalue())
         return sorted(n[:-11] for n in os.listdir(self.out.name) if n.endswith(".excalidraw"))
 
-    def test_a_wide_star_drops_the_labels_that_would_meet(self):  # verifies: REQ-DATAMODEL-918#CASE-1
+    def test_a_wide_star_is_drawn_with_its_labels(self):  # verifies: REQ-DATAMODEL-918#CASE-1
         self.assertEqual(self._draw(_wide_schema(1, 100)), ["big"])
-        spec = graph_from_tables(parse_ddl(_wide_schema(1, 100)))
+        with open(os.path.join(self.out.name, "big.excalidraw"), encoding="utf-8") as fh:
+            texts = {e.get("text") for e in json.load(fh)["elements"]}
+        self.assertLessEqual({"d%d_key" % d for d in range(99)}, texts)
+
+    def test_labels_that_would_meet_are_left_off(self):  # verifies: REQ-DATAMODEL-918#CASE-1
+        with mock.patch.object(data_model, "spread_star", lambda spec, _fact: spec):
+            spec = graph_from_tables(parse_ddl(_wide_schema(1, 100)))
         self.assertFalse(any("label" in e for e in spec["edges"]))
         self.assertIn("--columns", spec["subtitle"])
 

@@ -14,8 +14,10 @@ Full edition:
 
 - `data-model` draws 100 tables in under 4 seconds. Two to nine facts took from 10 seconds to
   over a minute. The search for each fact's side now has a limit on its work.
-- One fact with many dimensions is drawn. Its arrow labels overlapped, which stopped the output;
-  they are left off when they would meet.
+- One fact with many dimensions has them on both sides, with every arrow straight. From eight
+  dimensions on, arrows used to loop round the diagram, and past twenty their overlapping
+  labels stopped the output.
+- A graph description takes `gap`, the space between two layers.
 - Above 25 tables, each fact also gets a scene of its own beside the whole.
 - MySQL's `FOREIGN KEY ix (col)`, a `CONSTRAINT` with no name, `FULLTEXT`, `SPATIAL` and
   `USING BTREE` indexes no longer become columns. A key in an unknown form is an error.
