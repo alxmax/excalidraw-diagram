@@ -27,7 +27,10 @@
         "dbt lineage is drawn only on request and labelled, so it cannot bury the foreign keys. [[REQ-DATAMODEL-910]]",
         "The diagram explains itself in plain words, so a stranger can read it. [[REQ-DATAMODEL-911]]",
         "Facts that share dimensions are drawn on opposite sides of them, so their arrows do not cross. [[REQ-DATAMODEL-913]]",
-        "Tables the rules could not place and nothing joins are framed as outside the star, and a routed line is not drawn like a review link. [[REQ-DATAMODEL-914]]"
+        "Tables the rules could not place and nothing joins are framed as outside the star, and a routed line is not drawn like a review link. [[REQ-DATAMODEL-914]]",
+        "Tables changed after they are created, and SQL Server's own script format, are read too. [[REQ-DATAMODEL-917]]",
+        "A large schema is drawn whole and once more per fact, and no label is allowed to stop it. [[REQ-DATAMODEL-918]]",
+        "One fact with many dimensions has them on both sides, so its arrows stay straight. [[REQ-DATAMODEL-919]]"
       ],
       "verify": [],
       "notes": [
@@ -67,7 +70,9 @@
         "REQ-DATAMODEL-914",
         "REQ-DATAMODEL-915",
         "REQ-DATAMODEL-916",
-        "REQ-DATAMODEL-917"
+        "REQ-DATAMODEL-917",
+        "REQ-DATAMODEL-918",
+        "REQ-DATAMODEL-919"
       ],
       "members": [
         {
@@ -187,7 +192,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:707"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:724"
         },
         {
           "role": "implements",
@@ -257,7 +262,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:707"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:724"
         },
         {
           "role": "implements",
@@ -316,7 +321,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:855"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:872"
         },
         {
           "role": "implements",
@@ -362,12 +367,12 @@
         "The runtime is vendored, never downloaded: the builder still imports no HTTP client.",
         "The viewer's download button saves the scene as edited in the page. The embedded scene is saved only when the renderer did not load.",
         "The viewer warns before the page unloads with edits made since the last download.",
-        "The viewer opens with the whole scene zoomed to fit the window, not at 100% with the scene cut off."
+        "The viewer opens with the whole scene zoomed to fit the window, not at 100% with the scene cut off. It asks once the renderer holds the scene, however long that takes up to a minute, and not after the reader has moved the view."
       ],
       "verify": [],
       "notes": [
         "The lazily imported `vendor-*.js` chunk (2.96 MB) is deliberately not vendored. A scene renders identically without it. The Mermaid dialog needs it, and `--cdn` serves that case.",
-        "The download and the unload warning run only in a browser. The tests pin their wiring in the page. A headless Chrome run deleted one element and the download dropped from 49 elements to 48. The fit-to-window call also runs only in a browser, and only after a short delay: called as the renderer mounts, it does nothing. A headless Chrome run on a five-fact schema opened at 100% with most of it off screen, and at 41% with all of it visible after the call."
+        "The download and the unload warning run only in a browser. The tests pin their wiring in the page. A headless Chrome run deleted one element and the download dropped from 49 elements to 48. The fit-to-window call also runs only in a browser, and only once the renderer has loaded the scene: called earlier, it does nothing. With the renderer held back 1.5 s in headless Chrome, a fixed 600 ms delay left the page at 100% and the wait for the renderer fitted it. A headless Chrome run on a five-fact schema opened at 100% with most of it off screen, and at 41% with all of it visible after the call."
       ],
       "current_impl": [
         "`plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/assets.py` and the vendored files in `excalidraw_engine/runtime/`, inlined by `_runtime()` and `html_page()` in `excalidraw_engine/viewer.py`.",
@@ -386,7 +391,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1612"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1629"
         },
         {
           "role": "implements",
@@ -394,7 +399,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py:165"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py:170"
         }
       ],
       "test_exempt": null,
@@ -476,6 +481,8 @@
       "contract": [
         "`Gates(...)` sets each of five advisory gates to `\"warn\"` (default, prints to stderr), `\"error\"` (raises `ValueError`) or `\"off\"`: `crossing`, `legend`, `overflow`, `text_overlap`, `label_fit`. An unknown gate name or mode raises `ValueError`.",
         "`crossing`: a bound arrow whose straight centre-to-centre path passes through an unrelated box triggers the gate.",
+        "`crossing` judges each leg of a connector `pack()` routed or put on a bus. A caller's own `path()` is exempt, because its ends are not known.",
+        "`crossing` tolerates at most 12px of an unrelated box, a clipped corner.",
         "`crossing` also fires when any drawn arrow or line runs through the caption of an `enclose()` frame.",
         "`legend`: a fill colour used on any shape but absent from the `legend()` key triggers the gate (fires only after `legend()` is rendered; a scene with no legend is exempt).",
         "`overflow`: a shape whose bound text is larger than the shape bounds (text spills outside) triggers the gate."
@@ -483,7 +490,7 @@
       "verify": [],
       "notes": [],
       "current_impl": [],
-      "accept": "CASE-1 — each named gate accepts warn or error mode\n  Given  a scene with a crossing violation\n  When   it is saved once with the default `Gates()` and once with `Gates(crossing=\"error\")`\n  Then   the warn call prints a warning and returns normally, the error call raises `ValueError`\n\nCASE-2 — the crossing gate fires when an arrow's path crosses an unrelated box\n  Given  a bound arrow whose straight centre-to-centre path passes through a third, unrelated\n         box\n  When   `save(gates=Gates(crossing=\"error\"))` is called\n  Then   a `ValueError` naming the crossing is raised\n\nCASE-3 — the legend gate fires for an unlegended colour, exempt with no legend\n  Given  a shape painted \"blue\" with `legend()` rendered but \"blue\" absent from its key\n  When   `save(gates=Gates(legend=\"error\"))` is called\n  Then   a `ValueError` naming the unlegended colour is raised; the same scene with no\n         `legend()` call raises nothing\n\nCASE-4 — the overflow gate fires when bound text exceeds the shape bounds\n  Given  a box whose bound text is wider than the box\n  When   `save(gates=Gates(overflow=\"error\"))` is called\n  Then   a `ValueError` is raised\n\nCASE-5 — the crossing gate sees an arrow through a frame caption\n  Given  an arrow drawn straight through the caption of an `enclose()` frame\n  When   `check_arrow_crossings()` is called\n  Then   it names the arrow's two ends and the caption\n\n\n--------------------",
+      "accept": "CASE-1 — each named gate accepts warn or error mode\n  Given  a scene with a crossing violation\n  When   it is saved once with the default `Gates()` and once with `Gates(crossing=\"error\")`\n  Then   the warn call prints a warning and returns normally, the error call raises `ValueError`\n\nCASE-2 — the crossing gate fires when an arrow's path crosses an unrelated box\n  Given  a bound arrow whose straight centre-to-centre path passes through a third, unrelated\n         box\n  When   `save(gates=Gates(crossing=\"error\"))` is called\n  Then   a `ValueError` naming the crossing is raised\n\nCASE-3 — the legend gate fires for an unlegended colour, exempt with no legend\n  Given  a shape painted \"blue\" with `legend()` rendered but \"blue\" absent from its key\n  When   `save(gates=Gates(legend=\"error\"))` is called\n  Then   a `ValueError` naming the unlegended colour is raised; the same scene with no\n         `legend()` call raises nothing\n\nCASE-4 — the overflow gate fires when bound text exceeds the shape bounds\n  Given  a box whose bound text is wider than the box\n  When   `save(gates=Gates(overflow=\"error\"))` is called\n  Then   a `ValueError` is raised\n\nCASE-5 — the crossing gate sees an arrow through a frame caption\n  Given  an arrow drawn straight through the caption of an `enclose()` frame\n  When   `check_arrow_crossings()` is called\n  Then   it names the arrow's two ends and the caption\n\nCASE-6 — the crossing gate follows a routed connector and a clipped corner\n  Given  a graph with one routed edge and a box put on its lane, and a schema whose review link used to cut 19px off a table\n  When   `check_arrow_crossings()` is called on each\n  Then   the first names the routed edge and the box. `pack()` now routes the second clear of every table\n\n\n--------------------",
       "input": "",
       "output": "",
       "desc": "",
@@ -500,15 +507,15 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:114"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:116"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:173"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:175"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:193"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:195"
         },
         {
           "role": "implements",
@@ -519,9 +526,19 @@
       "milestone": null,
       "priority": "",
       "risks": [],
-      "clauses": 5,
-      "covered": 5,
-      "clarify": []
+      "clauses": 6,
+      "covered": 6,
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 7 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        }
+      ]
     },
     {
       "id": "REQ-EXCALIDRAW-847",
@@ -559,23 +576,23 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:992"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1009"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:50"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:54"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:228"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:230"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:246"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:248"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:264"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:266"
         },
         {
           "role": "implements",
@@ -644,15 +661,15 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1815"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1835"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:310"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:312"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:336"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:338"
         },
         {
           "role": "implements",
@@ -720,11 +737,11 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1881"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1901"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:361"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:363"
         },
         {
           "role": "implements",
@@ -855,11 +872,11 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:525"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:542"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/cli.py:144"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/cli.py:145"
         },
         {
           "role": "implements",
@@ -871,7 +888,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py:200"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py:205"
         }
       ],
       "test_exempt": null,
@@ -920,15 +937,15 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1439"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1456"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:96"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:97"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:129"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:131"
         }
       ],
       "test_exempt": null,
@@ -949,7 +966,7 @@
       "intent": "An assistant that speaks the Model Context Protocol (MCP, the standard way an AI client calls external tools) should not have to shell out and parse text to draw a diagram. `mcp_server.py` offers the builder's entry points as MCP tools over stdio (JSON-RPC 2.0 messages, one per line, on stdin and stdout), with nothing to install.",
       "contract": [
         "`mcp_server.py` answers `initialize`, `ping`, `tools/list` and `tools/call`, and sends no reply to a notification. It negotiates a protocol version the client offers when it supports one, else answers with its latest.",
-        "`tools/list` names exactly four tools: `build_scene` for a graph description, `render_html` for a scene path, `discover_repo` for a repository, and `graph_schema` for the description format.",
+        "`tools/list` names exactly five tools: `build_scene` for a graph description, `render_html` for a scene path, `discover_repo` for a repository, `data_model` for a SQL script or a dbt project, and `graph_schema` for the description format.",
         "A tool whose input is valid but whose work fails returns `isError: true` with a one-line message. An unknown tool or an invalid argument is a JSON-RPC error instead.",
         "`graph_schema` reads the format from `references/builder_api.md` at call time. The documented schema is the single source, so the tool cannot drift from it.",
         "`mcp_server.py` writes only protocol messages to stdout. Text the builder prints during a call is captured and returned inside that call's result.",
@@ -965,7 +982,7 @@
         "`plugin-full/skills/excalidraw-diagram/scripts/test_mcp_server.py`.",
         "-------------------"
       ],
-      "accept": "CASE-1 — the handshake and the tool list\n  Given  a client that sends `initialize`, the `initialized` notification and\n         `tools/list`\n  When   the server handles them\n  Then   it answers the request with its capabilities, sends nothing for the\n         notification, and lists exactly the four tools\n\nCASE-2 — build_scene writes both files\n  Given  a three-node graph description and an output directory\n  When   `tools/call` runs `build_scene`\n  Then   both files exist and the result is not an error\n\nCASE-3 — a failing build is a tool error, not a crash\n  Given  a description with an edge to a node that does not exist\n  When   `build_scene` runs\n  Then   the result carries `isError: true` and one line, and the server keeps\n         serving\n\nCASE-4 — render_html and discover_repo reach the builder\n  Given  a scene the server just built, and a directory holding one `.py` file\n  When   `render_html` and `discover_repo` run on them\n  Then   the viewer page and the generator stub are written\n\nCASE-5 — graph_schema comes from the documentation\n  Given  the plugin as shipped\n  When   `graph_schema` runs\n  Then   the text names `nodes` and `edges`; with the reference file missing, the\n         result is an error saying so\n\nCASE-6 — stdout carries only protocol\n  Given  the server started as a subprocess\n  When   it receives an initialize, a notification, a tools/list and a malformed\n         line, and then stdin closes\n  Then   every stdout line parses as JSON-RPC and the process exits 0",
+      "accept": "CASE-1 — the handshake and the tool list\n  Given  a client that sends `initialize`, the `initialized` notification and\n         `tools/list`\n  When   the server handles them\n  Then   it answers the request with its capabilities, sends nothing for the\n         notification, and lists exactly the five tools\n\nCASE-2 — build_scene writes both files\n  Given  a three-node graph description and an output directory\n  When   `tools/call` runs `build_scene`\n  Then   both files exist and the result is not an error\n\nCASE-3 — a failing build is a tool error, not a crash\n  Given  a description with an edge to a node that does not exist\n  When   `build_scene` runs\n  Then   the result carries `isError: true` and one line, and the server keeps\n         serving\n\nCASE-4 — render_html and discover_repo reach the builder\n  Given  a scene the server just built, and a directory holding one `.py` file\n  When   `render_html` and `discover_repo` run on them\n  Then   the viewer page and the generator stub are written\n\nCASE-5 — graph_schema comes from the documentation\n  Given  the plugin as shipped\n  When   `graph_schema` runs\n  Then   the text names `nodes` and `edges`; with the reference file missing, the\n         result is an error saying so\n\nCASE-6 — stdout carries only protocol\n  Given  the server started as a subprocess\n  When   it receives an initialize, a notification, a tools/list and a malformed\n         line, and then stdin closes\n  Then   every stdout line parses as JSON-RPC and the process exits 0\n\nCASE-7 — data_model draws what the command draws\n  Given  a DDL file, a dbt project, and calls that name neither, both, or a dbt option with a DDL file\n  When   `data_model` runs on each\n  Then   the first two write their scenes, and the dbt mapping when asked. The others are tool errors that write nothing",
       "input": "",
       "output": "",
       "desc": "",
@@ -989,8 +1006,8 @@
       "milestone": null,
       "priority": "",
       "risks": [],
-      "clauses": 6,
-      "covered": 6,
+      "clauses": 7,
+      "covered": 7,
       "clarify": []
     },
     {
@@ -1035,7 +1052,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1714"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1734"
         },
         {
           "role": "implements",
@@ -1105,7 +1122,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1013"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1030"
         }
       ],
       "test_exempt": null,
@@ -1161,7 +1178,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1943"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1963"
         },
         {
           "role": "implements",
@@ -1177,7 +1194,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:210"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:212"
         },
         {
           "role": "implements",
@@ -1307,11 +1324,11 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1081"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1098"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:526"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:528"
         }
       ],
       "test_exempt": null,
@@ -1369,11 +1386,11 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1081"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1098"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:527"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:529"
         }
       ],
       "test_exempt": null,
@@ -1566,6 +1583,8 @@
         "`parse_ddl()` never reads a keyword inside a quoted string, such as a `DEFAULT` value, as a constraint.",
         "`parse_ddl()` folds unquoted names to lower case, keeps quoted names as written, drops a schema prefix and strips comments.",
         "`parse_ddl()` ignores statements that define no table, and treats MySQL `KEY name (col)` as an index but `key varchar(20)` as a column.",
+        "`parse_ddl()` reads a key whose constraint has no name or whose index has one, and takes no index for a column.",
+        "`parse_ddl()` raises `ValueError` naming the table for a `CONSTRAINT`, `PRIMARY` or `FOREIGN` item it cannot read.",
         "`parse_ddl()` raises `ValueError` for an unreadable `CREATE TABLE`, a table defined twice, an `ALTER TABLE` on an unknown table, or a script without tables."
       ],
       "verify": [],
@@ -1576,7 +1595,7 @@
         "`parse_ddl()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py`.",
         "`TestParseDdl` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
       ],
-      "accept": "CASE-1 — tables and primary keys\n  Given  the six-table demo schema\n  When   `parse_ddl()` reads it\n  Then   six tables come back in order, each with the primary key it declares\n\nCASE-2 — foreign keys in every form\n  Given  foreign keys written inline, as table constraints and through `ALTER TABLE`\n  When   `parse_ddl()` reads them\n  Then   each table lists its foreign keys with the referenced table and columns\n\nCASE-3 — names, comments and index keywords\n  Given  a quoted schema-qualified name, comments holding semicolons and a MySQL `KEY` index\n  When   `parse_ddl()` reads the script\n  Then   the table is named without its schema and the index is not taken for a column\n\nCASE-4 — an unreadable script is refused\n  Given  `CREATE TABLE t AS SELECT 1`, a duplicate table or an `ALTER TABLE` on an unknown table\n  When   `parse_ddl()` reads it\n  Then   `ValueError` is raised naming the offending statement or table\n\nCASE-5 — a keyword inside a string is text\n  Given  columns whose `DEFAULT` or `COMMENT` strings hold `REFERENCES users(id)`, `PRIMARY KEY` and `NOT NULL`\n  When   `parse_ddl()` reads them\n  Then   the strings add no key, and the real constraints beside them are still read\n\nCASE-6 — one ALTER TABLE adds several keys\n  Given  an `ALTER TABLE` that adds a primary key and two foreign keys, and one that adds nothing\n  When   `parse_ddl()` reads them\n  Then   all three keys reach the table, and the statement that adds nothing is ignored",
+      "accept": "CASE-1 — tables and primary keys\n  Given  the six-table demo schema\n  When   `parse_ddl()` reads it\n  Then   six tables come back in order, each with the primary key it declares\n\nCASE-2 — foreign keys in every form\n  Given  foreign keys written inline, as table constraints and through `ALTER TABLE`\n  When   `parse_ddl()` reads them\n  Then   each table lists its foreign keys with the referenced table and columns\n\nCASE-3 — names, comments and index keywords\n  Given  a quoted schema-qualified name, comments holding semicolons and a MySQL `KEY` index\n  When   `parse_ddl()` reads the script\n  Then   the table is named without its schema and the index is not taken for a column\n\nCASE-4 — an unreadable script is refused\n  Given  `CREATE TABLE t AS SELECT 1`, a duplicate table or an `ALTER TABLE` on an unknown table\n  When   `parse_ddl()` reads it\n  Then   `ValueError` is raised naming the offending statement or table\n\nCASE-5 — a keyword inside a string is text\n  Given  columns whose `DEFAULT` or `COMMENT` strings hold `REFERENCES users(id)`, `PRIMARY KEY` and `NOT NULL`\n  When   `parse_ddl()` reads them\n  Then   the strings add no key, and the real constraints beside them are still read\n\nCASE-6 — one ALTER TABLE adds several keys\n  Given  an `ALTER TABLE` that adds a primary key and two foreign keys, and one that adds nothing\n  When   `parse_ddl()` reads them\n  Then   all three keys reach the table, and the statement that adds nothing is ignored\n\nCASE-7 — MySQL keys and indexes\n  Given  a `FOREIGN KEY ix (col)`, a `CONSTRAINT` with no name, `FULLTEXT` and `USING BTREE` indexes, and a key in an unknown form\n  When   `parse_ddl()` reads each\n  Then   the keys join their real columns and no index adds one. The unknown form raises `ValueError`",
       "input": "",
       "output": "",
       "desc": "",
@@ -1593,15 +1612,15 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:344"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:350"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
       "risks": [],
-      "clauses": 6,
-      "covered": 6,
+      "clauses": 7,
+      "covered": 7,
       "clarify": [
         {
           "rule": "clause-without-case",
@@ -1609,7 +1628,7 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "There are 7 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "question": "There are 9 clauses and 7 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
@@ -1624,7 +1643,7 @@
       "intent": "The module adds no layout and no renderer. It describes the tables as nodes and foreign keys as edges, and the existing `pack()` and gates do the rest, so a data model is judged by the same bar as every other diagram.",
       "contract": [
         "`graph_from_tables(tables)` returns a graph description with one node per table and one edge per foreign-key relationship between two tables.",
-        "`graph_from_tables()` merges several foreign keys between the same two tables into one edge labelled with all their columns.",
+        "`graph_from_tables()` merges several foreign keys between the same two tables into one edge labelled with all their columns, wherever arrows carry labels.",
         "`graph_from_tables()` leaves out a foreign key whose target table is not defined, and `unresolved_fks()` lists it.",
         "`graph_from_tables()` writes a foreign key to its own table as a line in the table's box, defined in the glossary, and draws no edge for it.",
         "`scene_from_ddl(path)` and the `data-model --from-ddl` command save the scene through every gate.",
@@ -1654,15 +1673,15 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:51"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:53"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:146"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:173"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:228"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:266"
         }
       ],
       "test_exempt": null,
@@ -1852,7 +1871,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:52"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:54"
         }
       ],
       "test_exempt": null,
@@ -1905,7 +1924,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:53"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:55"
         }
       ],
       "test_exempt": null,
@@ -2025,11 +2044,11 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:54"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:56"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:250"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:288"
         },
         {
           "role": "implements",
@@ -2213,7 +2232,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:251"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:289"
         }
       ],
       "test_exempt": null,
@@ -2269,7 +2288,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:55"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:57"
         },
         {
           "role": "implements",
@@ -2337,7 +2356,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:252"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:290"
         }
       ],
       "test_exempt": null,
@@ -2359,21 +2378,23 @@
       "contract": [
         "With two or more fact-like tables, a fact or a bridge, the layout tries each choice of which sit on the far side of the dimensions and keeps the one with the fewest routed edges, then the fewest crossing pairs.",
         "The first fact-like table stays on the near side, because a mirrored layout costs the same.",
-        "Every second fact-like table in schema order is the baseline: it wins any tie, and it is the answer when more than eight fact-like tables would have to be searched.",
-        "The only fact-like table, when there is one, is laid out as before.",
+        "Every second fact-like table in schema order is the baseline: it wins any tie, and it is the answer beyond either search limit.",
+        "The search has two limits: eight fact-like tables, and 40000 for layouts to try times edges squared. Both count work, so one schema draws the same on every machine.",
+        "The only fact-like table, when there is one, is never moved; [[REQ-DATAMODEL-919]] places its dimensions.",
         "The foreign-key arrow of a laid-out table still runs from that table to the dimension."
       ],
       "verify": [],
       "notes": [
         "Measured on the order process: routed edges 3 to 1 and crossing pairs 11 to 10 by alternating, then 10 to 9 by the search. With many facts crossings are a property of the graph, so the layout reduces them and does not remove them. The two-fact case goes from one crossing pair to none.",
         "On the no-prefix shop, two fact-like tables, alternating gave one routed edge and three crossing pairs, and the search gives none and one.",
+        "A hundred tables with five facts took 49 seconds when only the number of facts was limited, because one layout of them takes about two seconds.",
         "Routed edges weigh more than crossings because a line looping round the diagram is the worse defect."
       ],
       "current_impl": [
         "`best_right()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/sides.py`; `_flipped()` and `graph_from_tables()` in `data_model.py`; the layout in `pack.py`.",
         "`TestStarLayout` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
       ],
-      "accept": "CASE-1 — two facts, no crossing\n  Given  two fact tables that share two dimensions\n  When   the graph is built and drawn\n  Then   the second fact is flipped, and the drawing has no crossing pair of arrows and no routed edge\n\nCASE-2 — one fact, nothing flipped\n  Given  a schema with one fact table\n  When   the graph is built\n  Then   no edge carries `flip`\n\nCASE-3 — many facts, measured\n  Given  an order process of five fact-like tables and eight dimensions, one dimension reached only by a flipped bridge\n  When   it is drawn\n  Then   at most one edge is routed and at most nine pairs of arrows cross, and that dimension shares its column with the others\n\nCASE-4 — the search beats alternating\n  Given  two fact-like tables for which alternating sides routes an edge round the diagram\n  When   the graph is built and drawn\n  Then   neither table is flipped, and the drawing has no routed edge and one crossing pair\n\nCASE-5 — too many to search\n  Given  more than eight fact-like tables\n  When   the sides are chosen\n  Then   every second one is flipped, and no candidate layout is drawn to measure it",
+      "accept": "CASE-1 — two facts, no crossing\n  Given  two fact tables that share two dimensions\n  When   the graph is built and drawn\n  Then   the second fact is flipped, and the drawing has no crossing pair of arrows and no routed edge\n\nCASE-2 — one fact, nothing flipped\n  Given  a schema with one fact table and a few dimensions\n  When   the graph is built\n  Then   no edge carries `flip`\n\nCASE-3 — many facts, measured\n  Given  an order process of five fact-like tables and eight dimensions, one dimension reached only by a flipped bridge\n  When   it is drawn\n  Then   at most one edge is routed and at most nine pairs of arrows cross, and that dimension shares its column with the others\n\nCASE-4 — the search beats alternating\n  Given  two fact-like tables for which alternating sides routes an edge round the diagram\n  When   the graph is built and drawn\n  Then   neither table is flipped, and the drawing has no routed edge and one crossing pair\n\nCASE-5 — too many to search\n  Given  more than eight fact-like tables\n  When   the sides are chosen\n  Then   every second one is flipped, and no candidate layout is drawn to measure it\n\nCASE-6 — a large schema stays inside the work limit\n  Given  schemas of a hundred tables with two to ten facts\n  When   the graph is built\n  Then   the layouts measured times edges squared never pass the limit",
       "input": "",
       "output": "",
       "desc": "",
@@ -2390,19 +2411,19 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:125"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:152"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/sides.py:59"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/sides.py:69"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
       "risks": [],
-      "clauses": 5,
-      "covered": 5,
+      "clauses": 6,
+      "covered": 6,
       "clarify": []
     },
     {
@@ -2441,7 +2462,7 @@
       "members": [
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:114"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:141"
         }
       ],
       "test_exempt": null,
@@ -2655,7 +2676,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:345"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:351"
         }
       ],
       "test_exempt": null,
@@ -2673,6 +2694,143 @@
           "quote": "",
           "question": "There are 8 clauses and 4 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        }
+      ]
+    },
+    {
+      "id": "REQ-DATAMODEL-918",
+      "layer": "feature",
+      "level": "code",
+      "status": "confirmed",
+      "area": "REQ",
+      "title": "A large schema: one picture of all of it, and one per fact",
+      "intent": "A schema of a hundred tables drawn as one picture shows that it is large and little else, and a fact with some twenty dimensions could not be drawn at all, because the key names on its arrows landed on each other. The reader needs the whole and each star on its own.",
+      "contract": [
+        "`graph_from_tables()` leaves the key names off every arrow when a trial layout shows one of them on top of something, and the subtitle then points at `--columns`.",
+        "The `data-model` command also draws one scene per fact-like table when the schema has more than 25 tables and at least two such tables. Each is called `<name>-<table>`.",
+        "Such a scene holds the table, every table its foreign keys reach, and their review notes, with the roles the whole schema gave them.",
+        "Its legend and its \"Why\" rows name only what it draws.",
+        "The command prints a warning naming the table when its own scene fails a gate, and keeps the other scenes."
+      ],
+      "verify": [],
+      "notes": [
+        "The stars are added to the whole picture, not drawn instead of it, so a table no fact reaches is still on a page.",
+        "One fact with 99 dimensions gave 456 overlapping labels and no output. [[REQ-DATAMODEL-919]] now gives the labels room, so leaving them off is the last resort."
+      ],
+      "current_impl": [
+        "`stars()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/stars.py`; `_labels_meet()` and `_draw()` in `data_model.py` beside it.",
+        "`TestLargeSchema` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
+      ],
+      "accept": "CASE-1 — the key names go only when they would meet\n  Given  one fact with 99 dimensions, drawn as usual and with its dimensions kept in one column\n  When   each is drawn\n  Then   the first passes every gate with every key name, and the second leaves them all off\n\nCASE-2 — one scene per fact above the limit\n  Given  three facts in a schema of 26 tables, and three in a schema of 25\n  When   the `data-model` command draws each\n  Then   the first writes the whole and three stars, each holding its fact and that fact's dimensions. The second writes one scene\n\nCASE-3 — a star keeps its own notes and reasons\n  Given  a large schema with one review note, on a dimension only the second fact uses\n  When   the stars are cut\n  Then   only the second star has the note, and the first explains no table it does not draw\n\nCASE-4 — a star that cannot be drawn\n  Given  a large schema with one star that fails a gate\n  When   the `data-model` command draws it\n  Then   a warning names that table, and the whole and the other stars are written",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "ARCH-DATAMODEL-036"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "tested-by",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py:2"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:131"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/stars.py:1"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [],
+      "clauses": 4,
+      "covered": 4,
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 5 clauses and 4 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        }
+      ]
+    },
+    {
+      "id": "REQ-DATAMODEL-919",
+      "layer": "feature",
+      "level": "code",
+      "status": "confirmed",
+      "area": "REQ",
+      "title": "One fact with many dimensions, drawn with straight arrows",
+      "intent": "All the dimensions of a fact stood in one column beside it. From about eight on, the arrows to the ends were so steep that they would cut the neighbouring boxes, so they were sent round the whole diagram instead, and the star no longer looked like one.",
+      "contract": [
+        "`spread_star()` returns a star with no routed edge as it is.",
+        "`spread_star()` puts about half of the tables the fact points at on its other side, and widens the columns in fixed steps until no edge is routed.",
+        "When no step removes every routed edge, `spread_star()` keeps the layout with the fewest, then the fewest crossing pairs. The original wins a tie.",
+        "Tables joined to each other, and a table and its review notes, stay on the same side.",
+        "The layout applies to a schema with one fact-like table and to each fact's own scene.",
+        "A graph description takes `gap`, the space between two layers in pixels."
+      ],
+      "verify": [],
+      "notes": [
+        "Before, 10 dimensions gave 4 routed edges and 16 gave 10. A review note counts as a table here, because it takes the same place in a column."
+      ],
+      "current_impl": [
+        "`spread_star()` and `_halved()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/sides.py`.",
+        "`TestSpreadStar` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
+      ],
+      "accept": "CASE-1 — many dimensions, no detour\n  Given  one fact with 8, 16 or 40 dimensions, with and without a review note on each\n  When   the graph is built and drawn\n  Then   no edge is routed, no pair of edges crosses, and the two sides hold the same number of tables\n\nCASE-2 — a small star does not change\n  Given  one fact with six dimensions, and one whose dimensions form a cycle that no layout can draw straight\n  When   the graph is built\n  Then   no edge carries `flip` and the description sets no `gap`\n\nCASE-3 — joined tables stay together\n  Given  one fact with ten dimensions, one of them split into a sub-table\n  When   the graph is built\n  Then   the sub-table is on the side of the dimension that points at it\n\nCASE-4 — each fact's own scene\n  Given  a schema of 30 tables with three facts\n  When   the stars are cut\n  Then   no star has a routed edge",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "ARCH-DATAMODEL-036"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "tested-by",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py:2"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/sides.py:95"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [],
+      "clauses": 4,
+      "covered": 4,
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 6 clauses and 4 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        },
+        {
+          "rule": "case-monoculture",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "3 of 4 Given lines open on the same word (\"fact\"). Do the cases cover the other kinds of input a caller can supply?",
+          "suggest": "Read the Givens in context: a repeated word need not be a repeated kind of input. Add a case from the caller's side only if a kind is missing."
         }
       ]
     },
@@ -2771,7 +2929,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1569"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1586"
         },
         {
           "role": "implements",
@@ -3081,6 +3239,14 @@
     ],
     [
       "REQ-DATAMODEL-917",
+      "ARCH-DATAMODEL-036"
+    ],
+    [
+      "REQ-DATAMODEL-918",
+      "ARCH-DATAMODEL-036"
+    ],
+    [
+      "REQ-DATAMODEL-919",
       "ARCH-DATAMODEL-036"
     ],
     [
@@ -3434,20 +3600,29 @@
     },
     {
       "month": "2026-12",
-      "count": 6,
+      "count": 7,
       "first": "2026-12-07",
-      "last": "2026-12-20",
+      "last": "2026-12-21",
       "versions": [
         "v2.22.3",
         "v2.22.4",
         "v2.22.5",
         "v2.23.0",
         "v2.23.1",
-        "v2.23.2"
+        "v2.23.2",
+        "v2.24.0"
       ],
-      "landmark": "v2.23.0",
-      "headline": "Nothing described is lost or invented without a word",
+      "landmark": "v2.24.0",
+      "headline": "Large schemas are drawn, MySQL keys are read, and the viewer zooms",
       "entries": [
+        {
+          "version": "v2.24.0",
+          "date": "2026-12-21",
+          "headline": "Large schemas are drawn, MySQL keys are read, and the viewer zooms",
+          "body": "**Large schemas are drawn, MySQL keys are read, and the viewer zooms.** Both editions.\n\nDirectory edition:\n\n- The viewer zooms and pans: wheel, pinch, double-click, drag, `+`, `-`, `0` and buttons. It\n  opens at the scene's full width instead of shrinking a tall scene until its text is unreadable.\n- The page carries the language of the diagram's text instead of always `en`.\n\nFull edition:\n\n- `data-model` draws 100 tables in under 4 seconds. Two to nine facts took from 10 seconds to\n  over a minute. The search for each fact's side now has a limit on its work.\n- One fact with many dimensions has them on both sides, with every arrow straight. From eight\n  dimensions on, arrows used to loop round the diagram, and past twenty their overlapping\n  labels stopped the output.\n- A graph description takes `gap`, the space between two layers.\n- Above 25 tables, each fact also gets a scene of its own beside the whole.\n- MySQL's `FOREIGN KEY ix (col)`, a `CONSTRAINT` with no name, `FULLTEXT`, `SPATIAL` and\n  `USING BTREE` indexes no longer become columns. A key in an unknown form is an error.\n- New MCP tool `data_model`.\n- The `crossing` gate checks the edges `pack()` routes, and reports a cut of more than 12px. It let\n  through a line 19px inside another box. **A generator that passed before may now be reported.**\n- The viewer fits the scene when the renderer is ready, not 600 ms after loading.",
+          "first_commit": "2026-12-21",
+          "last_commit": "2026-12-21"
+        },
         {
           "version": "v2.23.2",
           "date": "2026-12-20",
@@ -3798,15 +3973,15 @@
     }
   ],
   "design": {
-    "files": 33,
-    "clean_files": 27,
-    "score": 82,
+    "files": 34,
+    "clean_files": 26,
+    "score": 76,
     "candidates": {
       "encapsulation": 6,
-      "abstraction": 0,
+      "abstraction": 2,
       "inheritance": 0,
       "polymorphism": 0,
-      "standards": 1
+      "standards": 2
     },
     "findings": [
       {
@@ -3826,12 +4001,36 @@
         "detail": "`pipeline` takes 8 parameters (over 6)"
       },
       {
+        "pillar": "abstraction",
+        "kind": "deep-nesting",
+        "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py",
+        "line": 112,
+        "name": "check_arrow_crossings",
+        "detail": "`check_arrow_crossings` nests 5 levels deep (over 4)"
+      },
+      {
         "pillar": "encapsulation",
         "kind": "long-parameter-list",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/connectors.py",
         "line": 82,
         "name": "arrow",
         "detail": "`arrow` takes 7 parameters (over 6)"
+      },
+      {
+        "pillar": "abstraction",
+        "kind": "long-function",
+        "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py",
+        "line": 34,
+        "name": "graph_from_tables",
+        "detail": "`graph_from_tables` is 84 lines (over 80)"
+      },
+      {
+        "pillar": "standards",
+        "kind": "line-too-long",
+        "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py",
+        "line": 39,
+        "name": "data_model.py",
+        "detail": "1 line(s) wider than 120 columns, first at line 39"
       },
       {
         "pillar": "encapsulation",
@@ -3847,7 +4046,7 @@
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py",
         "line": 1,
         "name": "pack.py",
-        "detail": "542 lines (over 500)"
+        "detail": "544 lines (over 500)"
       },
       {
         "pillar": "encapsulation",
@@ -3868,20 +4067,23 @@
     ],
     "advice": {
       "data-clump": "the same parameters travel through several functions: make them one object with those functions as methods",
+      "deep-nesting": "nesting this deep hides the main path: return early, or extract the inner block",
       "file-too-long": "a file this long is several modules sharing a name: split it along the prefix families it already shows",
+      "line-too-long": "lines wider than the limit hide their tail in every diff and side-by-side view: wrap them",
+      "long-function": "a function this long hides several steps: extract each step under a name that says what it does",
       "long-parameter-list": "a parameter list this long is an object waiting to be named: group the parameters that travel together"
     }
   },
   "health": {
-    "score": 93,
-    "total": 46,
-    "scored": 46,
-    "healthy": 43,
+    "score": 94,
+    "total": 48,
+    "scored": 48,
+    "healthy": 45,
     "exempt": 0,
     "deprecated": 0,
-    "confirmed": 46,
-    "implemented": 45,
-    "tested": 42,
+    "confirmed": 48,
+    "implemented": 47,
+    "tested": 44,
     "drafts": 0,
     "orphans": 0,
     "untested": 3,

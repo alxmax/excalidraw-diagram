@@ -22,8 +22,24 @@ the examples and every generated stub use; this package is how it is organised.
     discover    discover_stub()
     spec        scene_from_spec() / scene_from_json()
     cli         the command line
+    selftest    the no-argument smoke run
+
+The data-model command, SQL or dbt -> tables -> the graph `spec` draws:
+
+    ddl         CREATE/ALTER TABLE -> Table records
+    dbt         a dbt project -> the same records, and its ref() lineage
+    miniyaml    the YAML subset dbt's schema files and a roles file need
+    classify    each table's role: fact, dimension, bridge or unknown
+    roles       a roles file that overrides the classifier
+    review      the modelling rules behind the amber notes
+    explain     the words: legend, glossary, subtitle
+    sides       which facts go on the far side of the dimensions
+    stars       one more scene per fact when the schema is large
+    mapping     a dbt project's source-to-target mapping
+    data_model  graph_from_tables(), scene_from_ddl(), scene_from_dbt()
 """
 
+from .data_model import scene_from_dbt, scene_from_ddl
 from .discover import discover_components, discover_stub, render_stub
 from .gates import Gates
 from .geometry import Rect, fit_text
@@ -37,5 +53,5 @@ from .viewer import html_page, render_html
 __all__ = [
     "DASHED", "FILL", "Font", "Gates", "PackOptions", "Paint", "Rect", "STROKE", "Scene",
     "discover_components", "discover_stub", "fit_text", "html_page", "render_html",
-    "render_stub", "render_svg", "scene_from_json", "scene_from_spec", "scene_svg",
+    "render_stub", "render_svg", "scene_from_dbt", "scene_from_ddl", "scene_from_json", "scene_from_spec", "scene_svg",
 ]

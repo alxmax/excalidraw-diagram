@@ -19,8 +19,9 @@ satisfies: [ARCH-DATAMODEL-036]
 Every bullet below is binding.
 - With two or more fact-like tables, a fact or a bridge, the layout tries each choice of which sit on the far side of the dimensions and keeps the one with the fewest routed edges, then the fewest crossing pairs.
 - The first fact-like table stays on the near side, because a mirrored layout costs the same.
-- Every second fact-like table in schema order is the baseline: it wins any tie, and it is the answer when more than eight fact-like tables would have to be searched.
-- The only fact-like table, when there is one, is laid out as before.
+- Every second fact-like table in schema order is the baseline: it wins any tie, and it is the answer beyond either search limit.
+- The search has two limits: eight fact-like tables, and 40000 for layouts to try times edges squared. Both count work, so one schema draws the same on every machine.
+- The only fact-like table, when there is one, is never moved; [[REQ-DATAMODEL-919]] places its dimensions.
 - The foreign-key arrow of a laid-out table still runs from that table to the dimension.
 
 ## Cases
@@ -30,7 +31,7 @@ CASE-1 — two facts, no crossing
   Then   the second fact is flipped, and the drawing has no crossing pair of arrows and no routed edge
 
 CASE-2 — one fact, nothing flipped
-  Given  a schema with one fact table
+  Given  a schema with one fact table and a few dimensions
   When   the graph is built
   Then   no edge carries `flip`
 
@@ -49,6 +50,11 @@ CASE-5 — too many to search
   When   the sides are chosen
   Then   every second one is flipped, and no candidate layout is drawn to measure it
 
+CASE-6 — a large schema stays inside the work limit
+  Given  schemas of a hundred tables with two to ten facts
+  When   the graph is built
+  Then   the layouts measured times edges squared never pass the limit
+
 ## Context
 **Notes**
 - Measured on the order process: routed edges 3 to 1 and crossing pairs 11 to 10 by alternating,
@@ -57,6 +63,8 @@ CASE-5 — too many to search
   to none.
 - On the no-prefix shop, two fact-like tables, alternating gave one routed edge and three
   crossing pairs, and the search gives none and one.
+- A hundred tables with five facts took 49 seconds when only the number of facts was limited,
+  because one layout of them takes about two seconds.
 - Routed edges weigh more than crossings because a line looping round the diagram is the
   worse defect.
 

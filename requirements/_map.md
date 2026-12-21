@@ -1,9 +1,9 @@
 ---
-generated: 2026-12-20
+generated: 2026-12-21
 engine: 2026-11-02.2
-nodes: 46
+nodes: 48
 edges: 6
-design pass-rate: 82% (27/33 source files without a design candidate)
+design pass-rate: 76% (26/34 source files without a design candidate)
 ---
 
 # Requirement Map
@@ -59,6 +59,8 @@ graph LR
     REQ_DATAMODEL_915["Five more review rules: key types, dimensions, shared dimensions, lists of keys<br><small>REQ-DATAMODEL-915</small>"]
     REQ_DATAMODEL_916["A keys-only table joining two: bridge or factless fact<br><small>REQ-DATAMODEL-916</small>"]
     REQ_DATAMODEL_917["Altered tables, SQL Server scripts, and no foreign key left unread<br><small>REQ-DATAMODEL-917</small>"]
+    REQ_DATAMODEL_918["A large schema: one picture of all of it, and one per fact<br><small>REQ-DATAMODEL-918</small>"]
+    REQ_DATAMODEL_919["One fact with many dimensions, drawn with straight arrows<br><small>REQ-DATAMODEL-919</small>"]
     REQ_EXCALIDRAW_849["Colour and term keys: legend() and glossary()<br><small>REQ-EXCALIDRAW-849</small>"]
     REQ_EXCALIDRAW_859["Flipped edges: a source laid out beyond its target<br><small>REQ-EXCALIDRAW-859</small>"]
     REQ_EXCALIDRAW_863["pack(): nothing asked for is missing from the drawing<br><small>REQ-EXCALIDRAW-863</small>"]
@@ -107,8 +109,8 @@ graph LR
   ARCH_EXCALIDRAW_033["Explanatory output — a diagram a reader with no context can decode<br><small>ARCH-EXCALIDRAW-033</small>"]
   f_plugin_full_skills_excalidraw_diagram_scripts_excalidraw_builder_py_5["plugin-full/skills/excalidraw-diagram/scripts/excalidraw_builder.py:5"]
   ARCH_EXCALIDRAW_033 -->|implements| f_plugin_full_skills_excalidraw_diagram_scripts_excalidraw_builder_py_5
-  f_plugin_full_skills_excalidraw_diagram_scripts_test_excalidraw_py_6_1013["plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:6-1013"]
-  ARCH_EXCALIDRAW_033 -->|tested-by| f_plugin_full_skills_excalidraw_diagram_scripts_test_excalidraw_py_6_1013
+  f_plugin_full_skills_excalidraw_diagram_scripts_test_excalidraw_py_6_1030["plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:6-1030"]
+  ARCH_EXCALIDRAW_033 -->|tested-by| f_plugin_full_skills_excalidraw_diagram_scripts_test_excalidraw_py_6_1030
   ARCH_EXCALIDRAW_034["Graph auto-layout — a diagram from ids and edges alone<br><small>ARCH-EXCALIDRAW-034</small>"]
   f_plugin_full_skills_excalidraw_diagram_scripts_excalidraw_builder_py_6["plugin-full/skills/excalidraw-diagram/scripts/excalidraw_builder.py:6"]
   ARCH_EXCALIDRAW_034 -->|implements| f_plugin_full_skills_excalidraw_diagram_scripts_excalidraw_builder_py_6
@@ -130,7 +132,7 @@ _Area-level coupling: one box per area (N caps), arrow A->B = some capability in
 ```mermaid
 graph LR
   a_ARCH["ARCH<br><small>7 caps</small>"]
-  a_REQ["REQ<br><small>38 caps</small>"]
+  a_REQ["REQ<br><small>40 caps</small>"]
   a_misc["misc<br><small>1 caps</small>"]
 ```
 

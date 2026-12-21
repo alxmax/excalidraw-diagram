@@ -107,6 +107,8 @@ Every bullet below is binding.
   mode raises `ValueError`.
 - `crossing`: a bound arrow whose straight centre-to-centre path passes
   through an unrelated box triggers the gate.
+- `crossing` judges each leg of a connector `pack()` routed or put on a bus. A caller's own `path()` is exempt, because its ends are not known.
+- `crossing` tolerates at most 12px of an unrelated box, a clipped corner.
 - `crossing` also fires when any drawn arrow or line runs through the caption of
   an `enclose()` frame.
 - `legend`: a fill colour used on any shape but absent from the
@@ -142,6 +144,11 @@ CASE-5 — the crossing gate sees an arrow through a frame caption
   Given  an arrow drawn straight through the caption of an `enclose()` frame
   When   `check_arrow_crossings()` is called
   Then   it names the arrow's two ends and the caption
+
+CASE-6 — the crossing gate follows a routed connector and a clipped corner
+  Given  a graph with one routed edge and a box put on its lane, and a schema whose review link used to cut 19px off a table
+  When   `check_arrow_crossings()` is called on each
+  Then   the first names the routed edge and the box. `pack()` now routes the second clear of every table
 
 
 --------------------

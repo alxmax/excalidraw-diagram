@@ -54,12 +54,13 @@ parts = s.row([
     ("excalidraw_builder.py\nthe builder, stdlib only", "engine"),
     ("test_*.py\n%d tests, every example" % N_TESTS, "gate"),
     ("examples/make_*.py\n%d worked generators" % N_EXAMPLES, "output"),
-    ("requirements/\n%d promises, gate-checked" % N_REQS, "contract"),
 ], (80, row_y), gap=26, cell={"size": (215, 70), "font": 12})
-s.enclose(parts, label="plugin-full/  -  what gets installed")
+s.enclose(parts, label="plugin-full/  -  what the full edition installs")
 _, _, fx2, _ = s.bounds()
-s.box("marketplace.json + CI\nversion, checks, release", (fx2 + 60, row_y, 215, 70),
-      paint="you", font=12)
+s.row([
+    ("requirements/\n%d promises, gate-checked" % N_REQS, "contract"),
+    ("marketplace.json + CI\nversion, checks, release", "you"),
+], (fx2 + 40, row_y), gap=26, cell={"size": (215, 70), "font": 12})
 s.label("One skill, one stdlib-only builder. The examples are the documentation: "
         "CI runs each one, so a stale example is a failed build.",
         (80, row_y + 110), font=Font(12, align="left"))
@@ -88,7 +89,7 @@ checks = s.row([
     ("tests\n3.9 / 3.12 / 3.13\nubuntu + windows", "gate"),
     ("examples\neach generator\nmust run", "gate"),
     ("gate\nrequirements vs code:\n0 errors", "gate"),
-    ("versions\nplugin.json ==\nmarketplace.json x2", "gate"),
+    ("versions\nfive copies\nmust agree", "gate"),
     ("changelog\na bump needs\nits entry", "gate"),
 ], (80, ci_y), gap=24, cell={"size": (190, 84), "font": 12})
 ci = s.enclose(checks, label="GitHub Actions  -  five jobs, all must pass")
@@ -124,7 +125,7 @@ s.glossary([
     ("builder", "excalidraw_builder.py - a Python API that writes valid Excalidraw scenes"),
     ("gate", "a check at save() time; 'error' mode refuses to write an unreadable diagram"),
     ("requirement", "one markdown file per promise; code points back at it with a tag"),
-    ("marketplace", "the JSON index /plugin install reads; it repeats the version twice"),
+    ("marketplace", "the JSON index /plugin install reads; it repeats the version of each edition"),
 ], (520, ly))
 
 out_dir = sys.argv[1] if len(sys.argv) > 1 else "out"

@@ -329,6 +329,23 @@ class TestBuilderUnits(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-846  # t
             with self.assertRaises(ValueError):
                 s.save("x", out_dir=d, gates=eb.Gates(overflow="error"))
 
+    def test_crossing_check_follows_a_routed_connector(self):  # verifies: REQ-EXCALIDRAW-846#CASE-6
+        s = eb.Scene(seed=1)
+        s.pack([{"id": "a"}, {"id": "b"}, {"id": "c"}],
+               [{"src": "a", "dst": "b"}, {"src": "b", "dst": "c"}, {"src": "a", "dst": "c"}])
+        self.assertEqual(s.check_arrow_crossings(), [])
+        lane = max(y for _, _, _, y in s._path_extents)
+        s.box("wall", (s.bounds()[0] + 200, lane - 30, 150, 60))
+        self.assertEqual(s.check_arrow_crossings(), [("a", "c", "wall")])
+
+    def test_crossing_check_measures_the_cut_on_the_whole_box(self):  # verifies: REQ-EXCALIDRAW-846#CASE-6
+        for right, found in ((244, [("a", "b", "c")]), (236, [])):      # cuts of 20px and 8px
+            s = eb.Scene(seed=1)
+            a, b = s.box("a", (0, 0, 100, 40)), s.box("b", (400, 400, 100, 40))
+            s.box("c", (right - 80, 200, 80, 60))
+            s.arrow(a, b)
+            self.assertEqual(s.check_arrow_crossings(), found, right)
+
     def test_crossing_check_sees_an_arrow_through_a_frame_caption(self):  # verifies: REQ-EXCALIDRAW-846#CASE-5
         s = eb.Scene(seed=99)
         inside = s.box("inside", (100, 200, 120, 50))
@@ -1674,6 +1691,9 @@ class CasesOfflineViewer(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-854
     def test_the_page_fits_the_scene_to_the_window(self):  # verifies: REQ-EXCALIDRAW-854#CASE-7
         script = html_page("demo", self.SCENE)
         self.assertIn("fitToViewport: true", script)
+        # asked again until the renderer holds the scene, not once after a fixed delay
+        self.assertIn("!api.getAppState().isLoading && api.getSceneElements().length", script)
+        self.assertIn("setTimeout(fit, 100)", script)
 
     def test_environment_can_opt_out(self):  # verifies: REQ-EXCALIDRAW-854#CASE-2
         with mock.patch.dict(os.environ, {"EXCALIDRAW_DIAGRAM_OFFLINE": "0"}):

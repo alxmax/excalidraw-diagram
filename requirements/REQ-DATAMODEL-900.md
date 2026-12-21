@@ -21,6 +21,8 @@ Every bullet below is binding.
 - `parse_ddl()` never reads a keyword inside a quoted string, such as a `DEFAULT` value, as a constraint.
 - `parse_ddl()` folds unquoted names to lower case, keeps quoted names as written, drops a schema prefix and strips comments.
 - `parse_ddl()` ignores statements that define no table, and treats MySQL `KEY name (col)` as an index but `key varchar(20)` as a column.
+- `parse_ddl()` reads a key whose constraint has no name or whose index has one, and takes no index for a column.
+- `parse_ddl()` raises `ValueError` naming the table for a `CONSTRAINT`, `PRIMARY` or `FOREIGN` item it cannot read.
 - `parse_ddl()` raises `ValueError` for an unreadable `CREATE TABLE`, a table defined twice, an `ALTER TABLE` on an unknown table, or a script without tables.
 
 ## Cases
@@ -53,6 +55,11 @@ CASE-6 — one ALTER TABLE adds several keys
   Given  an `ALTER TABLE` that adds a primary key and two foreign keys, and one that adds nothing
   When   `parse_ddl()` reads them
   Then   all three keys reach the table, and the statement that adds nothing is ignored
+
+CASE-7 — MySQL keys and indexes
+  Given  a `FOREIGN KEY ix (col)`, a `CONSTRAINT` with no name, `FULLTEXT` and `USING BTREE` indexes, and a key in an unknown form
+  When   `parse_ddl()` reads each
+  Then   the keys join their real columns and no index adds one. The unknown form raises `ValueError`
 
 ## Context
 **Notes**

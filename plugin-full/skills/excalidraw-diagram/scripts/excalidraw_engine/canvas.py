@@ -54,6 +54,9 @@ class Canvas(object):
         self._sections = []
         # bound arrows drawn with elbow=True, judged along their actual legs
         self._elbows = set()
+        # connectors pack() routed or put on a bus -> the (src, dst) they join; a path() a
+        # caller draws has no known ends and is not here
+        self._routes = {}
         # (node id, side) -> how many elbow connectors already attach there
         self._ports = {}
         # sublabel text id -> (shape id, name text id or None), for the overflow check

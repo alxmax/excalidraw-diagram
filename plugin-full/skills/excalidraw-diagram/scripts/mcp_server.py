@@ -43,6 +43,7 @@ INSTRUCTIONS = (
     "Draw Excalidraw diagrams without coordinates: call graph_schema once to learn the "
     "graph description, then build_scene with nodes and edges; the builder lays it out, "
     "runs its readability gates, and writes a .excalidraw scene plus an HTML viewer. "
+    "To draw database tables from SQL or dbt, call data_model instead. "
     "A failed gate comes back as a tool error naming the fix."
 )
 _CWD_NOTE = " Relative paths resolve against the server process's working directory."
@@ -91,6 +92,26 @@ def tool_discover_repo(args):
     return "wrote %s" % os.path.abspath(stub)
 
 
+def tool_data_model(args):
+    """Draw a DDL script or a dbt project; return every written path."""
+    ddl, dbt = args.get("ddl_path"), args.get("dbt_project")
+    if bool(ddl) == bool(dbt):
+        raise ValueError("give exactly one of ddl_path and dbt_project")
+    options = {"name": args.get("name"), "svg": bool(args.get("svg")),
+               "columns": bool(args.get("columns"))}
+    if args.get("roles_path"):
+        options["roles_path"] = os.path.abspath(args["roles_path"])
+    if ddl and (args.get("lineage") or args.get("mapping_path")):
+        raise ValueError("lineage and mapping_path need a dbt_project")
+    if args.get("mapping_path"):
+        options["mapping_path"] = os.path.abspath(args["mapping_path"])
+    if args.get("lineage"):
+        options["draw_lineage"] = True
+    draw = eb.scene_from_ddl if ddl else eb.scene_from_dbt
+    paths = draw(os.path.abspath(ddl or dbt), os.path.abspath(args["out_dir"]), **options)
+    return "\n".join("wrote %s" % os.path.abspath(p) for p in paths)
+
+
 def tool_graph_schema(_args):
     """Return the graph description schema, read from builder_api.md at call time."""
     with open(BUILDER_API_MD, encoding="utf-8") as fh:
@@ -121,6 +142,11 @@ def _str(description):
     return {"type": "string", "description": description}
 
 
+def _bool(description):
+    """A boolean property."""
+    return {"type": "boolean", "description": description}
+
+
 TOOLS = {
     "build_scene": (
         "Build an Excalidraw diagram from a coordinate-free graph description (see "
@@ -149,14 +175,32 @@ TOOLS = {
                  "out_path": _str("Stub path (default: make_diagram.py in the cwd).")},
                 ("repo",)),
         tool_discover_repo),
+    "data_model": (
+        "Draw a data model from a SQL DDL script or a dbt project: one box per table, coloured "
+        "by role (fact, dimension, bridge), an arrow per pair of tables a foreign key joins, and a "
+        "note on each modelling problem. Writes <name>.excalidraw and <name>.html into out_dir; "
+        "above 25 tables each fact also gets its own <name>-<fact> pair. Give exactly one of "
+        "ddl_path and dbt_project." + _CWD_NOTE,
+        _schema({"ddl_path": _str("Path to a .sql file of CREATE TABLE / ALTER TABLE statements."),
+                 "dbt_project": _str("Path to a dbt project folder."),
+                 "out_dir": _str("Directory to write the files into."),
+                 "name": _str("Title and output basename (default: the input's own name)."),
+                 "columns": _bool("List each table's columns in its box (default: false)."),
+                 "roles_path": _str("A roles file that overrides the classification."),
+                 "lineage": _bool("dbt only: draw each ref() as a dashed line (default: false)."),
+                 "mapping_path": _str("dbt only: also write the source-to-target mapping, as "
+                                      "Markdown, to this path."),
+                 "svg": _bool("Also write the .svg of each scene (default: false).")},
+                ("out_dir",)),
+        tool_data_model),
     "graph_schema": (
         "Return the annotated schema of the graph description build_scene accepts.",
         _schema({}, ()),
         tool_graph_schema),
 }
 
-# MCP tool annotations. Three tools write files and replace a same-named file without
-# asking, so they are destructive; the same input writes the same bytes, so all four are
+# MCP tool annotations. Four tools write files and replace a same-named file without
+# asking, so they are destructive; the same input writes the same bytes, so all five are
 # idempotent; none reaches beyond the local machine.
 _WRITES_FILES = {"readOnlyHint": False, "destructiveHint": True,
                  "idempotentHint": True, "openWorldHint": False}
@@ -164,6 +208,7 @@ ANNOTATIONS = {
     "build_scene": _WRITES_FILES,
     "render_html": _WRITES_FILES,
     "discover_repo": _WRITES_FILES,
+    "data_model": _WRITES_FILES,
     "graph_schema": {"readOnlyHint": True, "destructiveHint": False,
                      "idempotentHint": True, "openWorldHint": False},
 }

@@ -21,7 +21,8 @@ USAGE = """usage: excalidraw_builder.py [<command>]
              [-o <dir>] [--name <title>] [--columns] [--roles <roles.yml>] [--cdn] [--svg]
                                         draw the tables of a SQL DDL script or the models of
                                         a dbt project, one node per table and one edge per
-                                        foreign key; --name sets the title and the output
+                                        pair of tables a foreign key joins; above 25 tables
+                                        each fact also gets its own <name>-<fact>; --name sets the title and the output
                                         file name (default: the input's own name); --columns lists each table's columns,
                                         --roles overrides a role, --mapping writes the
                                         source-to-target mapping as Markdown and --lineage

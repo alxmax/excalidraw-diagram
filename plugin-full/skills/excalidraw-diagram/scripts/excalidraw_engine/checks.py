@@ -15,6 +15,10 @@ MAX_ACCENTS = 2        # shapes in the accent colour: the headline path's focal 
 MAX_ROLE_FILLS = 4     # distinct role colours beside neutral grey and the accent
 NODE_BUDGET = 12       # nodes one region or frame holds before it should split
 
+# px of an unrelated box a connector may cut. Lower is not better: pack() sends an arrow that
+# cuts more round the whole diagram, and a long detour reads worse than a clipped corner.
+CLIP_MAX = 12.0
+
 
 def _length(pts):
     """The length of a polyline given as [[x, y], ...]."""
@@ -88,7 +92,7 @@ class ChecksMixin(object):
                     hits.append((lab, self._caption_text(fid)))
         return hits
 
-    def _straight_hits(self, src, dst, threshold=12.0, inset=4.0):
+    def _straight_hits(self, src, dst, threshold=CLIP_MAX):
         """Ids of the nodes a straight src -> dst centre line would cut through.
         pack() asks it BEFORE drawing, to choose a straight arrow or a route."""
         p0, p1 = self._centre(src), self._centre(dst)
@@ -101,16 +105,14 @@ class ChecksMixin(object):
         for nid, (nx, ny, nw, nh, _s) in self._geom.items():
             if nid in (src, dst) or nid in self._containers:
                 continue
-            rw, rh = nw - 2 * inset, nh - 2 * inset
-            if rw > 0 and rh > 0 and seg_rect_overlap(
-                    p0, p1, (nx + inset, ny + inset, rw, rh)) > threshold:
+            if seg_rect_overlap(p0, p1, (nx, ny, nw, nh)) > threshold:
                 hits.append(nid)
         return hits
 
-    def check_arrow_crossings(self, threshold=12.0, inset=4.0):
-        """[(src, dst, crossed), ...] where a bound arrow's straight path runs
-        through an unrelated node by more than `threshold` px. Endpoints,
-        containers and unbound connectors are ignored."""
+    def check_arrow_crossings(self, threshold=CLIP_MAX):
+        """[(src, dst, crossed), ...] where a bound arrow's straight path, or any
+        leg of a connector pack() routed, runs through an unrelated node by more than
+        `threshold` px. Endpoints, containers and a caller's own path() are ignored."""
         # implements: REQ-EXCALIDRAW-846
         labels = self._labels()
         hits = []
@@ -118,19 +120,22 @@ class ChecksMixin(object):
             ends = _bound_ends(el)
             if el["id"] in self._leaders:           # a note's leader: its own legs
                 ends = (None, self._leaders[el["id"]])
-                crossed = self._leg_hits(el, ends, threshold, inset)
+                crossed = self._leg_hits(el, ends, threshold)
+            elif el["id"] in self._routes:          # pack()'s detour or bus: its legs
+                ends = self._routes[el["id"]]
+                crossed = self._leg_hits(el, ends, threshold)
             elif not ends or ends[0] not in self._geom or ends[1] not in self._geom:
                 continue
             elif el["id"] in self._elbows:          # a right-angle arrow: its legs
-                crossed = self._leg_hits(el, ends, threshold, inset)
+                crossed = self._leg_hits(el, ends, threshold)
             else:
-                crossed = self._straight_hits(ends[0], ends[1], threshold, inset)
+                crossed = self._straight_hits(ends[0], ends[1], threshold)
             for nid in crossed:
                 hits.append((labels.get(ends[0], "note"), labels.get(ends[1], "?"),
                              labels.get(nid, "?")))
         return hits + self._caption_crossings(labels)
 
-    def _leg_hits(self, el, ends, threshold, inset):
+    def _leg_hits(self, el, ends, threshold):
         """Ids of the nodes any leg of `el` cuts through, its own ends excepted —
         how a connector that turns corners is judged, since its centre line is
         not where it runs."""
@@ -138,10 +143,7 @@ class ChecksMixin(object):
         for nid, (nx, ny, nw, nh, _s) in self._geom.items():
             if nid in ends or nid in self._containers:
                 continue
-            rw, rh = nw - 2 * inset, nh - 2 * inset
-            rect = (nx + inset, ny + inset, rw, rh)
-            if rw > 0 and rh > 0 and any(seg_rect_overlap(a, b, rect) > threshold
-                                         for a, b in _legs(el)):
+            if any(seg_rect_overlap(a, b, (nx, ny, nw, nh)) > threshold for a, b in _legs(el)):
                 hits.append(nid)
         return hits
 
