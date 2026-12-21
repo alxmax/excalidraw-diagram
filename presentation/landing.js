@@ -34,8 +34,7 @@
   function preview([file,name,desc]){
     pauseDemo();
     $('#example-title').textContent=name;
-    $('.zoom img').src=file+'.png';$('.zoom img').alt=desc;
-    $('.bar a').href=file+'.png';
+    $('.zoom img').src=$('.bar a').href=file;$('.zoom img').alt=desc;
     setZoom(false);modal.showModal();
   }
   $('#size').onclick=zoom.onclick=()=>setZoom(!zoom.classList.contains('large'));
@@ -50,7 +49,7 @@
     sheet.className='poster';
     sheet.onclick=e=>{
       if(dragged && e.detail) return;
-      if(i===current) preview(examples[i]);
+      if(i===current) preview([file+'.png',...examples[i].slice(1)]);
       else show(i);
     };
     posters.push(sheet);
@@ -116,23 +115,40 @@
   }
   motion();$('#motion').onclick=()=>{scene.toggle();motion();reveal()};$('#reset').onclick=scene.reset;
   const steps=all('.steps button'), slides=all('.slide');
-  const duration=5200;
+  const duration=6500;
   let progress=0, start=0, frame=0, active=-1;
   const choices=all('.demo-picker button');
+  // Each `run` is the output of the command it shows, cut only where it says "…". To redo it,
+  // set the "-" value in the script, run the command, put the "+" value back, run it again.
+  const repository='https://github.com/alxmax/excalidraw-diagram/blob/main/';
   const demos={
     repo:{
-      prompt:$('.prompt q').textContent,
-      nodes:['Claude Code','Skill','Python builder','Diagram'],
-      description:$('#flow').getAttribute('aria-label'),
-      result:['repo_map','Repository map','The plugin files, diagram builder and CI checks'],
-      basename:'repo_map'
+      prompt:'Turn this repo into an Excalidraw diagram.',
+      script:'docs/make_repo_map.py',
+      run:[
+        ['cmd','python docs/make_repo_map.py out/'],
+        ['bad',"ValueError: 5 arrow(s) too short to render as a visible line (only the label would show): … 'write'->'run it against' (10px); 'run it against'->'save():' (10px); … Move the shapes farther apart (~60px+ of clear space) …"],
+        ['del','], (120, flow_y), gap=20)'],
+        ['add','], (120, flow_y), gap=110)'],
+        ['cmd','python docs/make_repo_map.py out/'],
+        ['good','wrote repo_map.excalidraw + .html']
+      ],
+      file:'repo_map',
+      result:['demo/repo_map.svg','Repository map','What is in the repository, how a diagram is made and what checks it']
     },
     login:{
-      prompt:'Explain how this works with an Excalidraw diagram.',
-      nodes:['Browser','API gateway','Auth server','User database'],
-      description:'The API gateway passes the browser request to the auth server, which checks the user database.',
-      result:examples.find(([file])=>file==='sequence_diagram'),
-      basename:'sign-in'
+      prompt:'Draw signing in as a sequence diagram, with the wrong-password case.',
+      script:'plugin-full/skills/excalidraw-diagram/examples/make_sequence_diagram.py',
+      run:[
+        ['cmd','python …/examples/make_sequence_diagram.py out/'],
+        ['bad',"AssertionError: message label wider than a lifeline gap: 'invalid credentials'"],
+        ['del','X0, SPACING = 60, 165'],
+        ['add','X0, SPACING = 60, 250'],
+        ['cmd','python …/examples/make_sequence_diagram.py out/'],
+        ['good','wrote sequence_diagram.excalidraw + .html']
+      ],
+      file:'sequence_diagram',
+      result:['demo/sequence_diagram.svg','Signing in','A sign-in request and the incorrect-password branch']
     }
   };
   let demo;
@@ -143,15 +159,18 @@
     demo=demos[key];
     choices.forEach(button=>button.setAttribute('aria-pressed',button.dataset.demo===key));
     $('.prompt q').textContent=demo.prompt;
-    $('#flow').setAttribute('aria-label',demo.description);
-    const [file,title]=demo.result;
-    $('.result img').src=file+'.png';
+    const [src,title]=demo.result;
+    $('.result img').src=src;
     $('.result img').alt='Open '+title;
-    $('.filetypes').textContent=demo.basename+'.excalidraw + '+demo.basename+'.html';
-    $('#flow').innerHTML=`<path d="M205 72H350M430 109V188M350 226H207" stroke="currentColor" stroke-width="3" fill="none" stroke-dasharray="7 6"/>
-      <path d="M338 64l12 8-12 8M422 176l8 12 8-12M219 218l-12 8 12 8" stroke="currentColor" stroke-width="3" fill="none"/>`+
-      demo.nodes.map((name,i)=>
-        `<g transform="translate(${i===1||i===2?430:127} ${i>1?226:72})"><rect x="-78" y="-35" width="156" height="70" rx="12" fill="${['#e3e7ed','#badfff','#badfff','#aff0cc'][i]}" stroke="#1b2138" stroke-width="2.5"/><text y="7" font-size="18" text-anchor="middle" fill="#1b2138">${name}</text></g>`).join('');
+    $('#viewer').href='demo/'+demo.file+'.html';
+    $('#viewer').textContent='Open '+demo.file+'.html';
+    $('#scene-file').href='demo/'+demo.file+'.excalidraw';
+    $('#script').href=repository+demo.script;
+    $('#run').replaceChildren(...demo.run.map(([kind,text])=>{
+      const row=document.createElement('span');
+      row.className=kind;row.textContent=text;
+      return row;
+    }));
     progress=0;
     render();
     if(wasPlaying)playDemo(true);
@@ -165,17 +184,17 @@
     steps.forEach((el,i)=>{el.setAttribute('aria-pressed',i===active);slides[i].hidden=i!==active});
     $('.transport span').textContent=(active+1)+' / 3';
     if(active===1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      all('#flow g').forEach((el,i)=>el.animate([{opacity:0},{opacity:1}],{duration:420,delay:i*530,fill:'backwards'}));
+      all('#run span').forEach((el,i)=>el.animate([{opacity:0},{opacity:1}],{duration:200,delay:[0,600,2100,2500,3100,3700][i],fill:'backwards'}));
   }
   function pauseDemo(){
     cancelAnimationFrame(frame);frame=0;
     icon($('#toggle'),'play');$('#toggle').setAttribute('aria-label','Play walkthrough');
-    $('#flow').getAnimations({subtree:true}).forEach(a=>a.pause());
+    $('#run').getAnimations({subtree:true}).forEach(a=>a.pause());
   }
   function playDemo(fromStart){
     if(fromStart||progress>=duration*3)progress=0;
     cancelAnimationFrame(frame);start=performance.now()-progress;
-    $('#flow').getAnimations({subtree:true}).forEach(a=>a.play());
+    $('#run').getAnimations({subtree:true}).forEach(a=>a.play());
     icon($('#toggle'),'pause');$('#toggle').setAttribute('aria-label','Pause walkthrough');
     function tick(now){
       progress=Math.min(duration*3,Math.max(0,now-start));render();
@@ -183,7 +202,7 @@
     }
     frame=requestAnimationFrame(tick);
   }
-  steps.forEach((el,i)=>el.onclick=()=>{pauseDemo();progress=i*duration;render();$('#flow').getAnimations({subtree:true}).forEach(a=>a.finish())});
+  steps.forEach((el,i)=>el.onclick=()=>{pauseDemo();progress=i*duration;render();$('#run').getAnimations({subtree:true}).forEach(a=>a.finish())});
   $('#toggle').onclick=()=>frame?pauseDemo():playDemo(false);
   $('#play').onclick=$('#replay').onclick=()=>playDemo(true);
   $('.result').onclick=()=>preview(demo.result);

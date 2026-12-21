@@ -71,8 +71,8 @@
       <div class="walk">
         <div class="steps" role="group" aria-label="Walkthrough steps">
           <button aria-pressed="true"><strong>Ask in plain English</strong><span>Open your project in Claude Code and ask for a diagram.</span></button>
-          <button aria-pressed="false"><strong>See the connections</strong><span>Claude reads the code. The plugin lays out the diagram and checks it for overlaps.</span></button>
-          <button aria-pressed="false"><strong>Open the result</strong><span>Edit the diagram in Excalidraw or share the HTML file. It opens offline.</span></button>
+          <button aria-pressed="false"><strong>Watch it get checked</strong><span>Claude writes a short script. The builder runs it and refuses a layout nobody could read.</span></button>
+          <button aria-pressed="false"><strong>Open the result</strong><span>These are the files from that run. Open the viewer, or edit the scene in Excalidraw.</span></button>
         </div>
         <div class="player">
           <div class="demo-picker" role="group" aria-label="Walkthrough example">
@@ -81,10 +81,11 @@
           </div>
           <div id="slides">
             <div class="slide prompt"><small>Claude Code</small><q>Turn this repo into an Excalidraw diagram.</q></div>
-            <div class="slide" hidden><svg id="flow" viewBox="0 0 560 300" role="img" aria-label="Claude Code uses the skill and the Python builder to generate the diagram."></svg></div>
-            <div class="slide" hidden><button class="result"><img src="repo_map.png" loading="lazy" alt="Open the repository map"></button><div class="filetypes">repo_map.excalidraw + repo_map.html</div></div>
+            <div class="slide run" hidden><pre id="run" tabindex="0" aria-label="Terminal output"></pre></div>
+            <div class="slide" hidden><button class="result"><img src="demo/repo_map.svg" loading="lazy" alt="Open the repository map"></button><div class="filetypes"><a id="viewer" href="demo/repo_map.html" target="_blank" rel="noopener">Open repo_map.html</a><a id="scene-file" href="demo/repo_map.excalidraw" download>Download .excalidraw</a></div></div>
           </div>
           <div class="transport"><button id="toggle" aria-label="Play walkthrough" data-icon="play"></button><progress max="1" value="0" aria-label="Walkthrough progress"></progress><span>1 / 3</span><button aria-label="Replay walkthrough" data-icon="reset" id="replay"></button></div>
+          <p class="source">Real commands and output, cut where marked with an ellipsis. The first run is spaced too tightly on purpose, to show the check. <a id="script" target="_blank" rel="noopener">See the script</a></p>
         </div>
       </div>
     </section>
@@ -104,7 +105,7 @@
   <dialog aria-labelledby="example-title">
     <div class="bar"><strong id="example-title"></strong><button data-icon="close" aria-label="Close preview"></button></div>
     <div class="zoom"><img alt=""></div>
-    <div class="bar"><button id="size">Zoom in</button><a target="_blank" rel="noopener">Open original PNG</a></div>
+    <div class="bar"><button id="size">Zoom in</button><a target="_blank" rel="noopener">Open original</a></div>
   </dialog>
 </body>
 </html>

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 -104 1113.12 1028.25" width="1113.12" height="1028.25"><title>sequence_diagram</title><rect x="16" y="-104" width="1113.12" height="1028.25" fill="#ffffff"/>
+<rect x="420" y="730" width="548" height="170.25" rx="32" stroke="#1e1e1e" stroke-width="2" fill="#ffffff" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40" y="730" width="285" height="161" rx="32" stroke="#1e1e1e" stroke-width="2" fill="#ffffff" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40" y="370" width="960" height="270" rx="32" stroke="#1e1e1e" stroke-width="2" fill="#ffec99" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="30" font-family="Helvetica, Arial, sans-serif" text-anchor="start" fill="#1e1e1e" xml:space="preserve"><tspan x="40" y="-51.65">Signing in: who talks to whom, in what order</tspan></text>
+<text font-size="14" font-family="Helvetica, Arial, sans-serif" text-anchor="start" fill="#343a40" xml:space="preserve"><tspan x="40" y="-22.77">Time runs top to bottom. Each column is one participant; each arrow is one message. Solid = a request, dashed = the reply to it.</tspan></text>
+<rect x="60" y="0" width="170" height="54" rx="13.5" stroke="#1e1e1e" stroke-width="2" fill="#e9ecef" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="15" font-family="Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1e1e1e" xml:space="preserve"><tspan x="145" y="31.8">Browser</tspan></text>
+<rect x="310" y="0" width="170" height="54" rx="13.5" stroke="#1e1e1e" stroke-width="2" fill="#a5d8ff" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="15" font-family="Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1e1e1e" xml:space="preserve"><tspan x="395" y="31.8">API gateway</tspan></text>
+<rect x="560" y="0" width="170" height="54" rx="13.5" stroke="#1e1e1e" stroke-width="2" fill="#a5d8ff" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="15" font-family="Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1e1e1e" xml:space="preserve"><tspan x="645" y="31.8">Auth service</tspan></text>
+<rect x="810" y="0" width="170" height="54" rx="13.5" stroke="#1e1e1e" stroke-width="2" fill="#b2f2bb" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="15" font-family="Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1e1e1e" xml:space="preserve"><tspan x="895" y="31.8">User database</tspan></text>
+<polyline points="145,94 395,94" stroke="#1e1e1e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><polyline points="380.38,87.49 395,94 380.38,100.51" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1e1e1e" xml:space="preserve"><tspan x="270" y="86.28">POST /login</tspan></text>
+<polyline points="395,152 645,152" stroke="#1e1e1e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><polyline points="630.38,145.49 645,152 630.38,158.51" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1e1e1e" xml:space="preserve"><tspan x="520" y="144.28">verify(email, pw)</tspan></text>
+<polyline points="645,210 895,210" stroke="#1e1e1e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><polyline points="880.38,203.49 895,210 880.38,216.51" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1e1e1e" xml:space="preserve"><tspan x="770" y="202.28">find user by email</tspan></text>
+<polyline points="895,268 645,268" stroke="#1e1e1e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 8"/><polyline points="659.62,274.51 645,268 659.62,261.49" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1e1e1e" xml:space="preserve"><tspan x="770" y="260.29">user row + pw hash</tspan></text>
+<polyline points="645,326 689,326 689,352 645,352" stroke="#1e1e1e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><polyline points="659.62,358.51 645,352 659.62,345.49" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="start" fill="#1e1e1e" xml:space="preserve"><tspan x="699" y="342.29">hash pw, compare</tspan></text>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="start" fill="#1e1e1e" xml:space="preserve"><tspan x="157" y="390.29">[password matches]</tspan></text>
+<polyline points="645,414 395,414" stroke="#1e1e1e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 8"/><polyline points="409.62,420.51 395,414 409.62,407.49" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1e1e1e" xml:space="preserve"><tspan x="520" y="406.29">session token</tspan></text>
+<polyline points="395,472 145,472" stroke="#1e1e1e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 8"/><polyline points="159.62,478.51 145,472 159.62,465.49" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1e1e1e" xml:space="preserve"><tspan x="270" y="464.29">200 + cookie</tspan></text>
+<polyline points="40,504 1000,504" stroke="#343a40" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 8"/>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="start" fill="#1e1e1e" xml:space="preserve"><tspan x="157" y="524.28">[else]</tspan></text>
+<polyline points="645,544 395,544" stroke="#1e1e1e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 8"/><polyline points="409.62,550.51 395,544 409.62,537.49" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1e1e1e" xml:space="preserve"><tspan x="520" y="536.28">invalid credentials</tspan></text>
+<polyline points="395,602 145,602" stroke="#1e1e1e" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 8"/><polyline points="159.62,608.51 145,602 159.62,595.49" fill="none" stroke="#1e1e1e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="middle" fill="#1e1e1e" xml:space="preserve"><tspan x="270" y="594.28">401, show error</tspan></text>
+<text font-size="14" font-family="Helvetica, Arial, sans-serif" text-anchor="start" fill="#1e1e1e" xml:space="preserve"><tspan x="52" y="361.23">alt</tspan></text>
+<polyline points="145,54 145,670" stroke="#343a40" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 8"/>
+<polyline points="395,54 395,670" stroke="#343a40" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 8"/>
+<polyline points="645,54 645,670" stroke="#343a40" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 8"/>
+<polyline points="895,54 895,670" stroke="#343a40" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 8"/>
+<text font-size="14" font-family="Helvetica, Arial, sans-serif" text-anchor="start" fill="#1e1e1e" xml:space="preserve"><tspan x="54" y="757.23">What the colours mean</tspan></text>
+<rect x="54" y="765" width="18" height="18" rx="4.5" stroke="#1e1e1e" stroke-width="2" fill="#e9ecef" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="start" fill="#1e1e1e" xml:space="preserve"><tspan x="80" y="779.78">the person's side</tspan></text>
+<rect x="54" y="793" width="18" height="18" rx="4.5" stroke="#1e1e1e" stroke-width="2" fill="#a5d8ff" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="start" fill="#1e1e1e" xml:space="preserve"><tspan x="80" y="807.78">a backend service</tspan></text>
+<rect x="54" y="821" width="18" height="18" rx="4.5" stroke="#1e1e1e" stroke-width="2" fill="#b2f2bb" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="start" fill="#1e1e1e" xml:space="preserve"><tspan x="80" y="835.78">where data is stored</tspan></text>
+<rect x="54" y="849" width="18" height="18" rx="4.5" stroke="#1e1e1e" stroke-width="2" fill="#ffec99" stroke-linecap="round" stroke-linejoin="round"/>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="start" fill="#1e1e1e" xml:space="preserve"><tspan x="80" y="863.78">alt: exactly one branch runs</tspan></text>
+<text font-size="14" font-family="Helvetica, Arial, sans-serif" text-anchor="start" fill="#1e1e1e" xml:space="preserve"><tspan x="434" y="757.23">Glossary</tspan></text>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="start" fill="#1e1e1e" xml:space="preserve"><tspan x="434" y="777.28">lifeline — the dashed line: one participant, through time</tspan></text>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="start" fill="#1e1e1e" xml:space="preserve"><tspan x="434" y="801.53">reply — a dashed arrow answering the request above it</tspan></text>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="start" fill="#1e1e1e" xml:space="preserve"><tspan x="434" y="825.78">alt fragment — a box of alternatives; its [guard] says when each runs</tspan></text>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="start" fill="#1e1e1e" xml:space="preserve"><tspan x="434" y="850.03">hash — a one-way scramble; the stored password is never readable</tspan></text>
+<text font-size="13" font-family="Helvetica, Arial, sans-serif" text-anchor="start" fill="#1e1e1e" xml:space="preserve"><tspan x="434" y="874.28">session token — proof of login the browser sends from now on</tspan></text>
+</svg>
