@@ -437,7 +437,8 @@ class _PackRun(object):
             pts = [(x0, sy + sh), (x0, at), (x1, at), (x1, dy)]
         if pts[1] == pts[2]:        # target square on the source: one straight leg
             pts = [pts[0], pts[3]]
-        self.scene.path(pts, paint=Paint(dashed=bool(link.get("dashed"))))
+        line = self.scene.path(pts, paint=Paint(dashed=bool(link.get("dashed"))))
+        self.scene._routes[line] = ends
         if link.get("label"):
             branch = list(pts[-2:])
             if str(link["dst"]) in self.grouped:    # keep the label out of its frame:
@@ -495,7 +496,8 @@ class _PackRun(object):
         candidates = [points(o, i) for o, i in pairs if o != i]
         pts = min(candidates, key=lambda c: sum(
             segments_cross(leg, other) for leg in zip(c, c[1:]) for other in drawn))
-        return self.scene.path(pts, label=label, paint=Paint(stroke="grey", dashed=dashed))
+        line = self.scene.path(pts, label=label, paint=Paint(stroke="grey", dashed=dashed))
+        self.scene._routes[line] = ends
 
     def _connector_legs(self):
         """Every straight leg of the connectors drawn so far, as ((x1, y1), (x2, y2))."""

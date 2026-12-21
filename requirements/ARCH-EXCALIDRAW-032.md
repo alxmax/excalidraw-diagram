@@ -254,9 +254,9 @@ Every bullet below is binding.
 - `mcp_server.py` answers `initialize`, `ping`, `tools/list` and `tools/call`, and
   sends no reply to a notification. It negotiates a protocol version the client
   offers when it supports one, else answers with its latest.
-- `tools/list` names exactly four tools: `build_scene` for a graph description,
-  `render_html` for a scene path, `discover_repo` for a repository, and
-  `graph_schema` for the description format.
+- `tools/list` names exactly five tools: `build_scene` for a graph description,
+  `render_html` for a scene path, `discover_repo` for a repository, `data_model`
+  for a SQL script or a dbt project, and `graph_schema` for the description format.
 - A tool whose input is valid but whose work fails returns `isError: true` with a
   one-line message. An unknown tool or an invalid argument is a JSON-RPC error
   instead.
@@ -273,7 +273,7 @@ CASE-1 — the handshake and the tool list
          `tools/list`
   When   the server handles them
   Then   it answers the request with its capabilities, sends nothing for the
-         notification, and lists exactly the four tools
+         notification, and lists exactly the five tools
 
 CASE-2 — build_scene writes both files
   Given  a three-node graph description and an output directory
@@ -302,6 +302,11 @@ CASE-6 — stdout carries only protocol
   When   it receives an initialize, a notification, a tools/list and a malformed
          line, and then stdin closes
   Then   every stdout line parses as JSON-RPC and the process exits 0
+
+CASE-7 — data_model draws what the command draws
+  Given  a DDL file, a dbt project, and calls that name neither, both, or a dbt option with a DDL file
+  When   `data_model` runs on each
+  Then   the first two write their scenes, and the dbt mapping when asked. The others are tool errors that write nothing
 
 ## Context
 **Notes**

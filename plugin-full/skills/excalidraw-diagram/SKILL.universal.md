@@ -72,7 +72,7 @@ and flow, never a generic template. Pretty-but-shallow fails. Three things pass:
 | **A generator script** | the layout itself carries meaning: stacked layers, a lane per tool, a poster | write Python against the `Scene` API — position as `at=(x, y)`, colour as `paint=`, type as `font=` — and run it |
 
 Three more verbs: `render <scene.excalidraw> [out_dir]` rebuilds the `.html` for a scene edited elsewhere; `discover <repo> [out.py]` scaffolds a poster stub; `data-model --from-ddl <schema.sql> | --from-dbt <project> [--mapping map.md] [--lineage] [-o out/] [--name Title] [--columns] [--roles roles.yml]` draws SQL tables or dbt models with roles and amber review notes, and a dbt project can also write a source-to-target mapping (`references/builder_api.md`).
-**No arguments is the smoke test CI depends on — never shadow it.** An MCP client gets every verb but `data-model` as a tool (`build_scene`, `render_html`, `discover_repo`, `graph_schema`).
+**No arguments is the smoke test CI depends on — never shadow it.** An MCP client gets every verb as a tool (`build_scene`, `render_html`, `discover_repo`, `data_model`, `graph_schema`).
 
 ## Workflow
 

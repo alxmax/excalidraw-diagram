@@ -290,7 +290,7 @@ Every bullet below is binding.
 - The viewer's download button saves the scene as edited in the page. The embedded
   scene is saved only when the renderer did not load.
 - The viewer warns before the page unloads with edits made since the last download.
-- The viewer opens with the whole scene zoomed to fit the window, not at 100% with the scene cut off.
+- The viewer opens with the whole scene zoomed to fit the window, not at 100% with the scene cut off. It asks once the renderer holds the scene, however long that takes up to a minute, and not after the reader has moved the view.
 
 ## Cases
 CASE-1 — the default page loads nothing remote
@@ -340,7 +340,9 @@ CASE-7 — a wide scene opens whole
 - The download and the unload warning run only in a browser. The tests pin their
   wiring in the page. A headless Chrome run deleted one element and the download
   dropped from 49 elements to 48. The fit-to-window call also runs only in a browser, and
-  only after a short delay: called as the renderer mounts, it does nothing. A headless
+  only once the renderer has loaded the scene: called earlier, it does nothing. With the
+  renderer held back 1.5 s in headless Chrome, a fixed 600 ms delay left the page at 100%
+  and the wait for the renderer fitted it. A headless
   Chrome run on a five-fact schema opened at 100% with most of it off screen, and at 41%
   with all of it visible after the call.
 

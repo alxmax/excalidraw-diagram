@@ -58,10 +58,10 @@ class TestProtocol(unittest.TestCase):
     def test_ping(self):  # verifies: REQ-EXCALIDRAW-852#CASE-1
         self.assertEqual(request("ping")["result"], {})
 
-    def test_tools_list_names_the_four_tools(self):  # verifies: REQ-EXCALIDRAW-852#CASE-1
+    def test_tools_list_names_the_five_tools(self):  # verifies: REQ-EXCALIDRAW-852#CASE-1
         tools = request("tools/list")["result"]["tools"]
         self.assertEqual(sorted(t["name"] for t in tools),
-                         ["build_scene", "discover_repo", "graph_schema", "render_html"])
+                         ["build_scene", "data_model", "discover_repo", "graph_schema", "render_html"])
         for tool in tools:
             self.assertEqual(tool["inputSchema"]["type"], "object")
             self.assertFalse(tool["inputSchema"]["additionalProperties"])
@@ -74,7 +74,7 @@ class TestProtocol(unittest.TestCase):
             self.assertTrue(all(isinstance(v, bool) for v in annotations.values()), name)
             self.assertFalse(annotations["openWorldHint"], name)
         self.assertTrue(tools["graph_schema"]["readOnlyHint"])
-        for name in ("build_scene", "render_html", "discover_repo"):
+        for name in ("build_scene", "render_html", "discover_repo", "data_model"):
             self.assertFalse(tools[name]["readOnlyHint"], name)
 
     def test_unknown_method(self):  # verifies: REQ-EXCALIDRAW-852#CASE-1
@@ -113,6 +113,26 @@ class TestTools(unittest.TestCase):
             path = os.path.join(self.tmp, "tiny" + ext)
             self.assertTrue(os.path.isfile(path))
             self.assertIn(path, result["content"][0]["text"])
+
+    def test_data_model_draws_sql_and_dbt(self):  # verifies: REQ-EXCALIDRAW-852#CASE-7
+        data = os.path.join(os.path.dirname(os.path.abspath(mcp_server.__file__)),
+                            "..", "examples", "data_model")
+        mapping = os.path.join(self.tmp, "map.md")
+        for source, name in (({"ddl_path": os.path.join(data, "shop_clean.sql")}, "sql"),
+                             ({"dbt_project": os.path.join(data, "dbt_shop"),
+                               "mapping_path": mapping, "lineage": True}, "dbt")):
+            result = call("data_model", dict(source, out_dir=self.tmp, name=name, columns=True))
+            self.assertFalse(result["isError"], result)
+            for ext in (".excalidraw", ".html"):
+                self.assertTrue(os.path.isfile(os.path.join(self.tmp, name + ext)))
+        self.assertTrue(os.path.isfile(mapping))
+
+    def test_data_model_refuses_an_unclear_input(self):  # verifies: REQ-EXCALIDRAW-852#CASE-7
+        for args in ({}, {"ddl_path": "a.sql", "dbt_project": "b"},
+                     {"ddl_path": "a.sql", "lineage": True}):
+            result = call("data_model", dict(args, out_dir=self.tmp))
+            self.assertTrue(result["isError"], args)
+        self.assertEqual(os.listdir(self.tmp), [])
 
     def test_build_scene_writes_the_svg_when_asked(self):  # verifies: REQ-EXCALIDRAW-856#CASE-6
         result = call("build_scene", {"graph": GRAPH, "out_dir": self.tmp, "svg": True})

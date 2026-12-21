@@ -111,12 +111,17 @@ window.addEventListener("load", function(){
       gridModeEnabled: false,
       UIOptions: { canvasActions: { loadScene: false } }
     }));
-    // initialData.scrollToContent centres the scene at 100%, which cuts a wide one off. The
-    // fit only takes once the renderer has mounted, so it runs after a short delay.
-    setTimeout(function(){
-      if (api) api.scrollToContent(api.getSceneElements(), {fitToViewport: true, viewportZoomFactor: 0.92});
-    }, 600);
-    for (const ev of ["pointerdown", "keydown"])
+    // initialData.scrollToContent centres the scene at 100%, which cuts a wide one off. A fit
+    // asked for before the renderer has loaded the scene is lost, so it waits for that, up
+    // to a minute, and gives way to a reader who has already moved the view.
+    let waits = 600;
+    (function fit(){
+      if (touched) return;
+      if (api && !api.getAppState().isLoading && api.getSceneElements().length)
+        api.scrollToContent(api.getSceneElements(), {fitToViewport: true, viewportZoomFactor: 0.92});
+      else if (waits--) setTimeout(fit, 100);
+    })();
+    for (const ev of ["pointerdown", "keydown", "wheel"])
       document.getElementById("app").addEventListener(ev, function(){ touched = true; },
                                                       true);
   } catch (err) {

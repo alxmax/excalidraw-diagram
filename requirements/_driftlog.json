@@ -2,8 +2,8 @@
   "_schema": 1,
   "accepted": {
     "ARCH-DATAMODEL-036": {
-      "hash": "e8ebaa466551",
-      "reason": "ten review rules (915), keys-only table joining two (916), ARCH-036 and 903 wording"
+      "hash": "9c3aa1d63bb3",
+      "reason": "v2.24.0: data_model MCP tool, stars for large schemas, crossing gate follows routed edges, viewer fit waits for the renderer"
     },
     "ARCH-EXCALIDRAW-030": {
       "hash": "d6cc8ab05de6",
@@ -34,8 +34,8 @@
       "reason": "search bounded by work, not only by fact count; MySQL named and unnamed keys read, unknown key forms refused"
     },
     "REQ-DATAMODEL-901": {
-      "hash": "7593d9b01d56",
-      "reason": "v2.22.6: keywords in strings, several keys per ALTER, self keys, refused groups, named entries, process-independent seeds, retryable save"
+      "hash": "d350e0883714",
+      "reason": "v2.24.0: data_model MCP tool, stars for large schemas, crossing gate follows routed edges, viewer fit waits for the renderer"
     },
     "REQ-DATAMODEL-902": {
       "hash": "5891f69e4f1d",
@@ -58,8 +58,8 @@
       "reason": "v2.22.6: keywords in strings, several keys per ALTER, self keys, refused groups, named entries, process-independent seeds, retryable save"
     },
     "REQ-EXCALIDRAW-846": {
-      "hash": "5ac8045389f2",
-      "reason": "REQ-846/847: crossing and overlap also judge enclose() frames; REQ-851: pack() clears non-members out of frames and draws arrows before frames"
+      "hash": "8f8acef7d4f4",
+      "reason": "crossing limit 12px on the whole box: 4px sent more arrows round the diagram"
     },
     "REQ-EXCALIDRAW-847": {
       "hash": "cdf0d3ec5f01",
@@ -82,16 +82,16 @@
       "reason": "v2.22.6: keywords in strings, several keys per ALTER, self keys, refused groups, named entries, process-independent seeds, retryable save"
     },
     "REQ-EXCALIDRAW-852": {
-      "hash": "d46256e2aa1f",
-      "reason": "plugin/ -> plugin-full/ folder move for the directory submission"
+      "hash": "b6c0b081ef2b",
+      "reason": "v2.24.0: data_model MCP tool, stars for large schemas, crossing gate follows routed edges, viewer fit waits for the renderer"
     },
     "REQ-EXCALIDRAW-853": {
       "hash": "36ec376383e1",
       "reason": "invented example values in place of lifted ones"
     },
     "REQ-EXCALIDRAW-854": {
-      "hash": "50ed2b418883",
-      "reason": "--name flag (901), searched sides (913), outside-the-star frame and routed look (914), viewer fits the scene (854)"
+      "hash": "ea9a3c5b6b3e",
+      "reason": "v2.24.0: data_model MCP tool, stars for large schemas, crossing gate follows routed edges, viewer fit waits for the renderer"
     },
     "REQ-EXCALIDRAW-858": {
       "hash": "e068d8377bd0",

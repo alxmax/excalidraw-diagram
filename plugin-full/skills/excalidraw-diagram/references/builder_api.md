@@ -174,8 +174,9 @@ and raises `ValueError` if a node, an edge, a group or one of their labels is no
 ## The `data-model` command
 
 `python scripts/excalidraw_builder.py data-model --from-ddl schema.sql -o out/` reads
-SQL DDL and draws the tables: one node per table, one arrow per foreign key (from the
-table holding the key to the table it references). It builds the same graph description
+SQL DDL and draws the tables: one node per table, one arrow per pair of tables a
+foreign key joins (from the table holding the key to the table it references; several keys
+between the same two share it). It builds the same graph description
 `scene --from-json` takes, so layout and gates are unchanged. Standard library only.
 
 - **Reads:** `CREATE TABLE` (columns, inline or table-level `PRIMARY KEY` / `REFERENCES`)
@@ -193,8 +194,11 @@ table holding the key to the table it references). It builds the same graph desc
 - **Facts on both sides:** with two or more fact-like tables (facts and bridges) the layout tries which
   of them to draw on the far side of the dimensions and keeps the choice with the fewest routed edges,
   then the fewest crossing pairs; every second one in schema order is the baseline, and the answer
-  beyond eight fact-like tables. With many facts crossings remain: measured on a five-fact schema,
+  beyond eight fact-like tables or when the schema is too large to try them all. With many facts crossings remain: measured on a five-fact schema,
   11 crossing pairs became 9 and routed loops 3 became 1; with two facts, 1 became 0.
+- **A large schema:** above 25 tables with two or more fact-like tables, each of them also gets a scene
+  of its own, `<name>-<table>`: the table, everything its keys reach, and their notes. The whole is always
+  drawn too. 100 tables take 2 to 4 seconds, stars included.
 - **A key to its own table** (an employee's manager) is a line in the box, "points at itself:
   manager_id", defined in the glossary; no arrow is drawn for it.
 - **Outside the star:** a table the rules could not place (role unknown) that no foreign key and no
@@ -205,7 +209,7 @@ table holding the key to the table it references). It builds the same graph desc
   the legend gives each colour a plain meaning; the glossary defines only the terms
   that appear (fact, dimension, PK, SCD type 2 ...) in everyday words, then says "Why X is a
   dimension" for every table. An arrow names its
-  key column only for a one-fact schema without `--columns`; otherwise the subtitle says to add
+  key column only for a one-fact schema without `--columns`, and only while the names have room; otherwise the subtitle says to add
   `--columns`, because crossing arrows would stack their labels.
 - **Review:** amber notes joined by a dashed line to the table they concern. Rules:
   `grain` (a fact without a primary key), `surrogate-key` (a dimension keyed by a source
@@ -294,7 +298,7 @@ table holding the key to the table it references). It builds the same graph desc
 | `s.pack(nodes, edges=(), groups=(), at=(40, 0), options=None) → {id: node id}` | the coordinate-free layout; `PackOptions(direction, gap_major, gap_minor, lane_gap, font_size, edge_style)` |
 | **Inspection and save** | |
 | `s.bounds()` / `s.rect(node_id)` | `(min_x, min_y, max_x, max_y)` of everything / one node's `Rect` |
-| `s.check_overlaps()` `check_arrow_crossings()` `check_legend_coverage()` `check_text_overflow()` `check_text_overlaps()` `check_short_arrows()` `check_arrow_label_fit()` | the seven checks, each a list of offenders, `[]` when clean. `check_overlaps()` also names a box inside an `enclose()` frame that was not enclosed; `check_arrow_crossings()` also names an arrow through a frame caption, and judges an elbow arrow or a note leader along its actual legs |
+| `s.check_overlaps()` `check_arrow_crossings()` `check_legend_coverage()` `check_text_overflow()` `check_text_overlaps()` `check_short_arrows()` `check_arrow_label_fit()` | the seven checks, each a list of offenders, `[]` when clean. `check_overlaps()` also names a box inside an `enclose()` frame that was not enclosed; `check_arrow_crossings()` also names an arrow through a frame caption, and judges an elbow arrow, a note leader or an edge `pack()` routed along its actual legs. A connector may cut at most 12px of another box |
 | `s.check_focus()` `check_node_budget()` `check_orthogonal_arrows()` | the three design checks. `check_focus()`: `[(kind, count, names)]` for more than 2 accent-coloured shapes or more than 4 role fills beside neutral grey and the accent. `check_node_budget()`: `[(region, count)]` for a `section()` region (the whole scene without one) or an `enclose()` frame past 12 nodes. `check_orthogonal_arrows()`: `[(src, dst)]` for a bound arrow with a diagonal leg |
 | `s.save(basename, out_dir=".", gates=None, offline=None, svg=False) → (excalidraw, html[, svg])` | runs the gates and writes both files, once; `svg=True` also writes `<basename>.svg` and returns it third |
 | `fit_text(text, size=14, max_chars=20, min_size=(120, 48)) → (wrapped, w, h)` | wrap a label and size a box that will not overflow; a `\n` in `text` is kept as a line break |
@@ -343,7 +347,8 @@ you have already placed.
 
 `scripts/mcp_server.py` (registered by the plugin's `.mcp.json`) offers the entry
 points to an MCP client over stdio: `build_scene(graph, out_dir, name?, svg?)`,
-`render_html(scene_path, out_dir?)`, `discover_repo(repo, out_path?)`, and
+`render_html(scene_path, out_dir?)`, `discover_repo(repo, out_path?)`,
+`data_model(ddl_path | dbt_project, out_dir, name?, columns?, roles_path?, lineage?, mapping_path?, svg?)`, and
 `graph_schema()`, which returns the `jsonc` block above. A failed gate comes back as
 a tool error carrying the gate's message.
 

@@ -41,11 +41,13 @@ Mermaid flowchart translated into an editable scene. Each has a runnable generat
 - **One local process.** `.mcp.json` registers an MCP server that Claude Code starts with
   `python -X utf8 ${CLAUDE_PLUGIN_ROOT}/skills/excalidraw-diagram/scripts/mcp_server.py`.
   It speaks JSON-RPC over stdio, a pipe between two local processes, and listens on no
-  port. It exposes four tools: `build_scene`, `render_html`, `discover_repo` and
-  `graph_schema`.
+  port. It exposes five tools: `build_scene`, `render_html`, `discover_repo`, `data_model`
+  and `graph_schema`.
 - **Files it writes.** `build_scene` writes `<name>.excalidraw` and `<name>.html`, and
   `<name>.svg` when asked, into the `out_dir` the caller names. `render_html` writes
-  `<name>.html`. `discover_repo` lists the top-level
+  `<name>.html`. `data_model` reads the SQL file or dbt project you name and writes the same
+  files as `build_scene`, one more set per fact for a large schema, and the mapping file when
+  asked. `discover_repo` lists the top-level
   directory and source-file *names* of the repository you point it at, never their
   contents, and always writes a starter generator script: to the `out_path` you give it,
   or else to `make_diagram.py` in the server's working directory. It overwrites a file

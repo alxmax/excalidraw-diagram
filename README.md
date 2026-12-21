@@ -122,8 +122,8 @@ s.save("auth_flow", out_dir="out", gates=Gates.strict())
 
 Installing the plugin also registers an MCP server (`plugin-full/.mcp.json`), so an assistant
 can call the builder as tools instead of shelling out: `build_scene` takes the same graph
-description as `scene --from-json`, plus `render_html`, `discover_repo`, and `graph_schema`
-for the description format. It speaks JSON-RPC over stdio and, like the builder, needs
+description as `scene --from-json`, plus `render_html`, `discover_repo`, `data_model` for a SQL
+script or dbt project, and `graph_schema` for the description format. It speaks JSON-RPC over stdio and, like the builder, needs
 nothing but Python.
 
 ## Why a builder rather than an LLM writing JSON

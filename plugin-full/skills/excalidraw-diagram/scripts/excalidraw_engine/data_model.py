@@ -10,6 +10,7 @@ fact points at its dimensions and the arrow reads "belongs to".
 """
 
 import os
+import sys
 
 from . import explain
 from .classify import classify_tables
@@ -19,7 +20,9 @@ from .ddl import parse_ddl
 from .review import review_tables
 from .roles import parse_roles
 from .sides import best_right
+from .stars import stars
 from .gates import Gates
+from .scene import Scene
 from .spec import scene_from_spec
 
 
@@ -34,7 +37,7 @@ def graph_from_tables(tables, title=None, seed=1, columns=False, overrides=None,
     """A graph description (a dict for scene_from_spec) for `tables`.
 
     Several foreign keys from one table to the same target become one edge labelled
-    with all their columns; a foreign key to a table the script never defines is left
+    with all their columns, unless the labels would be left out (see _labels_meet); a foreign key to a table the script never defines is left
     out of the graph (it has no node to point at) and is listed by `unresolved_fks`.
     `seed` fixes the hand-drawn look, so one schema always gives the same bytes.
 
@@ -90,6 +93,10 @@ def graph_from_tables(tables, title=None, seed=1, columns=False, overrides=None,
     legend = {explain.role_key(r): col for r, col in ROLE_COLOURS.items() if r in used}
     if issues:
         legend[NOTE] = NOTE_COLOUR
+    if named and _labels_meet(nodes, edges):
+        named = False
+        for edge in edges[:fk_edges]:
+            del edge["label"]
     subtitle = (explain.SUBTITLE + ("" if named or columns else explain.SUBTITLE_NO_COLUMNS)
                 + (explain.SUBTITLE_LINEAGE if drawn else "")
                 + (explain.SUBTITLE_NOTES if issues else ""))
@@ -102,8 +109,25 @@ def graph_from_tables(tables, title=None, seed=1, columns=False, overrides=None,
         spec["groups"] = [{"label": explain.OUTSIDE_LABEL, "members": outside}]
     if title:
         spec["title"] = title
-    fact_like = [t.name for t in tables if roles[t.name].role in ("fact", "bridge")]
+    fact_like = _fact_like(spec)
     return _flipped(spec, fk_edges, best_right(fact_like, lambda far: _flipped(spec, fk_edges, far)))
+
+
+def _fact_like(spec):
+    """The names of the tables drawn as a fact or a bridge, in schema order."""
+    fills = {explain.role_key("fact"), explain.role_key("bridge")}
+    return [n["id"] for n in spec["nodes"] if n["fill"] in fills]
+
+
+def _labels_meet(nodes, edges):
+    """True when the key names on the arrows of this graph would land on something. A fact
+    with some twenty dimensions fans its arrows so steeply that the labels at their middles
+    pile up; how many it takes depends on the names, so it is measured on a throwaway
+    layout."""
+    # implements: REQ-DATAMODEL-918
+    scene = Scene(seed=1)
+    scene.pack([{k: v for k, v in n.items() if k != "fill"} for n in nodes], edges)
+    return any(name.startswith('label "') for hit in scene.check_overlaps() for name in hit)
 
 
 def _outside_star(tables, roles, edges):
@@ -213,8 +237,18 @@ def _draw(tables, lineage, source, stem, out_dir, opts):
         raise ValueError("%s: %s" % (opts.roles_path or source, exc))
     # the star layout points facts at dimensions on both sides on purpose, so the
     # right-angle advice would only repeat what the layout chose
-    return scene_from_spec(spec, out_dir, name=opts.name or stem, offline=opts.offline,
-                           svg=opts.svg, gates=Gates(advisory="error", orthogonal="off"))
+    def save(graph, name):
+        return scene_from_spec(graph, out_dir, name=name, offline=opts.offline, svg=opts.svg,
+                               gates=Gates(advisory="error", orthogonal="off"))
+    name = opts.name or stem
+    paths = tuple(save(spec, name))
+    for suffix, star in stars(spec, tables, _fact_like(spec), NOTE):
+        try:
+            paths += tuple(save(star, "%s-%s" % (name, suffix)))
+        except ValueError as exc:       # the whole schema is drawn; a star only adds to it
+            print("WARNING [data-model]: no diagram of its own for %s: %s" % (suffix, exc),
+                  file=sys.stderr)
+    return paths
 
 
 def scene_from_ddl(ddl_path, out_dir=None, **options):
@@ -223,7 +257,8 @@ def scene_from_ddl(ddl_path, out_dir=None, **options):
     The output name is `name`, else the file's stem; the directory defaults to the
     file's own. `options` are DrawOptions' fields (name, offline, svg, columns, roles_path);
     an unknown one, such as a dbt-only one, is a TypeError. Returns what scene_from_spec()
-    returns. Raises ValueError, naming the file at fault, when the DDL or
+    returns, followed by the paths of each fact's own scene when the schema is large (see
+    stars.py). Raises ValueError, naming the file at fault, when the DDL or
     the roles file cannot be read or a gate fails."""
     # implements: REQ-DATAMODEL-901
     opts = DrawOptions(**options)

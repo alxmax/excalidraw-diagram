@@ -1,5 +1,29 @@
 # Changelog
 
+## plugin `v2.24.0` — 2026-12-21
+
+**Large schemas are drawn, MySQL keys are read, and the viewer zooms.** Both editions.
+
+Directory edition:
+
+- The viewer zooms and pans: wheel, pinch, double-click, drag, `+`, `-`, `0` and buttons. It
+  opens at the scene's full width instead of shrinking a tall scene until its text is unreadable.
+- The page carries the language of the diagram's text instead of always `en`.
+
+Full edition:
+
+- `data-model` draws 100 tables in under 4 seconds. Two to nine facts took from 10 seconds to
+  over a minute. The search for each fact's side now has a limit on its work.
+- One fact with many dimensions is drawn. Its arrow labels overlapped, which stopped the output;
+  they are left off when they would meet.
+- Above 25 tables, each fact also gets a scene of its own beside the whole.
+- MySQL's `FOREIGN KEY ix (col)`, a `CONSTRAINT` with no name, `FULLTEXT`, `SPATIAL` and
+  `USING BTREE` indexes no longer become columns. A key in an unknown form is an error.
+- New MCP tool `data_model`.
+- The `crossing` gate checks the edges `pack()` routes, and reports a cut of more than 12px. It let
+  through a line 19px inside another box. **A generator that passed before may now be reported.**
+- The viewer fits the scene when the renderer is ready, not 600 ms after loading.
+
 ## plugin `v2.23.2` — 2026-12-20
 
 **The instructions-only edition states its scope.** Directory edition.

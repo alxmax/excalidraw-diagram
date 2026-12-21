@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# tested-by: REQ-DATAMODEL-917  # tested-by: REQ-DATAMODEL-900  # tested-by: REQ-DATAMODEL-901  # tested-by: REQ-DATAMODEL-902  # tested-by: REQ-DATAMODEL-903  # tested-by: REQ-DATAMODEL-904  # tested-by: ARCH-DATAMODEL-036  # tested-by: REQ-DATAMODEL-905  # tested-by: REQ-DATAMODEL-906  # tested-by: REQ-DATAMODEL-907  # tested-by: REQ-DATAMODEL-908  # tested-by: REQ-DATAMODEL-909  # tested-by: REQ-DATAMODEL-910  # tested-by: REQ-DATAMODEL-911  # tested-by: REQ-DATAMODEL-912  # tested-by: REQ-DATAMODEL-913
+# tested-by: REQ-DATAMODEL-918  # tested-by: REQ-DATAMODEL-917  # tested-by: REQ-DATAMODEL-900  # tested-by: REQ-DATAMODEL-901  # tested-by: REQ-DATAMODEL-902  # tested-by: REQ-DATAMODEL-903  # tested-by: REQ-DATAMODEL-904  # tested-by: ARCH-DATAMODEL-036  # tested-by: REQ-DATAMODEL-905  # tested-by: REQ-DATAMODEL-906  # tested-by: REQ-DATAMODEL-907  # tested-by: REQ-DATAMODEL-908  # tested-by: REQ-DATAMODEL-909  # tested-by: REQ-DATAMODEL-910  # tested-by: REQ-DATAMODEL-911  # tested-by: REQ-DATAMODEL-912  # tested-by: REQ-DATAMODEL-913
 """Tests for the data-model module: DDL parser, table graph, end-to-end scene.
 
 Run:  python -X utf8 -m unittest test_data_model -v   (from this scripts/ dir)
@@ -27,7 +27,7 @@ from excalidraw_engine.ddl import Column, ForeignKey, Table, parse_ddl  # noqa: 
 from excalidraw_engine.mapping import mapping_markdown  # noqa: E402
 from excalidraw_engine.miniyaml import parse_yaml  # noqa: E402
 from excalidraw_engine.review import review_tables  # noqa: E402
-from excalidraw_engine import sides  # noqa: E402
+from excalidraw_engine import data_model, sides, stars  # noqa: E402
 from excalidraw_engine.scene import Scene  # noqa: E402
 from excalidraw_engine.roles import parse_roles  # noqa: E402
 
@@ -1310,7 +1310,7 @@ def _wide_schema(facts, tables):
     sql = ["CREATE TABLE dim_%d (d%d_key int PRIMARY KEY, name text);" % (d, d) for d in range(dims)]
     for f in range(facts):
         keys = [0] + [d for d in range(1, dims) if d % facts == f]
-        sql.append("CREATE TABLE fact_%d (%s, amount numeric);" % (f, ", ".join(
+        sql.append("CREATE TABLE fact_%d (sale%d_key int PRIMARY KEY, %s, amount numeric);" % (f, f, ", ".join(
             "d%d_key int REFERENCES dim_%d (d%d_key)" % (d, d, d) for d in keys)))
     return "\n".join(sql)
 
@@ -1395,6 +1395,70 @@ class TestOutsideTheStar(unittest.TestCase):
         self.assertEqual({e["strokeColor"] for e in routed}, {routed[0]["strokeColor"]})
 
 
+class TestLargeSchema(unittest.TestCase):
+    """REQ-DATAMODEL-918: a large schema still passes its gates, and each fact gets a scene."""
+
+    def _draw(self, sql, *flags):
+        self.out = tempfile.TemporaryDirectory()
+        self.addCleanup(self.out.cleanup)
+        src = os.path.join(self.out.name, "big.sql")
+        with open(src, "w", encoding="utf-8") as fh:
+            fh.write(sql)
+        self.err = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(self.err):
+            code = cli.main(["data-model", "--from-ddl", src, "-o", self.out.name, "--cdn", *flags])
+        self.assertEqual(code, 0, self.err.getvalue())
+        return sorted(n[:-11] for n in os.listdir(self.out.name) if n.endswith(".excalidraw"))
+
+    def test_a_wide_star_drops_the_labels_that_would_meet(self):  # verifies: REQ-DATAMODEL-918#CASE-1
+        self.assertEqual(self._draw(_wide_schema(1, 100)), ["big"])
+        spec = graph_from_tables(parse_ddl(_wide_schema(1, 100)))
+        self.assertFalse(any("label" in e for e in spec["edges"]))
+        self.assertIn("--columns", spec["subtitle"])
+
+    def test_a_small_star_keeps_its_labels(self):  # verifies: REQ-DATAMODEL-918#CASE-1
+        spec = graph_from_tables(parse_ddl(_wide_schema(1, 12)))
+        self.assertTrue(all(e["label"] for e in spec["edges"]))
+
+    def test_each_fact_of_a_large_schema_gets_its_star(self):  # verifies: REQ-DATAMODEL-918#CASE-2
+        self.assertEqual(self._draw(_wide_schema(3, 26)),
+                         ["big", "big-fact_0", "big-fact_1", "big-fact_2"])
+        self.assertNotIn("WARNING [data-model]", self.err.getvalue())
+        with open(os.path.join(self.out.name, "big-fact_1.excalidraw"), encoding="utf-8") as fh:
+            ids = {(e.get("customData") or {}).get("id") for e in json.load(fh)["elements"]}
+        self.assertEqual(ids - {None}, {"fact_1"} | {"dim_%d" % d for d in range(23)
+                                                     if d == 0 or d % 3 == 1})
+
+    def test_a_schema_at_the_limit_is_one_picture(self):  # verifies: REQ-DATAMODEL-918#CASE-2
+        self.assertEqual(self._draw(_wide_schema(3, 25)), ["big"])
+
+    def test_a_star_keeps_the_notes_and_reasons_of_its_own_tables(self):  # verifies: REQ-DATAMODEL-918#CASE-3
+        sql = _wide_schema(2, 26).replace("d1_key int PRIMARY KEY", "d1_id int PRIMARY KEY")
+        sql = sql.replace("dim_1 (d1_key)", "dim_1 (d1_id)")
+        tables = parse_ddl(sql)
+        spec = graph_from_tables(tables, title="Big")
+        whole = [n["id"] for n in spec["nodes"] if n["fill"] == NOTE]
+        self.assertEqual(len(whole), 1)
+        found = dict(stars.stars(spec, tables, ["fact_0", "fact_1"], NOTE))
+        notes = {k: [n["id"] for n in s["nodes"] if n["fill"] == NOTE] for k, s in found.items()}
+        self.assertEqual(notes, {"fact_0": [], "fact_1": whole})
+        self.assertNotIn(NOTE, found["fact_0"]["roles"])
+        why = [row[0] for row in found["fact_0"]["glossary"] if row[0].startswith("Why ")]
+        self.assertIn("Why dim_0 is a dimension", why)
+        self.assertFalse(any("dim_1 " in row or "fact_1 " in row for row in why))
+
+    def test_a_star_that_fails_a_gate_is_named_and_the_rest_is_kept(self):  # verifies: REQ-DATAMODEL-918#CASE-4
+        real = data_model.scene_from_spec
+
+        def refuse(spec, out_dir, name=None, **kw):
+            if name.endswith("fact_1"):
+                raise ValueError("a gate said no")
+            return real(spec, out_dir, name=name, **kw)
+        with mock.patch.object(data_model, "scene_from_spec", refuse):
+            self.assertEqual(self._draw(_wide_schema(3, 26)), ["big", "big-fact_0", "big-fact_2"])
+        self.assertIn("no diagram of its own for fact_1: a gate said no", self.err.getvalue())
+
+
 class TestCapability(unittest.TestCase):
     """ARCH-DATAMODEL-036: the command draws, reviews and refuses end to end."""
 
@@ -1440,6 +1504,13 @@ class TestCapability(unittest.TestCase):
                 texts = [e.get("text", "") for e in json.load(fh)["elements"] if e["type"] == "text"]
         for rule in ("fk-type", "degenerate-dimension", "junk-dimension", "many-to-many", "grain"):
             self.assertTrue(any(t.startswith(rule + ":") for t in texts), rule)
+
+    def test_a_notes_link_keeps_off_the_other_tables(self):  # verifies: REQ-EXCALIDRAW-846#CASE-6
+        # the link from fact_grade to its fk-type note used to cut 19px off dim_flags
+        spec = graph_from_tables(parse_ddl(self._SCHOOL))
+        scene = Scene(seed=1)
+        scene.pack([dict(n, fill=None) for n in spec["nodes"]], spec["edges"])
+        self.assertEqual(scene.check_arrow_crossings(), [])
 
     def test_unreadable_ddl_exits_non_zero_names_the_file_and_writes_nothing(self):  # verifies: ARCH-DATAMODEL-036#CASE-3
         with tempfile.TemporaryDirectory() as d:

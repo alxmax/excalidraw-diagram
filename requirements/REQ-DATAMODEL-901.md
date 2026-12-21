@@ -16,7 +16,7 @@ satisfies: [ARCH-DATAMODEL-036]
 
 Every bullet below is binding.
 - `graph_from_tables(tables)` returns a graph description with one node per table and one edge per foreign-key relationship between two tables.
-- `graph_from_tables()` merges several foreign keys between the same two tables into one edge labelled with all their columns.
+- `graph_from_tables()` merges several foreign keys between the same two tables into one edge labelled with all their columns, wherever arrows carry labels.
 - `graph_from_tables()` leaves out a foreign key whose target table is not defined, and `unresolved_fks()` lists it.
 - `graph_from_tables()` writes a foreign key to its own table as a line in the table's box, defined in the glossary, and draws no edge for it.
 - `scene_from_ddl(path)` and the `data-model --from-ddl` command save the scene through every gate.
