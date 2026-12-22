@@ -21,6 +21,7 @@
   const examples=[
     ['er_diagram','A shop’s data model','Customers, addresses, orders, line items and products'],
     ['sequence_diagram','Signing in','A sign-in request and the incorrect-password branch'],
+    ['data_model','A SQL script, reviewed','Tables read from SQL, each with its role and any modelling problem'],
     ['ci_flow','From branch to release','Five parallel checks between a pull request and merge'],
     ['autosar_timing','AUTOSAR timing','Debouncing and ECU power states over time'],
     ['full_architecture','Plugin architecture','The plugin, its builder and the generated files'],
