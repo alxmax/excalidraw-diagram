@@ -8,6 +8,7 @@ import contextlib
 import io
 import json
 import os
+import random
 import re
 import sys
 import tempfile
@@ -1683,6 +1684,34 @@ class TestLargeSchema(unittest.TestCase):
         with mock.patch.object(data_model, "scene_from_spec", refuse):
             self.assertEqual(self._draw(_wide_schema(3, 26)), ["big", "big-fact_0", "big-fact_2"])
         self.assertIn("no diagram of its own for fact_1: a gate said no", self.err.getvalue())
+
+
+class TestNotesLeaveTheTablesAlone(unittest.TestCase):
+    """REQ-DATAMODEL-923: what the review notes may cost the layout of the tables."""
+
+    # (foreign keys routed round the diagram, crossing pairs) summed over five table orders,
+    # measured while the notes were still laid out as nodes of the graph: never worse again
+    LIMITS = {"order_process.sql": (1, 15), "shop_demo.sql": (0, 3), "school": (5, 15)}
+
+    @staticmethod
+    def _orders(name):
+        tables = parse_ddl(TestCapability._SCHOOL if name == "school" else _read(name))
+        yield tables
+        for seed in range(1, 5):
+            mixed = list(tables)
+            random.Random(seed).shuffle(mixed)
+            yield mixed
+
+    def test_the_layout_is_no_worse_than_the_limits(self):  # verifies: REQ-DATAMODEL-923#CASE-1
+        for name, limit in self.LIMITS.items():
+            routed = pairs = 0
+            for tables in self._orders(name):
+                elements = sides.laid_out(graph_from_tables(tables)).elements
+                routed += sum(1 for e in elements if e["type"] == "arrow"
+                              and not e["startBinding"] and e["strokeStyle"] != "dashed")
+                pairs += sides.crossings(elements)[1]
+            self.assertLessEqual(routed, limit[0], name)
+            self.assertLessEqual(pairs, limit[1], name)
 
 
 class TestCapability(unittest.TestCase):
