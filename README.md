@@ -138,7 +138,7 @@ So the model does not author JSON. It writes a short Python script against a sma
 ```
 $ python plugin-full/skills/excalidraw-diagram/scripts/excalidraw_builder.py
 wrote /tmp/excd/smoke.excalidraw /tmp/excd/smoke.html
-OK smoke test (legend/role/align/distribute/path-bg/crossing-gate)
+OK smoke test (legend/role/align/distribute/path-bg/crossing-gate/design-gates/elbow)
 ```
 
 That smoke run renders every shape, runs the auto-layout and asserts nothing overlaps and
@@ -252,6 +252,22 @@ headless arrow labelled `1 x : N y` is one relationship. The script asserts that
 foreign keys and the drawn relationships agree, both ways.
 
 ![An entity-relationship diagram of a small shop](docs/er_diagram.png)
+
+## A data model, drawn from its SQL and reviewed
+
+The full edition reads a SQL script or a dbt project and draws its tables:
+
+```
+cd plugin-full/skills/excalidraw-diagram/scripts
+python excalidraw_builder.py data-model --from-ddl ../examples/data_model/shop_demo.sql -o out/ --name "A small shop, reviewed"
+```
+
+Each table gets a role (fact, dimension, bridge) from its names and keys, with a confidence. A
+`review:` line in a box names a modelling problem, and the glossary explains it. The script,
+[`shop_demo.sql`](plugin-full/skills/excalidraw-diagram/examples/data_model/shop_demo.sql), has
+four problems planted in it. CI draws it on every push.
+
+![Six shop tables with their roles and four review findings](docs/data_model.png)
 
 ## Timing diagrams, with no timing code in the builder
 

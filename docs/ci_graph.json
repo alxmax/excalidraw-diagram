@@ -12,7 +12,7 @@
     {"id": "tests", "label": "tests: py3.9 + latest, Linux + Windows", "fill": "job"},
     {"id": "examples", "label": "examples: every generator runs", "fill": "job"},
     {"id": "gate", "label": "requirement gate", "fill": "job"},
-    {"id": "versions", "label": "versions agree x3", "fill": "job"},
+    {"id": "versions", "label": "versions agree x5", "fill": "job"},
     {"id": "changelog", "label": "bump has a CHANGELOG entry", "fill": "job"},
     {"id": "green", "label": "all five green?", "fill": "gate", "kind": "decision"},
     {"id": "merge", "label": "merge to main", "fill": "release"},
@@ -38,6 +38,6 @@
   "legend": true,
   "glossary": [
     ["requirement gate", "reqmap checks every requirement is implemented and tested"],
-    ["versions x3", "plugin.json and both marketplace.json copies hold one number"]
+    ["versions x5", "both plugin.json files and the three copies in marketplace.json hold one number"]
   ]
 }

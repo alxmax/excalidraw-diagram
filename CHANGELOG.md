@@ -1,5 +1,13 @@
 # Changelog
 
+## plugin `v2.27.1` — 2026-12-22
+
+**The skill-flow example no longer draws arrows through its own captions.** Full edition only; the
+directory edition changes its version number alone.
+
+- `make_excalidraw_skill_flow.py` writes each step's detail inside its box, and says that `save()`
+  runs seven gates, not three.
+
 ## plugin `v2.27.0` — 2026-12-22
 
 **`data-model` names a table's problems inside its box, not in amber boxes beside it.** Full
