@@ -1,3 +1,5 @@
+@font-face{font-family:Fraunces;font-weight:400;font-style:normal;font-display:swap;src:url(fonts/fraunces-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Fraunces;font-weight:400;font-style:italic;font-display:swap;src:url(fonts/fraunces-latin-400-italic.woff2) format("woff2")}
 *{box-sizing:border-box}
 :root{--bg:#fffaf2;--ink:#191820;--muted:#54545f;--accent:#6745db;--on:#fff;--line:#21133a26;--panel:white;--radius:14px;scroll-behavior:smooth}
 body,h1,h2,p,pre{margin:0}
@@ -30,7 +32,7 @@ nav{gap:clamp(22px,3.2vw,56px);font-size:.96rem;letter-spacing:-.025em}
 .copy>*{pointer-events:auto}
 .label{font:400 .84rem monospace;text-transform:uppercase;letter-spacing:.115em;gap:10px}
 .label i{color:#df7352;font-size:1.29rem}
-h1,h2{font-family:serif;font-weight:400;line-height:1.02;letter-spacing:-.05em}
+h1,h2{font-family:Fraunces,serif;font-weight:400;line-height:1.02;letter-spacing:-.05em}
 h1{font-size:clamp(3rem,6.65vw,7.15rem);margin:.27em 0 .62em;white-space:nowrap}
 em{color:var(--accent)}
 .sketch em{display:inline-block;position:relative;vertical-align:top;transform:rotate(-4deg);width:5.2em;margin-bottom:-.25em}
@@ -52,8 +54,9 @@ em{color:var(--accent)}
 .reel{width:100%}
 .posters{position:relative;perspective:1150px;height:clamp(335px,51svh,630px);touch-action:pan-y pinch-zoom;user-select:none}
 .poster{position:absolute;top:50%;left:50%;width:min(46vw,73svh);height:97%;background:#fff;text-align:left;border-radius:7px;box-shadow:0 2px #bfaba0,0 5px #fff,0 7px #cba890,0 26px 40px #5e291530;border:1px solid #6f49332b;padding:18px 22px;display:grid;grid-template-rows:1fr auto;gap:10px;color:#2e1b18;transition:transform .55s cubic-bezier(.15,.83,.3,1),opacity .4s}
+.poster picture{display:block;min-height:0;pointer-events:none}
 .poster img{height:100%;width:100%;object-fit:contain;min-height:0;pointer-events:none}
-.poster span{text-align:center;font:1.38rem serif;letter-spacing:-.04em;border-top:1px solid #24191124;padding-top:10px}
+.poster span{text-align:center;font:1.38rem Fraunces,serif;letter-spacing:-.04em;border-top:1px solid #24191124;padding-top:10px}
 .paging{justify-content:center;margin:4vh auto 0;gap:20px;font: .94rem monospace}
 .part{border-bottom:1px solid var(--line);padding:clamp(65px,8vw,140px) 0}
 .part .label{color:var(--accent);margin-bottom:20px}

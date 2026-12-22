@@ -45,7 +45,7 @@
   const posters=[], selectors=[];
   examples.forEach(([file,name],i)=>{
     const sheet=document.createElement('button');
-    sheet.innerHTML=`<img alt="" loading="lazy" draggable="false" src="${file}.png"><span>${name}</span>`;
+    sheet.innerHTML=`<picture><source media="(max-width:800px)" srcset="presentation/crops/${file}.png"><img alt="" loading="lazy" draggable="false" src="${file}.png"></picture><span>${name}</span>`;
     sheet.className='poster';
     sheet.onclick=e=>{
       if(dragged && e.detail) return;
@@ -179,7 +179,8 @@
       row.className=kind;row.textContent=text;
       return row;
     }));
-    progress=0;
+    // At rest the walkthrough shows the finished diagram; Play starts it from the prompt.
+    progress=duration*3;
     render();
     if(wasPlaying)playDemo(true);
   }

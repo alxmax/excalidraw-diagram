@@ -6,6 +6,17 @@
   <title>Excalidraw Diagram — Turn text into editable diagrams</title>
   <meta name="description" content="Explore the Excalidraw Diagram plugin for Claude Code. See how a description becomes an editable diagram and an offline HTML viewer.">
   <link rel="icon" href="presentation/mark.svg">
+  <link rel="canonical" href="https://alxmax.github.io/excalidraw-diagram/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Excalidraw Diagram">
+  <meta property="og:title" content="Turn text into editable diagrams">
+  <meta property="og:description" content="Describe a system or workflow. Get an editable Excalidraw diagram and an HTML viewer that works offline.">
+  <meta property="og:url" content="https://alxmax.github.io/excalidraw-diagram/">
+  <meta property="og:image" content="https://alxmax.github.io/excalidraw-diagram/presentation/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Excalidraw Diagram: a sketched diagram of a client, an API, data and a cache">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="presentation/landing.css">
   <script defer src="presentation/scene.js"></script>
   <script defer src="presentation/landing.js"></script>
@@ -70,9 +81,9 @@
       <h2>From prompt to <em>picture.</em></h2>
       <div class="walk">
         <div class="steps" role="group" aria-label="Walkthrough steps">
-          <button aria-pressed="true"><strong>Ask in plain English</strong><span>Open your project in Claude Code and ask for a diagram.</span></button>
+          <button aria-pressed="false"><strong>Ask in plain English</strong><span>Open your project in Claude Code and ask for a diagram.</span></button>
           <button aria-pressed="false"><strong>Watch it get checked</strong><span>Claude writes a short script. The builder runs it and refuses a layout nobody could read.</span></button>
-          <button aria-pressed="false"><strong>Open the result</strong><span>These are the files from that run. Open the viewer, or edit the scene in Excalidraw.</span></button>
+          <button aria-pressed="true"><strong>Open the result</strong><span>These are the files from that run. Open the viewer, or edit the scene in Excalidraw.</span></button>
         </div>
         <div class="player">
           <div class="demo-picker" role="group" aria-label="Walkthrough example">
@@ -80,11 +91,11 @@
             <button aria-pressed="false" data-demo="login">Sign-in flow</button>
           </div>
           <div id="slides">
-            <div class="slide prompt"><small>Claude Code</small><q>Turn this repo into an Excalidraw diagram.</q></div>
+            <div class="slide prompt" hidden><small>Claude Code</small><q>Turn this repo into an Excalidraw diagram.</q></div>
             <div class="slide run" hidden><pre id="run" tabindex="0" aria-label="Terminal output"></pre></div>
-            <div class="slide" hidden><button class="result"><img src="demo/repo_map.svg" loading="lazy" alt="Open the repository map"></button><div class="filetypes"><a id="viewer" href="demo/repo_map.html" target="_blank" rel="noopener">Open repo_map.html</a><a id="scene-file" href="demo/repo_map.excalidraw" download>Download .excalidraw</a></div></div>
+            <div class="slide"><button class="result"><img src="demo/repo_map.svg" loading="lazy" alt="Open the repository map"></button><div class="filetypes"><a id="viewer" href="demo/repo_map.html" target="_blank" rel="noopener">Open repo_map.html</a><a id="scene-file" href="demo/repo_map.excalidraw" download>Download .excalidraw</a></div></div>
           </div>
-          <div class="transport"><button id="toggle" aria-label="Play walkthrough" data-icon="play"></button><progress max="1" value="0" aria-label="Walkthrough progress"></progress><span>1 / 3</span><button aria-label="Replay walkthrough" data-icon="reset" id="replay"></button></div>
+          <div class="transport"><button id="toggle" aria-label="Play walkthrough" data-icon="play"></button><progress max="1" value="1" aria-label="Walkthrough progress"></progress><span>3 / 3</span><button aria-label="Replay walkthrough" data-icon="reset" id="replay"></button></div>
           <p class="source">Real commands and output, cut where marked with an ellipsis. The stopped first try is part of the demo, not a fault on this page. <a id="script" target="_blank" rel="noopener">See the script</a></p>
         </div>
       </div>
