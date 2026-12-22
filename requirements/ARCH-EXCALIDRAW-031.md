@@ -240,7 +240,7 @@ satisfies: [ARCH-EXCALIDRAW-031]
 ## Description
 > A diagram can pass every defect gate and still not say where to look: a box per
 > colour of the palette, five things in the accent, thirty nodes in one region, or a
-> scene so wide that its text is tiny when shown whole. Three design gates name those cases, so the builder advises on hierarchy the way it
+> region so large that its text is tiny when shown whole. Three design gates name those cases, so the builder advises on hierarchy the way it
 > refuses defects, without refusing a file for a judgement call.
 
 Every bullet below is binding.
@@ -253,8 +253,9 @@ Every bullet below is binding.
   holding more than 12 nodes.
 - `check_node_budget()` also reports every `enclose()` frame holding more than 12 nodes.
 - `check_node_budget()` counts shapes sharing one `Paint(group=...)` as one node.
-- `check_small_text()` reports the smallest text when it falls under 9px with the whole
-  scene shrunk to a window 1500px wide. A scene up to 1500px wide is never reported.
+- `check_small_text()` reports every `section()` region, or the whole scene without one, whose
+  body text falls under 6.5px with the region shrunk to fit a 1500 by 800 window.
+- The body text of a region is the median of its text sizes. The report names the size that would read.
 - `Gates` carries `focus`, `node_budget` and `small_text` as design gates. They default to `"warn"`, and
   `Gates.strict()` leaves them at `"warn"`; naming one as `"error"` makes it raise.
 
@@ -286,14 +287,20 @@ CASE-5 — the design gates warn, even under strict
   Then   the first two print a `focus` warning and write the files, and the third raises
          `ValueError`
 
-CASE-6 — text too small for the width of its scene
-  Given  a scene 2400px wide with 13px text, and the same text in a scene 1900px wide
+CASE-6 — text too small for the size of its scene
+  Given  14px text in three scenes: 1700 by 1900, 2400 by 1500, and 4000 by 400
   When   `check_small_text()` is called on each
-  Then   the first reports the 13px text shown at about 8px, and the second returns an empty list
+  Then   the first and the third are reported with the size that would read. The second returns
+         an empty list
+
+CASE-7 — each section is judged on its own
+  Given  three sections that each fit the window, in a scene too tall to
+  When   `check_small_text()` is called
+  Then   it returns an empty list
 
 ## Context
 **Notes**
-- The limits are `MAX_ACCENTS`, `MAX_ROLE_FILLS`, `NODE_BUDGET`, `READ_WIDTH` and `READ_PX`
+- The limits are `MAX_ACCENTS`, `MAX_ROLE_FILLS`, `NODE_BUDGET`, `READ_WINDOW` and `READ_PX`
   in `checks.py`. The
   contract states them as a rule in `SKILL.md` under the quality rules **One focus** and
   **Node budget: 9–12 nodes per region**, cited here by name.

@@ -153,7 +153,7 @@ them raise by default; the other five warn until `Gates.strict()` turns them int
 failures. Four design gates give advice rather than name defects and only ever warn: `focus`
 (more than two accent-coloured shapes or four role colours), `node_budget` (more than 12
 nodes in a region), `orthogonal` (a bound arrow with a diagonal leg) and `small_text` (a
-scene so wide that its text cannot be read when it is shown whole).
+region so large that its text cannot be read when it is shown whole).
 
 ![What save() refuses, next to what it writes](docs/gate_demo.png)
 

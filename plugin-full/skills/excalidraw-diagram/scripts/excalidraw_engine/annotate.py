@@ -5,11 +5,11 @@ from .geometry import Rect, as_point, fit_text, overlap_2d, seg_rect_overlap, te
 from .style import FILL, STROKE, Font, Paint, TextStyle, resolve
 
 TITLE_FONT = Font(28, None, "left")
-LABEL_FONT = Font(12, "grey", "center")
+LABEL_FONT = Font(14, "grey", "center")
 SECTION_FONT = Font(18, "black", "left")
-KEY_FONT = Font(13, "black", "left")
-TAKEAWAY_FONT = Font(15, "black", "left")
-NOTE_FONT = Font(13, "grey", "left")
+KEY_FONT = Font(16, "black", "left")
+TAKEAWAY_FONT = Font(18, "black", "left")
+NOTE_FONT = Font(16, "grey", "left")
 
 # A teaching diagram explains at most two "why"s in its margin; a third is a
 # paragraph that belongs in the text around the diagram, not on it.

@@ -80,7 +80,7 @@ def _heading(scene, spec):
     if title:
         scene.title(str(title), (40, y - 42 if lines else top - 60), font=30)
     if subtitle:
-        scene.label(str(subtitle), (40, y), font=Font(14, align="left"))
+        scene.label(str(subtitle), (40, y), font=Font(16, align="left"))
         y += 34
     if takeaway:
         scene.takeaway(str(takeaway), (40, y))

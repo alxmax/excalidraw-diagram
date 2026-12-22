@@ -103,7 +103,7 @@ satisfies: [ARCH-EXCALIDRAW-033]
 
 Every bullet below is binding.
 - `box(..., sublabel=...)` sets a second text tier under the name, in the code typeface
-  at 12px, grouped with the shape.
+  at 14px, grouped with the shape.
 - `check_text_overflow()` reports a sublabel wider than its shape, below its bottom, or
   above the end of the name.
 - `pipeline(..., numbered=True)` opens each step's text with ①, ②, ③ in order. Its

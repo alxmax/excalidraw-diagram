@@ -17,7 +17,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 from excalidraw_builder import Font, Gates, Scene
 
-W, HEAD_H, ROW_H = 230, 40, 21
+W, HEAD_H, ROW_H = 270, 40, 21
 COLUMNS = Font(13, "black")
 
 s = Scene(seed=7, roles={"people": "violet", "sales": "blue", "catalogue": "green"})
@@ -27,12 +27,12 @@ TABLES = {
     "customer":   ("people", (40, 0), ["id (PK)", "email", "name", "created_at"]),
     "address":    ("people", (40, 330), ["id (PK)", "customer_id -> customer",
                                          "street", "city", "postcode"]),
-    "order":      ("sales", (540, 0), ["id (PK)", "customer_id -> customer",
+    "order":      ("sales", (620, 0), ["id (PK)", "customer_id -> customer",
                                        "address_id -> address", "status", "placed_at"]),
-    "order_line": ("sales", (540, 330), ["id (PK)", "order_id -> order",
+    "order_line": ("sales", (620, 330), ["id (PK)", "order_id -> order",
                                          "product_id -> product", "quantity",
                                          "unit_price"]),
-    "product":    ("catalogue", (1040, 330), ["id (PK)", "sku", "title", "price",
+    "product":    ("catalogue", (1200, 330), ["id (PK)", "sku", "title", "price",
                                              "stock"]),
 }
 # (one side, many side, how the many side reads): the many side holds the key

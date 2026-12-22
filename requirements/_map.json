@@ -270,7 +270,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/connectors.py:91"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/connectors.py:94"
         },
         {
           "role": "implements",
@@ -507,15 +507,15 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:121"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:122"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:195"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:196"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:215"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:216"
         },
         {
           "role": "implements",
@@ -580,19 +580,19 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:59"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:60"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:250"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:251"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:268"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:269"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:286"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:287"
         },
         {
           "role": "implements",
@@ -624,7 +624,7 @@
       "status": "confirmed",
       "area": "REQ",
       "title": "Design gates: one focus, a node budget and text that reads",
-      "intent": "A diagram can pass every defect gate and still not say where to look: a box per colour of the palette, five things in the accent, thirty nodes in one region, or a scene so wide that its text is tiny when shown whole. Three design gates name those cases, so the builder advises on hierarchy the way it refuses defects, without refusing a file for a judgement call.",
+      "intent": "A diagram can pass every defect gate and still not say where to look: a box per colour of the palette, five things in the accent, thirty nodes in one region, or a region so large that its text is tiny when shown whole. Three design gates name those cases, so the builder advises on hierarchy the way it refuses defects, without refusing a file for a judgement call.",
       "contract": [
         "`Scene(accent=...)` names the focal colour, orange by default. A paint of `\"accent\"` resolves to it, and so does a role declared as `\"accent\"`.",
         "`check_focus()` reports more than 2 shapes filled in the accent colour, with their labels.",
@@ -632,12 +632,13 @@
         "`check_node_budget()` reports every `section()` region, or the whole scene without one, holding more than 12 nodes.",
         "`check_node_budget()` also reports every `enclose()` frame holding more than 12 nodes.",
         "`check_node_budget()` counts shapes sharing one `Paint(group=...)` as one node.",
-        "`check_small_text()` reports the smallest text when it falls under 9px with the whole scene shrunk to a window 1500px wide. A scene up to 1500px wide is never reported.",
+        "`check_small_text()` reports every `section()` region, or the whole scene without one, whose body text falls under 6.5px with the region shrunk to fit a 1500 by 800 window.",
+        "The body text of a region is the median of its text sizes. The report names the size that would read.",
         "`Gates` carries `focus`, `node_budget` and `small_text` as design gates. They default to `\"warn\"`, and `Gates.strict()` leaves them at `\"warn\"`; naming one as `\"error\"` makes it raise."
       ],
       "verify": [],
       "notes": [
-        "The limits are `MAX_ACCENTS`, `MAX_ROLE_FILLS`, `NODE_BUDGET`, `READ_WIDTH` and `READ_PX` in `checks.py`. The contract states them as a rule in `SKILL.md` under the quality rules **One focus** and **Node budget: 9–12 nodes per region**, cited here by name.",
+        "The limits are `MAX_ACCENTS`, `MAX_ROLE_FILLS`, `NODE_BUDGET`, `READ_WINDOW` and `READ_PX` in `checks.py`. The contract states them as a rule in `SKILL.md` under the quality rules **One focus** and **Node budget: 9–12 nodes per region**, cited here by name.",
         "Every maintained example holds to these checks in full: `TestExampleDiagrams` asserts them empty, although `save()` only warns."
       ],
       "current_impl": [
@@ -645,7 +646,7 @@
         "`CasesExcalidrawDesignGates` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.",
         "-------------------"
       ],
-      "accept": "CASE-1 — the focus gate names a rainbow and a crowd of accents\n  Given  five boxes in five role colours, and separately three boxes painted \"accent\"\n  When   `check_focus()` is called on each scene\n  Then   the first reports 5 role fills, and the second reports 3 accent shapes by label\n\nCASE-2 — grey, the accent and four roles is one clear focus\n  Given  two grey boxes, two accent boxes, four boxes in four role colours, and a legend\n  When   `check_focus()` is called\n  Then   it returns an empty list, because legend swatches are not nodes\n\nCASE-3 — the node budget counts per region and per frame\n  Given  a section of 9 nodes, and a second section of 13 nodes framed by `enclose()`\n  When   `check_node_budget()` is called\n  Then   it names the second section and the frame, each with 13, and not the first\n\nCASE-4 — a painted group counts once\n  Given  twenty boxes that share one `Paint(group=...)`, like the cells of one waveform row\n  When   `check_node_budget()` is called\n  Then   it returns an empty list\n\nCASE-5 — the design gates warn, even under strict\n  Given  a scene with five role fills\n  When   it is saved with the default `Gates()`, then with `Gates.strict()`, then with\n         `Gates(focus=\"error\")`\n  Then   the first two print a `focus` warning and write the files, and the third raises\n         `ValueError`\n\nCASE-6 — text too small for the width of its scene\n  Given  a scene 2400px wide with 13px text, and the same text in a scene 1900px wide\n  When   `check_small_text()` is called on each\n  Then   the first reports the 13px text shown at about 8px, and the second returns an empty list",
+      "accept": "CASE-1 — the focus gate names a rainbow and a crowd of accents\n  Given  five boxes in five role colours, and separately three boxes painted \"accent\"\n  When   `check_focus()` is called on each scene\n  Then   the first reports 5 role fills, and the second reports 3 accent shapes by label\n\nCASE-2 — grey, the accent and four roles is one clear focus\n  Given  two grey boxes, two accent boxes, four boxes in four role colours, and a legend\n  When   `check_focus()` is called\n  Then   it returns an empty list, because legend swatches are not nodes\n\nCASE-3 — the node budget counts per region and per frame\n  Given  a section of 9 nodes, and a second section of 13 nodes framed by `enclose()`\n  When   `check_node_budget()` is called\n  Then   it names the second section and the frame, each with 13, and not the first\n\nCASE-4 — a painted group counts once\n  Given  twenty boxes that share one `Paint(group=...)`, like the cells of one waveform row\n  When   `check_node_budget()` is called\n  Then   it returns an empty list\n\nCASE-5 — the design gates warn, even under strict\n  Given  a scene with five role fills\n  When   it is saved with the default `Gates()`, then with `Gates.strict()`, then with\n         `Gates(focus=\"error\")`\n  Then   the first two print a `focus` warning and write the files, and the third raises\n         `ValueError`\n\nCASE-6 — text too small for the size of its scene\n  Given  14px text in three scenes: 1700 by 1900, 2400 by 1500, and 4000 by 400\n  When   `check_small_text()` is called on each\n  Then   the first and the third are reported with the size that would read. The second returns\n         an empty list\n\nCASE-7 — each section is judged on its own\n  Given  three sections that each fit the window, in a scene too tall to\n  When   `check_small_text()` is called\n  Then   it returns an empty list",
       "input": "",
       "output": "",
       "desc": "",
@@ -666,15 +667,15 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:332"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:333"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:358"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:359"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:382"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:384"
         },
         {
           "role": "implements",
@@ -685,8 +686,8 @@
       "milestone": null,
       "priority": "",
       "risks": [],
-      "clauses": 6,
-      "covered": 6,
+      "clauses": 7,
+      "covered": 7,
       "clarify": [
         {
           "rule": "clause-without-case",
@@ -694,7 +695,7 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "There are 8 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "question": "There are 9 clauses and 7 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
@@ -742,15 +743,15 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1915"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1937"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:397"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:406"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/connectors.py:91"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/connectors.py:94"
         }
       ],
       "test_exempt": null,
@@ -1147,7 +1148,7 @@
       "title": "Teaching additions: steps, takeaway, margin notes, two-tier text",
       "intent": "A reader who does not know the system needs to know where to start, what to keep, and why the odd part is odd. Numbered steps give the order, one takeaway line gives the point, and two margin notes give the reasons. A second, smaller tier of node text keeps the real file names on the canvas without making them the headline.",
       "contract": [
-        "`box(..., sublabel=...)` sets a second text tier under the name, in the code typeface at 12px, grouped with the shape.",
+        "`box(..., sublabel=...)` sets a second text tier under the name, in the code typeface at 14px, grouped with the shape.",
         "`check_text_overflow()` reports a sublabel wider than its shape, below its bottom, or above the end of the name.",
         "`pipeline(..., numbered=True)` opens each step's text with ①, ②, ③ in order. Its `line=` paints the chaining arrows.",
         "`pack()` sizes a node for its `sublabel` and opens the label of a node with `step`.",
@@ -1183,7 +1184,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1977"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1999"
         },
         {
           "role": "implements",
@@ -1199,7 +1200,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:232"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py:233"
         },
         {
           "role": "implements",
@@ -1303,6 +1304,7 @@
         "`pack()` sizes every box to its own label, and widens the gap between two layers to fit the widest label on an edge crossing it.",
         "`pack()` draws an edge as a bound arrow only when both its ends sit in neighbouring layers and its straight centre-to-centre line clears every other box. Every other edge is routed.",
         "A routed edge leaves its box through the gap between rows, crosses the diagram in the empty strip between two layers, runs past the diagram in a lane of its own, and returns the same way. Each routed edge gets its own lane.",
+        "Lanes that run down the page stand far enough apart for the labels beside each other to clear.",
         "`pack()` raises `ValueError` for a description it cannot lay out: no nodes, a duplicate id, an empty id, an edge naming an unknown node, a self-edge, or a direction other than `\"LR\"` or `\"TB\"`.",
         "`pack()` raises `ValueError` for a group with no members or one naming an unknown node."
       ],
@@ -1333,7 +1335,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:528"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:535"
         }
       ],
       "test_exempt": null,
@@ -1349,7 +1351,7 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "There are 10 clauses and 7 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "question": "There are 11 clauses and 7 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
@@ -1378,7 +1380,7 @@
         "`diamond_size()`, `PackOptions`, `_PackRun.measure()`, `_PackRun.place()`, `_PackRun._trunks()` and `_PackRun._bus()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py`; `scene_from_spec()` in `excalidraw_engine/spec.py`.",
         "`CasesExcalidraw034` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
       ],
-      "accept": "CASE-1 — a node's font reaches its label\n  Given  a node with a `font` dict of size 20 and a colour, and a dark node with no font\n  When   `pack()` lays them out\n  Then   the first label has that size and colour, and the second is white\n\nCASE-2 — a two-line question fits its diamond\n  Given  a decision node whose label wraps to two lines\n  When   `pack()` sizes it\n  Then   the text box's width share plus its height share of the rhombus is at most 0.86\n\nCASE-3 — a graph description reaches the same font\n  Given  a `graph.json` node carrying a `font` dict, beside a node with none\n  When   `scene_from_spec()` builds it\n  Then   the first label has that size and colour, and the second keeps 13px\n\nCASE-4 — a wide fan-out becomes a bus\n  Given  one node fanning out to eight, laid out once `\"LR\"` and once `\"TB\"`\n  When   `pack()` runs with `edge_style=\"orthogonal\"`\n  Then   all seven checks return empty, and every leg is square and cuts no box\n\nCASE-5 — a nested bus does not cross the one around it\n  Given  a fan-out whose child c0 spans the targets of a sibling c5\n  When   `pack()` lays it out orthogonally in both directions\n  Then   no leg of one bus properly crosses a leg of the other\n\nCASE-6 — a graph description picks the edge style\n  Given  a `graph.json` whose `edge_style` is `\"orthogonal\"`, then the same with `\"curvy\"`\n  When   `scene_from_spec()` builds each\n  Then   the first draws only unbound bus legs, and the second raises `ValueError`\n\nCASE-7 — every placed node carries its id\n  Given  a description with a process, a decision and a data node\n  When   `scene_from_spec()` writes the scene\n  Then   each node's shape carries `customData.id` equal to its id, on the element holding its label",
+      "accept": "CASE-1 — a node's font reaches its label\n  Given  a node with a `font` dict of size 20 and a colour, and a dark node with no font\n  When   `pack()` lays them out\n  Then   the first label has that size and colour, and the second is white\n\nCASE-2 — a two-line question fits its diamond\n  Given  a decision node whose label wraps to two lines\n  When   `pack()` sizes it\n  Then   the text box's width share plus its height share of the rhombus is at most 0.86\n\nCASE-3 — a graph description reaches the same font\n  Given  a `graph.json` node carrying a `font` dict, beside a node with none\n  When   `scene_from_spec()` builds it\n  Then   the first label has that size and colour, and the second keeps 16px\n\nCASE-4 — a wide fan-out becomes a bus\n  Given  one node fanning out to eight, laid out once `\"LR\"` and once `\"TB\"`\n  When   `pack()` runs with `edge_style=\"orthogonal\"`\n  Then   all seven checks return empty, and every leg is square and cuts no box\n\nCASE-5 — a nested bus does not cross the one around it\n  Given  a fan-out whose child c0 spans the targets of a sibling c5\n  When   `pack()` lays it out orthogonally in both directions\n  Then   no leg of one bus properly crosses a leg of the other\n\nCASE-6 — a graph description picks the edge style\n  Given  a `graph.json` whose `edge_style` is `\"orthogonal\"`, then the same with `\"curvy\"`\n  When   `scene_from_spec()` builds each\n  Then   the first draws only unbound bus legs, and the second raises `ValueError`\n\nCASE-7 — every placed node carries its id\n  Given  a description with a process, a decision and a data node\n  When   `scene_from_spec()` writes the scene\n  Then   each node's shape carries `customData.id` equal to its id, on the element holding its label",
       "input": "",
       "output": "",
       "desc": "",
@@ -1395,7 +1397,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:529"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:536"
         }
       ],
       "test_exempt": null,
@@ -2938,7 +2940,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:185"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:186"
         }
       ],
       "test_exempt": null,
@@ -3619,13 +3621,13 @@
         "v2.25.0"
       ],
       "landmark": "v2.25.0",
-      "headline": "Wide diagrams say when their text is too small, and a note's line stays out of other lanes",
+      "headline": "Text is larger, small text is reported, and a note's line stays out of other lanes",
       "entries": [
         {
           "version": "v2.25.0",
           "date": "2026-12-22",
-          "headline": "Wide diagrams say when their text is too small, and a note's line stays out of other lanes",
-          "body": "**Wide diagrams say when their text is too small, and a note's line stays out of other lanes.**\nFull edition only; the directory edition changes its version number alone.\n\n- New design gate `small_text`: it warns when the smallest text falls under 9px once the whole\n  scene is shrunk to a 1500px window. Like the other design gates it never refuses a file.\n- The `crossing` gate reports a `note()` whose dashed line passes through a frame its box is not\n  in. **A generator that passed before may now be reported.** A note placed without `at` no\n  longer takes such a path.\n- The skill asks for scenes under about 2000px wide, growing downwards.",
+          "headline": "Text is larger, small text is reported, and a note's line stays out of other lanes",
+          "body": "**Text is larger, small text is reported, and a note's line stays out of other lanes.**\nFull edition only; the directory edition changes its version number alone.\n\n- **Built-in text sizes went up**, so an unchanged generator draws larger text: `pack()` nodes 13\n  to 16, arrow labels 13-14 to 16, notes and legends 13 to 16, the takeaway 15 to 18, sublabels\n  and captions 12 to 14. **A gap that just held its arrow label may now be reported as too\n  narrow**, and text in a box of fixed size may no longer fit.\n- New design gate `small_text`: it warns when a region's body text falls under 6.5px once the\n  region is shrunk to fit a 1500 by 800 window, and names the size that would read. Like the\n  other design gates it never refuses a file.\n- `pack()` top to bottom keeps the labels of neighbouring routed lanes apart.\n- The `crossing` gate reports a `note()` whose dashed line passes through a frame its box is not\n  in. **A generator that passed before may now be reported.** A note placed without `at` no\n  longer takes such a path.\n- The skill asks for 18-20px names, 16px for the rest, and regions wider than tall.",
           "first_commit": "2026-12-22",
           "last_commit": "2026-12-22"
         },
@@ -4018,7 +4020,7 @@
         "pillar": "abstraction",
         "kind": "deep-nesting",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py",
-        "line": 117,
+        "line": 118,
         "name": "check_arrow_crossings",
         "detail": "`check_arrow_crossings` nests 5 levels deep (over 4)"
       },
@@ -4026,7 +4028,7 @@
         "pillar": "encapsulation",
         "kind": "long-parameter-list",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/connectors.py",
-        "line": 82,
+        "line": 85,
         "name": "arrow",
         "detail": "`arrow` takes 7 parameters (over 6)"
       },
@@ -4060,7 +4062,7 @@
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py",
         "line": 1,
         "name": "pack.py",
-        "detail": "544 lines (over 500)"
+        "detail": "551 lines (over 500)"
       },
       {
         "pillar": "encapsulation",

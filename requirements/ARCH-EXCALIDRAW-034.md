@@ -142,6 +142,7 @@ Every bullet below is binding.
 - A routed edge leaves its box through the gap between rows, crosses the diagram
   in the empty strip between two layers, runs past the diagram in a lane of its
   own, and returns the same way. Each routed edge gets its own lane.
+- Lanes that run down the page stand far enough apart for the labels beside each other to clear.
 - `pack()` raises `ValueError` for a description it cannot lay out: no nodes, a
   duplicate id, an empty id, an edge naming an unknown node, a self-edge, or a
   direction other than `"LR"` or `"TB"`.
@@ -254,7 +255,7 @@ CASE-2 — a two-line question fits its diamond
 CASE-3 — a graph description reaches the same font
   Given  a `graph.json` node carrying a `font` dict, beside a node with none
   When   `scene_from_spec()` builds it
-  Then   the first label has that size and colour, and the second keeps 13px
+  Then   the first label has that size and colour, and the second keeps 16px
 
 CASE-4 — a wide fan-out becomes a bus
   Given  one node fanning out to eight, laid out once `"LR"` and once `"TB"`

@@ -70,11 +70,11 @@ _GATES = (
           ". Draw them square with arrow(..., elbow=True), or "
           "PackOptions(edge_style='orthogonal') in pack()."),
     _Gate("small_text", "check_small_text",
-          lambda hits: "; ".join(f"{size:g}px text shows at {shown:g}px"
-                                 for size, shown, _widest in hits),
-          "too wide to read whole on a screen: ",
-          ". Make the scene narrower (12px text reads up to 2000px wide, 14px up to "
-          "2333px): turn columns into rows, or stack a region below."),
+          lambda hits: "; ".join(f"{name}: {size:g}px text shows at {shown:g}px, "
+                                 f"{need}px would read" for name, size, shown, need in hits),
+          "text too small once the region fits a screen: ",
+          ". Enlarge the text and its boxes but not the gaps, or shape the region "
+          "like a screen, wider than tall."),
 )
 _NAMES = tuple(g.name for g in _GATES)
 _HARD = ("overlap", "short_arrows")

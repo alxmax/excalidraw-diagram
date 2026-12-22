@@ -153,13 +153,13 @@ is the operational definition of "clean", not a matter of taste.
    a newcomer cannot decode (`back edge`, `@v1`) goes in `s.glossary([(term, meaning), …])`
    beside the legend, so every term is explained on the canvas.
 7. **Two-tier node text.** The name in the body font; the technical detail (file,
-   port, command) beneath it with `box(..., sublabel=...)` — code typeface, ~12px,
+   port, command) beneath it with `box(..., sublabel=...)` — code typeface, 14px,
    separate text the overflow and text-overlap checks judge.
-8. **Readable type sizes.** A title size (~28–32) and a body size (~14–16), plus
-   that sublabel tier. Never below 12px, and keep the scene under ~2000px wide: wider,
-   it is shrunk to fit the window. Stack rows or regions downwards instead (`small_text`).
+8. **Readable type sizes.** Title ~28–32, names in boxes 18–20, everything else 16; a
+   sublabel is 14, and nothing is smaller. A reader sees a region whole, shrunk to the
+   screen (`small_text`): shape it wider than tall, and give space to text, not gaps.
 9. **Node budget: 9–12 nodes per region.** Past 12, split into an overview region
-   and a detail region below. Expand downwards, never cram or shrink.
+   and a detail region below. Expand, never cram or shrink.
 
 **The seven gates**, each set in one `Gates` value to `"error"` (raises), `"warn"`
 (prints) or `"off"`. `overlap` and `short_arrows` (an arrow too short to draw) default

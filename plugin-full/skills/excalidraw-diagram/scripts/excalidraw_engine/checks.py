@@ -15,10 +15,11 @@ MAX_ACCENTS = 2        # shapes in the accent colour: the headline path's focal 
 MAX_ROLE_FILLS = 4     # distinct role colours beside neutral grey and the accent
 NODE_BUDGET = 12       # nodes one region or frame holds before it should split
 
-# A reader opens the whole scene in a window about this wide, so a wider scene is shrunk to
-# it. Text that ends up smaller than READ_PX there cannot be read without zooming.
-READ_WIDTH = 1500.0
-READ_PX = 9.0
+# The window a reader opens a diagram in, about the size of a laptop screen. A region larger
+# than it, in width or in height, is shrunk to fit; READ_PX is the least its body text may
+# come down to. Diagrams under it read worse than the same content laid out wider or larger.
+READ_WINDOW = (1500.0, 800.0)
+READ_PX = 6.5
 
 # px of an unrelated box a connector may cut. Lower is not better: pack() sends an arrow that
 # cuts more round the whole diagram, and a long detour reads worse than a clipped corner.
@@ -376,18 +377,26 @@ class ChecksMixin(object):
         return hits
 
     def check_small_text(self):
-        """[(smallest px, px on screen, widest px), ...], one entry when the smallest text
-        falls under READ_PX once the whole scene is shrunk to READ_WIDTH; `widest` is the
-        scene width at which that text still reads. `[]` when all of it does."""
+        """[(region, body px, px on screen, needed px), ...] for every region, a section()
+        or the whole scene without one, whose body text falls under READ_PX when the
+        region is shrunk to fit READ_WINDOW. The body size is the median of its texts;
+        `needed` is the size that would read at the region's present size."""
         # implements: REQ-EXCALIDRAW-860
-        sizes = [el["fontSize"] for el in self.elements if el.get("type") == "text"]
-        x0, _y0, x1, _y1 = self.bounds()
-        if not sizes or x1 - x0 <= READ_WIDTH:
-            return []
-        shown = min(sizes) * READ_WIDTH / (x1 - x0)
-        if shown >= READ_PX:
-            return []
-        return [(min(sizes), round(shown, 1), int(min(sizes) * READ_WIDTH / READ_PX))]
+        x0, y0, x1, y1 = self.bounds()
+        tops = sorted(self._sections)
+        starts = [(y0, "above the first section" if tops else "the scene")] + \
+                 [(top, "section %r" % heading) for top, heading in tops]
+        hits = []
+        for (top, name), end in zip(starts, [t for t, _n in starts[1:]] + [y1]):
+            sizes = sorted(el["fontSize"] for el in self.elements
+                           if el.get("type") == "text" and top <= el["y"] < end)
+            if not sizes:
+                continue
+            scale = min(1.0, READ_WINDOW[0] / max(x1 - x0, 1.0), READ_WINDOW[1] / max(end - top, 1.0))
+            body = sizes[len(sizes) // 2]
+            if body * scale < READ_PX:
+                hits.append((name, body, round(body * scale, 1), math.ceil(READ_PX / scale)))
+        return hits
 
     def check_orthogonal_arrows(self, tol=1.0):
         """[(src_label, dst_label), ...] for every bound arrow with a leg that is

@@ -1358,7 +1358,7 @@ class CasesExcalidraw034(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-851  #
                          if e["type"] == "text"}
         self.assertEqual((texts["a"]["fontSize"], texts["a"]["strokeColor"]),
                          (18, "#1971c2"))
-        self.assertEqual(texts["b"]["fontSize"], 13, "a node without one keeps the default")
+        self.assertEqual(texts["b"]["fontSize"], 16, "a node without one keeps the default")
 
     @staticmethod
     def _legs(scene):
@@ -1891,15 +1891,37 @@ class CasesExcalidrawDesignGates(unittest.TestCase):  # tested-by: REQ-EXCALIDRA
             s.box(str(i), (i * 40, 0, 40, 30), paint=row)
         self.assertEqual(s.check_node_budget(), [])
 
-    def test_small_text_is_judged_by_the_width_of_the_scene(self):  # verifies: REQ-EXCALIDRAW-860#CASE-6
-        def scene(width):
+    def test_small_text_is_judged_on_the_whole_region(self):  # verifies: REQ-EXCALIDRAW-860#CASE-6
+        def scene(width, height):
             s = eb.Scene(seed=5)
-            s.box("left", (0, 0, 200, 60), font=13)
-            s.box("right", (width - 200, 0, 200, 60), font=13)
+            s.box("one corner", (0, 0, 200, 60), font=14)
+            s.box("the other", (width - 200, height - 60, 200, 60), font=14)
             return s
-        self.assertEqual(scene(2400).check_small_text(), [(13, 8.1, 2166)])
-        self.assertEqual(scene(1900).check_small_text(), [])
-        self.assertIn("WARNING [small_text]", _save_warnings(scene(2400), eb.Gates.strict()))
+        # the same text: a tall scene is shrunk by its height, a wide one is not
+        self.assertEqual(scene(1700, 1900).check_small_text(), [("the scene", 14, 5.9, 16)])
+        self.assertEqual(scene(2400, 1500).check_small_text(), [])
+        self.assertEqual(scene(4000, 400).check_small_text(), [("the scene", 14, 5.2, 18)])
+        self.assertIn("WARNING [small_text]",
+                      _save_warnings(scene(1700, 1900), eb.Gates.strict()))
+
+    def test_small_text_judges_each_section_on_its_own(self):  # verifies: REQ-EXCALIDRAW-860#CASE-7
+        s = eb.Scene(seed=5)
+        for heading in ("one", "two", "three"):
+            y = s.section(heading)
+            s.box("a", (0, y, 200, 60), font=14)
+            s.box("b", (1200, y + 600, 200, 60), font=14)
+        x0, y0, x1, y1 = s.bounds()
+        self.assertGreater(y1 - y0, 1900)       # one region this tall would be reported
+        self.assertEqual(s.check_small_text(), [])
+
+    def test_lanes_down_the_page_keep_their_labels_apart(self):  # verifies: ARCH-EXCALIDRAW-034#CASE-2
+        s = eb.Scene(seed=12)
+        s.pack([{"id": c} for c in "abcd"],
+               [{"src": "a", "dst": "b"}, {"src": "b", "dst": "c"}, {"src": "c", "dst": "d"},
+                {"src": "c", "dst": "a", "label": "a long way back to the start"},
+                {"src": "d", "dst": "a", "label": "an even longer way back to it"}],
+               options=eb.PackOptions(direction="TB"))
+        self.assertEqual(_all_gates(s), {})
 
     def test_design_gates_warn_by_default_and_under_strict(self):  # verifies: REQ-EXCALIDRAW-860#CASE-5
         for gates in (None, eb.Gates.strict()):

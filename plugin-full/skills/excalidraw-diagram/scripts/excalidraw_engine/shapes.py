@@ -34,7 +34,7 @@ BODY_FONT = Font(16, None, "center")
 
 # The second tier of a node's text: the file, port or command under its name, set in
 # the code typeface and smaller, so the name stays the thing the eye reads first.
-SUBLABEL_SIZE = 12
+SUBLABEL_SIZE = 14
 _TIER_GAP = 4
 
 

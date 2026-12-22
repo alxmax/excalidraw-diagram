@@ -272,7 +272,7 @@ between the same two share it). It builds the same graph description
 | --- | --- |
 | `Scene(typeface="normal", sketch=False, background="#ffffff", seed=None, roles=None, accent="orange")` | the canvas. `typeface`: normal, hand or code. `seed=<int>` → byte-stable file for git. `accent`: the focal colour `paint="accent"` resolves to; `None` turns the accent count off |
 | **Shapes** — each returns a node id | |
-| `s.box(text, at, paint=…, font=…, shape="rectangle", container=False, sublabel=None)` | a labelled shape; `container=True` exempts a wrapper from the overlap gate. `sublabel`: a technical second tier (file, port, command) under the name, code typeface at 12px, grouped with the shape; the `overflow` gate checks both tiers fit |
+| `s.box(text, at, paint=…, font=…, shape="rectangle", container=False, sublabel=None)` | a labelled shape; `container=True` exempts a wrapper from the overlap gate. `sublabel`: a technical second tier (file, port, command) under the name, code typeface at 14px, grouped with the shape; the `overflow` gate checks both tiers fit |
 | `s.ellipse(text, at, …)` / `s.diamond(text, at, …)` | the same with that shape |
 | `s.process` / `terminator` / `decision` / `data` / `predefined_process` / `preparation` / `connector` `(text, at, …)` | ISO 5807: rectangle / stadium / diamond / parallelogram / framed box / hexagon / small circle, each with its own default size |
 | `s.frame(at, paint=…)` | a rounded container drawn *behind* everything so far (`at` is `(x, y, w, h)`) |
@@ -285,12 +285,12 @@ between the same two share it). It builds the same graph description
 | `s.align(ids, axis)` / `s.distribute(ids, axis, gap=40)` | move placed nodes (and their labels); `axis`: left/right/center_x/top/bottom/center_y, or `"x"`/`"y"` |
 | **Text and keys** | |
 | `s.title(text, at, font=…)` | a heading: 28px, left-aligned on `at` |
-| `s.label(text, at, font=…)` | a caption: 12px, grey, centred on `at` |
+| `s.label(text, at, font=…)` | a caption: 14px, grey, centred on `at` |
 | `s.section(heading, x=40, gap=70, font=…) → y` | a heading below *all* content so far; returns the y for this region's shapes |
 | `s.role(name, colour)` | declare a semantic colour so `paint="agent"` works and `legend()` can list it |
 | `s.legend(entries=None, at=(0, 0), title="Legend", font=…)` | colour → meaning key; `entries=[(label, colour), …]` or omit for the roles |
 | `s.glossary(entries, at, title="Glossary", font=…)` | term → meaning key; overlap-checked like a box |
-| `s.takeaway(text, at, font=…)` | the one line a reader should remember, under the subtitle: 15px black, opened by "Takeaway:" |
+| `s.takeaway(text, at, font=…)` | the one line a reader should remember, under the subtitle: 18px black, opened by "Takeaway:" |
 | `s.note(text, target, at=None, font=…)` | a margin note saying WHY, joined to `target` by a dashed right-angle leader. Omit `at` and it goes in the margin level with the target (right, left, then below, above) where its leader cuts no shape and no frame the target is outside of. In a diagram with lanes, explain a node in the outer lane, or pass `at` to set the note inside the node's own lane. At most two per scene; a third raises `ValueError`. The note is overlap-checked; the leader is judged by the `crossing` gate |
 | **Connectors** — each returns its id | |
 | `s.arrow(src, dst, label=None, paint=…, heads="end", curve=False, elbow=False)` | a bound arrow node → node; `heads`: end, start, both, none. `elbow=True` draws it with right angles only: one straight leg when the shapes share a row or column, else three legs turning in the gap between them, with the label on the middle leg. Each elbow end takes its own point on the side it meets, 24px from any other, so arrows into one box never share an attach point. It stays bound, so moving a box in the editor keeps it attached |
@@ -302,7 +302,7 @@ between the same two share it). It builds the same graph description
 | **Inspection and save** | |
 | `s.bounds()` / `s.rect(node_id)` | `(min_x, min_y, max_x, max_y)` of everything / one node's `Rect` |
 | `s.check_overlaps()` `check_arrow_crossings()` `check_legend_coverage()` `check_text_overflow()` `check_text_overlaps()` `check_short_arrows()` `check_arrow_label_fit()` | the seven checks, each a list of offenders, `[]` when clean. `check_overlaps()` also names a box inside an `enclose()` frame that was not enclosed; `check_arrow_crossings()` also names an arrow through a frame caption, and judges an elbow arrow, a note leader or an edge `pack()` routed along its actual legs. A connector may cut at most 12px of another box |
-| `s.check_focus()` `check_node_budget()` `check_orthogonal_arrows()` `check_small_text()` | the four design checks. `check_focus()`: `[(kind, count, names)]` for more than 2 accent-coloured shapes or more than 4 role fills beside neutral grey and the accent. `check_node_budget()`: `[(region, count)]` for a `section()` region (the whole scene without one) or an `enclose()` frame past 12 nodes. `check_orthogonal_arrows()`: `[(src, dst)]` for a bound arrow with a diagonal leg. `check_small_text()`: `[(smallest px, px shown, widest px)]` when the smallest text falls under 9px with the whole scene shrunk to a 1500px window |
+| `s.check_focus()` `check_node_budget()` `check_orthogonal_arrows()` `check_small_text()` | the four design checks. `check_focus()`: `[(kind, count, names)]` for more than 2 accent-coloured shapes or more than 4 role fills beside neutral grey and the accent. `check_node_budget()`: `[(region, count)]` for a `section()` region (the whole scene without one) or an `enclose()` frame past 12 nodes. `check_orthogonal_arrows()`: `[(src, dst)]` for a bound arrow with a diagonal leg. `check_small_text()`: `[(region, body px, px shown, px that would read)]` for a region whose median text falls under 6.5px when it is shrunk to fit a 1500 by 800 window |
 | `s.save(basename, out_dir=".", gates=None, offline=None, svg=False) → (excalidraw, html[, svg])` | runs the gates and writes both files, once; `svg=True` also writes `<basename>.svg` and returns it third |
 | `fit_text(text, size=14, max_chars=20, min_size=(120, 48)) → (wrapped, w, h)` | wrap a label and size a box that will not overflow; a `\n` in `text` is kept as a line break |
 

@@ -82,8 +82,8 @@
       "reason": "v2.22.6: keywords in strings, several keys per ALTER, self keys, refused groups, named entries, process-independent seeds, retryable save"
     },
     "REQ-EXCALIDRAW-851": {
-      "hash": "433056f6f9bd",
-      "reason": "v2.22.6: keywords in strings, several keys per ALTER, self keys, refused groups, named entries, process-independent seeds, retryable save"
+      "hash": "c04e1e49e5eb",
+      "reason": "text sizes raised and small_text judged on the whole region"
     },
     "REQ-EXCALIDRAW-852": {
       "hash": "b6c0b081ef2b",
@@ -98,16 +98,16 @@
       "reason": "v2.24.0: data_model MCP tool, stars for large schemas, crossing gate follows routed edges, viewer fit waits for the renderer"
     },
     "REQ-EXCALIDRAW-858": {
-      "hash": "e068d8377bd0",
-      "reason": "pack nodes carry customData id (REQ-858)"
+      "hash": "0a0045c0c17d",
+      "reason": "text sizes raised and small_text judged on the whole region"
     },
     "REQ-EXCALIDRAW-860": {
-      "hash": "a4671438752b",
-      "reason": "small_text design gate; a note leader is judged against frames"
+      "hash": "71901e4efcd3",
+      "reason": "text sizes raised and small_text judged on the whole region"
     },
     "REQ-EXCALIDRAW-862": {
-      "hash": "448f5edcac62",
-      "reason": "small_text design gate; a note leader is judged against frames"
+      "hash": "82153559d878",
+      "reason": "text sizes raised and small_text judged on the whole region"
     },
     "REQ-RELEASE-855": {
       "hash": "855043555a8a",

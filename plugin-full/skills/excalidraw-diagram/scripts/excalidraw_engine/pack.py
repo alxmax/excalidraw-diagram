@@ -14,6 +14,7 @@ check_arrow_crossings() empty.
 from .annotate import numbered_text
 from .complete import left_out
 from .geometry import as_point, fit_text, segments_cross, text_extent
+from .connectors import ARROW_LABEL_SIZE
 from .shapes import SUBLABEL_SIZE
 from .style import Font, Paint
 
@@ -45,7 +46,7 @@ class PackOptions(object):
                  "edge_style")
 
     def __init__(self, direction="LR", gap_major=140, gap_minor=46, lane_gap=54,
-                 font_size=13, edge_style="straight"):
+                 font_size=16, edge_style="straight"):
         if direction not in ("LR", "TB"):
             raise ValueError("pack(): direction must be 'LR' or 'TB'")
         if edge_style not in ("straight", "orthogonal"):
@@ -264,7 +265,7 @@ class _PackRun(object):
         for link in self.forward:
             a, b = self.layer[str(link["src"])], self.layer[str(link["dst"])]
             if b == a + 1 and link.get("label"):
-                gaps[a] = max(gaps[a], text_extent(str(link["label"]), 14)[0] + 96.0)
+                gaps[a] = max(gaps[a], text_extent(str(link["label"]), ARROW_LABEL_SIZE)[0] + 96.0)
         self.extent = [max(self._major(n) for n in lay) for lay in layers]
         cur = float(self.origin[0] if self.lr else self.origin[1])
         for k in range(len(layers)):
@@ -370,7 +371,8 @@ class _PackRun(object):
         channel.append(self.at[-1] + self.extent[-1] + 60.0)
         _, _, far_x, far_y = self.scene.bounds()
         far = (far_y if self.lr else far_x) + margin
-        lane, trunk, detours = 0, self._trunks(), []
+        lane, lane_at, half = 0, far, 0.0
+        trunk, detours = self._trunks(), []
         for k, link in enumerate(self.links):
             src, dst = str(link["src"]), str(link["dst"])
             a, b = self.placed[src], self.placed[dst]
@@ -383,8 +385,13 @@ class _PackRun(object):
                 self.scene.arrow(a, b, label=link.get("label"),
                                  paint=Paint(dashed=bool(link.get("dashed"))))
                 continue
+            # lanes that run down the page carry their labels side by side: two of them
+            # stay further apart than half of each label
+            was, half = half, 0.0 if self.lr or not link.get("label") else \
+                text_extent(str(link["label"]), ARROW_LABEL_SIZE)[0] / 2 + 8.0
+            lane_at += max(self.opts.lane_gap, was + half)
             detours.append(((a, b), (self.layer[src], self.layer[dst]), channel,
-                            (far + self.opts.lane_gap * (lane + 1), min(lane * 5.0, 10.0),
+                            (lane_at, min(lane * 5.0, 10.0),
                              link.get("label")), bool(link.get("dashed"))))
             lane += 1
         # routed last, so each detour sees every straight arrow and bus it could cut

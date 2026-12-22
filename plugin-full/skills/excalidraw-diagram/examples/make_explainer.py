@@ -34,14 +34,14 @@ s.title("excalidraw-diagram — how it works", (40, -140), font=32)
 s.label("A tool that turns a DESCRIPTION of a system into a PICTURE of it. Read top "
         "to bottom; follow the orange path ① to ⑤. Every special word is explained "
         "in the Glossary at the bottom.",
-        (40, -96), font=Font(15, align="left"))
+        (40, -96), font=Font(16, align="left"))
 s.takeaway("you say what the parts are; the tool places them and refuses to hand "
            "you a picture nobody can read.", (40, -62))
 
 # ════════════════════ 1 · THE PROBLEM IT SOLVES ═══════════════════════════
 y = s.section("1 - THE PROBLEM IT SOLVES")
-know = s.box("What someone\nUNDERSTANDS\nabout a system", (120, y, 230, 84), paint="words")
-draw = s.box("What a diagram\nof it would show", (880, y, 230, 84), paint="outside")
+know = s.box("What someone\nUNDERSTANDS\nabout a system", (80, y, 230, 84), paint="words")
+draw = s.box("What a diagram\nof it would show", (940, y, 230, 84), paint="outside")
 s.arrow(know, draw, paint=Paint(stroke="red", dashed=True), heads="both",
         label="the picture nobody has the afternoon to draw")
 fix = s.box("excalidraw-diagram", (460, y + 250, 330, 70), paint="tool")
@@ -49,7 +49,7 @@ s.arrow(fix, know, label="you describe it in words", elbow=True)
 s.arrow(fix, draw, label="it draws and checks it", elbow=True)
 s.label("The fix: you say what the parts are and what connects to what; the tool "
         "works out where every box goes and refuses to write an unreadable one.",
-        (120, y + 350), font=Font(14, align="left"))
+        (120, y + 350), font=Font(16, align="left"))
 
 # ════════════════════ 2 · HOW YOU USE IT ══════════════════════════════════
 y = s.section("2 - HOW YOU USE IT   (left -> right; the orange path is what happens)")
@@ -65,7 +65,7 @@ ids = s.pipeline([
 s.route_under(ids[3], ids[1], label="no -> say it better, run again", drop=76)
 s.label("In words:  you name the parts  -  the builder chooses the positions  -  "
         "the checks look at the result  -  and only a clean one is written.",
-        (120, y + 250), font=Font(14, align="left"))
+        (120, y + 250), font=Font(16, align="left"))
 
 # ════════════════════ 3 · WHAT'S INSIDE ═══════════════════════════════════
 y = s.section("3 - WHAT'S INSIDE   (everyday name on top, the real file or call below)")
@@ -92,7 +92,7 @@ s.arrow(you, plug, label="describe the system")
 s.arrow(plug, draw2, label="the scene opens there, still editable")
 s.arrow(mkt, plug, label="installs / updates it")
 s.label("Nothing to install beyond Python: no npm, no service, no API key.",
-        (60, y + 260), font=Font(14, align="left"))
+        (60, y + 260), font=Font(16, align="left"))
 
 # ════════════════════ margin notes: the two WHYs ══════════════════════════
 # placed right of everything, level with what they explain: outside the diagram

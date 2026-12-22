@@ -64,15 +64,15 @@ s.path(
 
 # Step annotations (text labels, below each box; exempt from overlap check)
 s.label("reads README, counts source files, maps components + edges",
-        (PX, Y(1) + BH + 6), font=Font(12, align="left"))
+        (PX, Y(1) + BH + 6), font=Font(14, align="left"))
 s.label("columns · ≥80px gaps · no arrow crosses an unrelated box",
-        (PX, Y(2) + BH + 6), font=Font(12, align="left"))
+        (PX, Y(2) + BH + 6), font=Font(14, align="left"))
 s.label("imports excalidraw_builder.py; declares shapes + arrows; calls save()",
-        (PX, Y(3) + BH + 6), font=Font(12, align="left"))
+        (PX, Y(3) + BH + 6), font=Font(14, align="left"))
 s.label("save() runs 3 gates; pass → both files written",
-        (PX, Y(5) + BH + 6), font=Font(12, align="left"))
+        (PX, Y(5) + BH + 6), font=Font(14, align="left"))
 s.label("what it shows · how to read it · colour legend",
-        (PX, Y(7) + BH + 6), font=Font(12, align="left"))
+        (PX, Y(7) + BH + 6), font=Font(14, align="left"))
 
 # ── Right panel A: Exploration alternatives (aligned with EXPLORE) ─────────
 RX = PX + PW + 200   # = 900  (wide enough that the side-panel labels clear)
@@ -80,7 +80,7 @@ RX = PX + PW + 200   # = 900  (wide enough that the side-panel labels clear)
 # Small repo: Claude reads directly — same y as EXPLORE
 seq = s.box(
     "≤ 80 source files:\nClaude reads README + sources directly",
-    (RX, Y(1), 340, BH), paint="step", font=12,
+    (RX, Y(1), 340, BH), paint="step", font=14,
 )
 s.arrow(expl, seq, label="small repo", paint=DASHED, elbow=True)
 
@@ -92,7 +92,7 @@ par_boxes = s.grid(
     [("structure +\nentry-points\n(haiku)", SUBAGENT),
      ("data-flow +\nintegration\n(sonnet)", SUBAGENT),
      ("distribution +\npackaging\n(haiku)", SUBAGENT)],
-    (RX, PAR_Y), 3, cell={"size": (140, 84), "font": 11}, gap=(12, 30),
+    (RX, PAR_Y), 3, cell={"size": (140, 84), "font": 15}, gap=(12, 30),
 )
 par_frame = s.enclose(
     par_boxes, pad=14,
@@ -107,7 +107,7 @@ api = s.box(
     "  arrow()  route_under()  frame()\n"
     "  row()  grid()  enclose()\n"
     "  legend()  glossary()  save()",
-    (RX, Y(3), 360, 130), paint="engine", font=11,
+    (RX, Y(3), 360, 130), paint="engine", font=14,
 )
 s.arrow(code, api, label="imports", paint=DASHED, elbow=True)
 
@@ -117,7 +117,7 @@ gate_boxes = s.row(
     [("Overlap check\n→ error if fails", CHECK),
      ("Crossing check\n→ warn / error",  CHECK),
      ("Legend coverage\n→ warn / error", CHECK)],
-    (RX, Y(5)), gap=12, cell={"size": (150, BH), "font": 11},
+    (RX, Y(5)), gap=12, cell={"size": (150, BH), "font": 15},
 )
 gate_frame = s.enclose(gate_boxes, pad=12, label="save() checks")
 s.arrow(valid, gate_frame, paint=DASHED, elbow=True)
