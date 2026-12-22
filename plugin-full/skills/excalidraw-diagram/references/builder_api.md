@@ -225,6 +225,10 @@ between the same two share it). It builds the same graph description
   `degenerate-dimension` (a dimension holding nothing but its key), `junk-dimension` (a dimension
   holding only flags), `conformed-dimension` (a fact sharing no dimension with any other fact) and
   `many-to-many` (a `*_ids` column, or an array named like a key, with no bridge table).
+- **Warehouse advice:** `surrogate-key`, `snowflake`, `scd2` and `conformed-dimension` run only on a
+  schema that looks like a data warehouse: a `fact_` / `dim_` table, a referenced table keyed by
+  `*_key` / `*_sk`, a referenced calendar with year or month columns, or a role set with `--roles`.
+  Otherwise a second subtitle line says they were skipped. A dbt project always runs them.
 - **`--from-dbt <project>`:** draws a dbt project instead of a DDL file (exactly one of the
   two). One node per model under `models/` (a `.sql` file or a `schema.yml` entry). A
   `relationships` test on a column becomes a foreign key, so it is classified and reviewed

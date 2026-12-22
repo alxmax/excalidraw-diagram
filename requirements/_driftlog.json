@@ -2,8 +2,8 @@
   "_schema": 1,
   "accepted": {
     "ARCH-DATAMODEL-036": {
-      "hash": "7269839b565c",
-      "reason": "scd2 skips an entity's own name behind a dim_ prefix, places in a table of places and IP addresses; CamelCase names and partitions added"
+      "hash": "8bb1d0bd2c2e",
+      "reason": "warehouse rules run only on a schema that shows a sign of a warehouse"
     },
     "ARCH-EXCALIDRAW-030": {
       "hash": "d6cc8ab05de6",
@@ -42,12 +42,16 @@
       "reason": "ten review rules (915), keys-only table joining two (916), ARCH-036 and 903 wording"
     },
     "REQ-DATAMODEL-903": {
-      "hash": "a03e5d622a54",
-      "reason": "scd2 skips an entity's own name behind a dim_ prefix, places in a table of places and IP addresses; CamelCase names and partitions added"
+      "hash": "ba70139e2257",
+      "reason": "warehouse rules run only on a schema that shows a sign of a warehouse"
     },
     "REQ-DATAMODEL-913": {
       "hash": "73066c755b47",
       "reason": "one fact's dimensions go on both sides, so its arrows stay straight"
+    },
+    "REQ-DATAMODEL-915": {
+      "hash": "959e08b6f774",
+      "reason": "warehouse rules run only on a schema that shows a sign of a warehouse"
     },
     "REQ-DATAMODEL-917": {
       "hash": "cea9aec52718",

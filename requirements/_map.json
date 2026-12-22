@@ -32,7 +32,8 @@
         "A large schema is drawn whole and once more per fact, and no label is allowed to stop it. [[REQ-DATAMODEL-918]]",
         "One fact with many dimensions has them on both sides, so its arrows stay straight. [[REQ-DATAMODEL-919]]",
         "Names written in CamelCase are recognised like snake_case ones. [[REQ-DATAMODEL-920]]",
-        "The partitions of a table are drawn as that one table. [[REQ-DATAMODEL-921]]"
+        "The partitions of a table are drawn as that one table. [[REQ-DATAMODEL-921]]",
+        "Advice meant for a data warehouse is given only to a schema that looks like one. [[REQ-DATAMODEL-922]]"
       ],
       "verify": [],
       "notes": [
@@ -76,7 +77,8 @@
         "REQ-DATAMODEL-918",
         "REQ-DATAMODEL-919",
         "REQ-DATAMODEL-920",
-        "REQ-DATAMODEL-921"
+        "REQ-DATAMODEL-921",
+        "REQ-DATAMODEL-922"
       ],
       "members": [
         {
@@ -229,7 +231,17 @@
       "risks": [],
       "clauses": 5,
       "covered": 5,
-      "clarify": []
+      "clarify": [
+        {
+          "rule": "case-monoculture",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "4 of 5 Given lines open on the same word (\"scene\"). Do the cases cover the other kinds of input a caller can supply?",
+          "suggest": "Read the Givens in context: a repeated word need not be a repeated kind of input. Add a case from the caller's side only if a kind is missing."
+        }
+      ]
     },
     {
       "id": "REQ-EXCALIDRAW-845",
@@ -951,11 +963,11 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:97"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:98"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:131"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:132"
         }
       ],
       "test_exempt": null,
@@ -1684,15 +1696,15 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:53"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:56"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:173"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:179"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:270"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:279"
         }
       ],
       "test_exempt": null,
@@ -1791,6 +1803,7 @@
       "intent": "Drawing a model is what every other tool does. What this one adds is a second reader that says where the model is weak. A rule fires only on evidence it can quote, so a clean schema stays silent: an invented warning costs more trust than a missed one.",
       "contract": [
         "`review_tables(tables, roles)` returns issues ordered by table, each naming its table and its rule.",
+        "The `surrogate-key`, `scd2` and `snowflake` rules run only on a schema that looks like a warehouse. [[REQ-DATAMODEL-922]]",
         "The `grain` rule flags a fact table that has no primary key.",
         "The `surrogate-key` rule flags a dimension whose key is missing, composite or named like a source id instead of `*_key` or `*_sk`.",
         "The `scd2` rule flags a dimension with a changing attribute but no `valid_from` and `valid_to`, or with only one of them.",
@@ -1826,7 +1839,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:284"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:314"
         }
       ],
       "test_exempt": null,
@@ -1883,7 +1896,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:54"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:57"
         }
       ],
       "test_exempt": null,
@@ -1936,7 +1949,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:55"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:58"
         }
       ],
       "test_exempt": null,
@@ -2056,11 +2069,11 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:56"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:59"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:292"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:301"
         },
         {
           "role": "implements",
@@ -2244,7 +2257,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:293"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:302"
         }
       ],
       "test_exempt": null,
@@ -2300,15 +2313,15 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:57"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:60"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/explain.py:70"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/explain.py:73"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/explain.py:104"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/explain.py:107"
         }
       ],
       "test_exempt": null,
@@ -2368,7 +2381,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:294"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:303"
         }
       ],
       "test_exempt": null,
@@ -2423,7 +2436,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:152"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:158"
         },
         {
           "role": "implements",
@@ -2474,7 +2487,7 @@
       "members": [
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:141"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:147"
         }
       ],
       "test_exempt": null,
@@ -2506,6 +2519,7 @@
         "The `junk-dimension` rule flags a dimension with two or more non-key columns that are all flags.",
         "A flag is a boolean column, or one named `is_*`, `has_*`, `can_*`, `*_flag` or `*_ind`.",
         "The `conformed-dimension` rule flags a fact that has dimensions and shares none of them with any other fact.",
+        "The `conformed-dimension` rule runs only on a schema that looks like a warehouse. [[REQ-DATAMODEL-922]]",
         "The `many-to-many` rule flags a column named `*_ids`, `*_keys` or `*_codes`, or an array column named like a key, that is not itself a key.",
         "Each new rule has a plain-words term in the glossary, shown when a note of that rule is drawn."
       ],
@@ -2533,23 +2547,23 @@
       "members": [
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:189"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:196"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:218"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:225"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:227"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:234"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:241"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:248"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:262"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:269"
         }
       ],
       "test_exempt": null,
@@ -2750,7 +2764,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:131"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:137"
         },
         {
           "role": "implements",
@@ -2958,6 +2972,73 @@
       ]
     },
     {
+      "id": "REQ-DATAMODEL-922",
+      "layer": "feature",
+      "level": "code",
+      "status": "confirmed",
+      "area": "REQ",
+      "title": "Warehouse advice is given to a warehouse only",
+      "intent": "Four review rules are advice for a data warehouse. On the database behind an application they are wrong: there `customer_id` is the right key. On two public application schemas those rules wrote 25 of 25 and 16 of 16 notes.",
+      "contract": [
+        "`review_tables()` runs `surrogate-key`, `snowflake`, `scd2` and `conformed-dimension` only on a schema that `looks_like_warehouse()`.",
+        "The other six rules run on every schema.",
+        "`looks_like_warehouse()` is true when it finds one sign, and false when it finds none.",
+        "A table named `fact_`, `fct_`, `dim_` or `dimension_`, in any spelling, is a sign.",
+        "A table that another one references and whose single key is a `*_key` or `*_sk` column is a sign.",
+        "A referenced table named `calendar` or `date` is a sign when it holds a year, quarter or month column.",
+        "A fact, dimension or bridge set in the roles file is a sign.",
+        "A role that the classifier inferred is not a sign.",
+        "A dbt project always counts as a warehouse.",
+        "When the rules are skipped, a second subtitle line names them and says that a roles file turns them on."
+      ],
+      "verify": [],
+      "notes": [
+        "`degenerate-dimension` and `junk-dimension` stay on for every schema. They fire rarely, and a table of nothing but its key is worth a look in any database."
+      ],
+      "current_impl": [
+        "`looks_like_warehouse()` and `WAREHOUSE_RULES` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py`.",
+        "`TestWarehouseEvidence` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
+      ],
+      "accept": "CASE-1 — the example schemas\n  Given  the demo, clean, no-prefix and order-process schemas\n  When   `looks_like_warehouse()` is called on each\n  Then   it is true for all four\n\nCASE-2 — an application database\n  Given  an order database keyed by source ids, with an email column and a chain of lookups\n  When   `review_tables()` is run\n  Then   none of the four rules raises an issue, and `grain` still does\n\nCASE-3 — one sign is enough\n  Given  that database with one sign added, and with a lookalike such as an `api_key` table or a calendar of an application\n  When   `looks_like_warehouse()` is called on each\n  Then   it is true for each sign and false for each lookalike\n\nCASE-4 — the roles file decides\n  Given  that database with one table set as a dimension, and with one set as unknown\n  When   `review_tables()` is run on each\n  Then   the first runs all ten rules and the second skips the four\n\nCASE-5 — the diagram says so\n  Given  that database, the same with a roles file, and a warehouse\n  When   `graph_from_tables()` is called on each\n  Then   only the first has the line about skipped checks, and its scene passes the gates\n\nCASE-6 — dbt\n  Given  the dbt example, whose tables show no sign\n  When   `scene_from_dbt()` draws it\n  Then   the surrogate-key note is drawn and no check is reported as skipped",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "ARCH-DATAMODEL-036"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:290"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [
+        {
+          "signal": "untested",
+          "advice": "Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal."
+        }
+      ],
+      "clauses": 6,
+      "covered": 6,
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 10 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        }
+      ]
+    },
+    {
       "id": "REQ-EXCALIDRAW-849",
       "layer": "feature",
       "level": "code",
@@ -3011,7 +3092,17 @@
       "risks": [],
       "clauses": 5,
       "covered": 5,
-      "clarify": []
+      "clarify": [
+        {
+          "rule": "case-monoculture",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "5 of 5 Given lines open on the same word (\"scene\"). Do the cases cover the other kinds of input a caller can supply?",
+          "suggest": "Read the Givens in context: a repeated word need not be a repeated kind of input. Add a case from the caller's side only if a kind is missing."
+        }
+      ]
     },
     {
       "id": "REQ-EXCALIDRAW-859",
@@ -3381,6 +3472,10 @@
       "ARCH-DATAMODEL-036"
     ],
     [
+      "REQ-DATAMODEL-922",
+      "ARCH-DATAMODEL-036"
+    ],
+    [
       "REQ-EXCALIDRAW-849",
       "ARCH-EXCALIDRAW-033"
     ],
@@ -3731,7 +3826,7 @@
     },
     {
       "month": "2026-12",
-      "count": 9,
+      "count": 10,
       "first": "2026-12-07",
       "last": "2026-12-22",
       "versions": [
@@ -3743,11 +3838,20 @@
         "v2.23.2",
         "v2.24.0",
         "v2.25.0",
-        "v2.25.1"
+        "v2.25.1",
+        "v2.26.0"
       ],
-      "landmark": "v2.25.0",
-      "headline": "Text is larger, small text is reported, and a note's line stays out of other lanes",
+      "landmark": "v2.26.0",
+      "headline": "`data-model` gives data-warehouse advice only to a data warehouse",
       "entries": [
+        {
+          "version": "v2.26.0",
+          "date": "2026-12-22",
+          "headline": "`data-model` gives data-warehouse advice only to a data warehouse",
+          "body": "**`data-model` gives data-warehouse advice only to a data warehouse.** Full edition only; the\ndirectory edition changes its version number alone.\n\n- `surrogate-key`, `snowflake`, `scd2` and `conformed-dimension` run only when the schema shows a\n  sign of a warehouse: a `fact_` or `dim_` table, a referenced table keyed by `*_key` or `*_sk`, a\n  calendar table, or a role set in the roles file. A dbt project always counts as one.\n- **An application database loses those notes.** On the Pagila and Chinook samples they were all\n  the notes there were, 25 and 16. A second subtitle line says the checks were skipped and how to\n  run them.\n- The other six rules run on every schema, as before.\n- A subtitle in a graph description may take several lines.",
+          "first_commit": "2026-12-22",
+          "last_commit": "2026-12-22"
+        },
         {
           "version": "v2.25.1",
           "date": "2026-12-22",
@@ -4126,7 +4230,7 @@
     "clean_files": 27,
     "score": 77,
     "candidates": {
-      "encapsulation": 6,
+      "encapsulation": 7,
       "abstraction": 2,
       "inheritance": 0,
       "polymorphism": 0,
@@ -4171,7 +4275,15 @@
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py",
         "line": 34,
         "name": "graph_from_tables",
-        "detail": "`graph_from_tables` is 84 lines (over 80)"
+        "detail": "`graph_from_tables` is 90 lines (over 80)"
+      },
+      {
+        "pillar": "encapsulation",
+        "kind": "long-parameter-list",
+        "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py",
+        "line": 34,
+        "name": "graph_from_tables",
+        "detail": "`graph_from_tables` takes 7 parameters (over 6)"
       },
       {
         "pillar": "standards",
@@ -4185,7 +4297,7 @@
         "pillar": "encapsulation",
         "kind": "long-parameter-list",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/explain.py",
-        "line": 98,
+        "line": 101,
         "name": "glossary",
         "detail": "`glossary` takes 7 parameters (over 6)"
       },
@@ -4224,18 +4336,18 @@
     }
   },
   "health": {
-    "score": 90,
-    "total": 50,
-    "scored": 50,
+    "score": 88,
+    "total": 51,
+    "scored": 51,
     "healthy": 45,
     "exempt": 0,
     "deprecated": 0,
-    "confirmed": 50,
-    "implemented": 49,
+    "confirmed": 51,
+    "implemented": 50,
     "tested": 44,
     "drafts": 0,
     "orphans": 0,
-    "untested": 5,
+    "untested": 6,
     "open_intent": 0,
     "drift": 0,
     "gate_errors": 0,
@@ -4271,6 +4383,13 @@
       },
       {
         "id": "REQ-DATAMODEL-921",
+        "status": "confirmed",
+        "why": [
+          "not tested"
+        ]
+      },
+      {
+        "id": "REQ-DATAMODEL-922",
         "status": "confirmed",
         "why": [
           "not tested"

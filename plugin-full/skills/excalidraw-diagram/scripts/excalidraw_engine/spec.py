@@ -76,12 +76,13 @@ def _heading(scene, spec):
     top = min(0.0, scene.bounds()[1])
     title, subtitle, takeaway = spec.get("title"), spec.get("subtitle"), spec.get("takeaway")
     lines = [line for line in (subtitle, takeaway) if line]
-    y = top - 54 - 34 * (len(lines) - 1)
+    more = 20 * str(subtitle or "").count("\n")         # a subtitle may take several lines
+    y = top - 54 - 34 * (len(lines) - 1) - more
     if title:
         scene.title(str(title), (40, y - 42 if lines else top - 60), font=30)
     if subtitle:
         scene.label(str(subtitle), (40, y), font=Font(16, align="left"))
-        y += 34
+        y += 34 + more
     if takeaway:
         scene.takeaway(str(takeaway), (40, y))
 

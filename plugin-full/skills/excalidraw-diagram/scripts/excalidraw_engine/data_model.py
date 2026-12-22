@@ -17,7 +17,7 @@ from .classify import classify_tables
 from .dbt import read_dbt
 from .mapping import mapping_markdown
 from .ddl import parse_ddl
-from .review import review_tables
+from .review import looks_like_warehouse, review_tables
 from .roles import parse_roles
 from .sides import best_right, laid_out, spread_star
 from .stars import stars
@@ -32,7 +32,7 @@ NOTE_COLOUR = "yellow"
 
 
 def graph_from_tables(tables, title=None, seed=1, columns=False, overrides=None,
-                      lineage=()):
+                      lineage=(), warehouse=None):
     """A graph description (a dict for scene_from_spec) for `tables`.
 
     Several foreign keys from one table to the same target become one edge labelled
@@ -49,7 +49,10 @@ def graph_from_tables(tables, title=None, seed=1, columns=False, overrides=None,
 
     `lineage` is a list of (model, upstream) pairs (dbt's ref()); each is drawn as a dashed
     line labelled "ref" from the model to what it is built from, unless a foreign key
-    already joins that pair the same way."""
+    already joins that pair the same way.
+
+    `warehouse` says whether the review's warehouse rules run; None lets the schema decide
+    (see review.looks_like_warehouse). When they do not, the subtitle says so."""
     # implements: REQ-DATAMODEL-901
     # implements: REQ-DATAMODEL-904
     # implements: REQ-DATAMODEL-905
@@ -83,7 +86,9 @@ def graph_from_tables(tables, title=None, seed=1, columns=False, overrides=None,
     nodes = [{"id": t.name, "label": _label(t, roles[t.name], columns),
               "fill": explain.role_key(roles[t.name].role)} for t in tables]
     used = {c.role for c in roles.values()}
-    issues = review_tables(tables, roles)
+    if warehouse is None:
+        warehouse = looks_like_warehouse(tables, roles)
+    issues = review_tables(tables, roles, warehouse)
     for n, issue in enumerate(issues, 1):
         note = _free_id("review-note-%d" % n, known)
         nodes.append({"id": note, "label": explain.note_text(issue.rule, issue.message),
@@ -113,7 +118,8 @@ def graph_from_tables(tables, title=None, seed=1, columns=False, overrides=None,
     spec = dict(drawing, subtitle=(
         explain.SUBTITLE + ("" if named or columns else explain.SUBTITLE_NO_COLUMNS)
         + (explain.SUBTITLE_LINEAGE if drawn else "")
-        + (explain.SUBTITLE_NOTES if issues else "")))
+        + (explain.SUBTITLE_NOTES if issues else "")
+        + ("" if warehouse else "\n" + explain.SKIPPED_RULES)))
     return _flipped(spec, fk_edges, best_right(fact_like, lambda far: _flipped(spec, fk_edges, far)))
 
 
@@ -208,6 +214,7 @@ class DrawOptions(object):
     roles_path: a roles file (see roles.parse_roles) that overrides the classification."""
 
     __slots__ = ("name", "offline", "svg", "columns", "roles_path")
+    warehouse = None        # the schema decides which review rules run
 
     def __init__(self, name=None, offline=None, svg=False, columns=False, roles_path=None):
         self.name, self.offline, self.svg, self.columns = name, offline, svg, columns
@@ -219,6 +226,7 @@ class DbtOptions(DrawOptions):
     "ref" line. mapping_path: also write the source-to-target mapping to that path."""
 
     __slots__ = ("mapping_path", "draw_lineage")
+    warehouse = True        # dbt builds the tables of a warehouse, whatever they are called
 
     def __init__(self, mapping_path=None, draw_lineage=False, **drawing):
         DrawOptions.__init__(self, **drawing)
@@ -237,7 +245,8 @@ def _draw(tables, lineage, source, stem, out_dir, opts):
                 raise ValueError("%s: %s" % (opts.roles_path, exc))
     try:
         spec = graph_from_tables(tables, title=opts.name or stem, columns=opts.columns,
-                                 overrides=overrides, lineage=lineage)
+                                 overrides=overrides, lineage=lineage,
+                                 warehouse=opts.warehouse)
     except ValueError as exc:
         raise ValueError("%s: %s" % (opts.roles_path or source, exc))
     # the star layout points facts at dimensions on both sides on purpose, so the

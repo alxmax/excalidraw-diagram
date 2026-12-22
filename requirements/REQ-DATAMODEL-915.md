@@ -23,6 +23,7 @@ Every bullet below is binding.
 - The `junk-dimension` rule flags a dimension with two or more non-key columns that are all flags.
 - A flag is a boolean column, or one named `is_*`, `has_*`, `can_*`, `*_flag` or `*_ind`.
 - The `conformed-dimension` rule flags a fact that has dimensions and shares none of them with any other fact.
+- The `conformed-dimension` rule runs only on a schema that looks like a warehouse. [[REQ-DATAMODEL-922]]
 - The `many-to-many` rule flags a column named `*_ids`, `*_keys` or `*_codes`, or an array column named like a key, that is not itself a key.
 - Each new rule has a plain-words term in the glossary, shown when a note of that rule is drawn.
 
