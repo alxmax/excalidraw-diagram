@@ -38,13 +38,13 @@ def Y(n):
     return 80 + n * 150      # 70px box + 80px vertical gap
 
 inp   = s.box("System description",     (PX, Y(0), PW, BH), paint="input",  font=14)
-expl  = s.box("Explore the system",     (PX, Y(1), PW, BH), paint="step",   font=14)
-plan  = s.box("Plan the layout",        (PX, Y(2), PW, BH), paint="step",   font=14)
-code  = s.box("Write generator script", (PX, Y(3), PW, BH), paint="step",   font=14)
+expl  = s.box("Explore the system\nreads the README, counts files, maps the parts", (PX, Y(1), PW, BH), paint="step",   font=14)
+plan  = s.box("Plan the layout\ncolumns, 80px gaps, no arrow through a box", (PX, Y(2), PW, BH), paint="step",   font=14)
+code  = s.box("Write generator script\ndeclares shapes and arrows, calls save()", (PX, Y(3), PW, BH), paint="step",   font=14)
 run   = s.box("python make_*.py",       (PX, Y(4), PW, BH), paint="engine", font=14)
-valid = s.box("save()  validates",      (PX, Y(5), PW, BH), paint="accent", font=14)
+valid = s.box("save()  validates\n7 gates; both files written on a pass", (PX, Y(5), PW, BH), paint="accent", font=14)
 out   = s.box(".excalidraw  +  .html",  (PX, Y(6), PW, BH), paint="output", font=14)
-deliv = s.box("3-point delivery",       (PX, Y(7), PW, BH), paint="step",   font=14)
+deliv = s.box("3-point delivery\nwhat it shows, how to read it, the colours", (PX, Y(7), PW, BH), paint="step",   font=14)
 
 # the headline path carries the accent; everything beside it stays quiet
 for a, b in zip(
@@ -61,18 +61,6 @@ s.path(
      (PX, Y(2) + BH // 2)],
     paint=Paint(stroke="grey", dashed=True), label="fix → retry",
 )
-
-# Step annotations (text labels, below each box; exempt from overlap check)
-s.label("reads README, counts source files, maps components + edges",
-        (PX, Y(1) + BH + 6), font=Font(14, align="left"))
-s.label("columns · ≥80px gaps · no arrow crosses an unrelated box",
-        (PX, Y(2) + BH + 6), font=Font(14, align="left"))
-s.label("imports excalidraw_builder.py; declares shapes + arrows; calls save()",
-        (PX, Y(3) + BH + 6), font=Font(14, align="left"))
-s.label("save() runs 3 gates; pass → both files written",
-        (PX, Y(5) + BH + 6), font=Font(14, align="left"))
-s.label("what it shows · how to read it · colour legend",
-        (PX, Y(7) + BH + 6), font=Font(14, align="left"))
 
 # ── Right panel A: Exploration alternatives (aligned with EXPLORE) ─────────
 RX = PX + PW + 200   # = 900  (wide enough that the side-panel labels clear)
@@ -119,7 +107,7 @@ gate_boxes = s.row(
      ("Legend coverage\n→ warn / error", CHECK)],
     (RX, Y(5)), gap=12, cell={"size": (150, BH), "font": 15},
 )
-gate_frame = s.enclose(gate_boxes, pad=12, label="save() checks")
+gate_frame = s.enclose(gate_boxes, pad=12, label="three of the seven gates")
 s.arrow(valid, gate_frame, paint=DASHED, elbow=True)
 
 # ── Colour legend ─────────────────────────────────────────────────────────
