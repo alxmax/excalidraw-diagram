@@ -90,6 +90,11 @@ def self_key_line(names):
     return "points at itself: %s" % ", ".join(names)
 
 
+def partitions_line(count):
+    """The line in a table's box for the pieces it is stored in."""
+    return "in %d partition%s" % (count, "" if count == 1 else "s")
+
+
 def glossary(tables, roles, issues, columns, lineage_drawn, outside=False, self_keys=False):
     """[[term, meaning]] for everything the diagram shows, then why each table has its role.
 
@@ -104,6 +109,9 @@ def glossary(tables, roles, issues, columns, lineage_drawn, outside=False, self_
     if self_keys:
         rows.append(["Points at itself", "a key that names another row of the same table, such as "
                                          "an employee's manager; no arrow is drawn for it"])
+    if any(t.partitions for t in tables):
+        rows.append(["In N partitions", "one table that the database stores in N pieces, such as "
+                                        "one for each month; it is drawn once"])
     rows += [list(_ROLE_TERM[r]) for r in used]
     if columns:
         rows += [["PK (primary key)", "the column that identifies one row of its own table"],

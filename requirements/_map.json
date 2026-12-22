@@ -30,7 +30,9 @@
         "Tables the rules could not place and nothing joins are framed as outside the star, and a routed line is not drawn like a review link. [[REQ-DATAMODEL-914]]",
         "Tables changed after they are created, and SQL Server's own script format, are read too. [[REQ-DATAMODEL-917]]",
         "A large schema is drawn whole and once more per fact, and no label is allowed to stop it. [[REQ-DATAMODEL-918]]",
-        "One fact with many dimensions has them on both sides, so its arrows stay straight. [[REQ-DATAMODEL-919]]"
+        "One fact with many dimensions has them on both sides, so its arrows stay straight. [[REQ-DATAMODEL-919]]",
+        "Names written in CamelCase are recognised like snake_case ones. [[REQ-DATAMODEL-920]]",
+        "The partitions of a table are drawn as that one table. [[REQ-DATAMODEL-921]]"
       ],
       "verify": [],
       "notes": [
@@ -72,7 +74,9 @@
         "REQ-DATAMODEL-916",
         "REQ-DATAMODEL-917",
         "REQ-DATAMODEL-918",
-        "REQ-DATAMODEL-919"
+        "REQ-DATAMODEL-919",
+        "REQ-DATAMODEL-920",
+        "REQ-DATAMODEL-921"
       ],
       "members": [
         {
@@ -1619,7 +1623,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:350"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:421"
         }
       ],
       "test_exempt": null,
@@ -1688,7 +1692,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:268"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:270"
         }
       ],
       "test_exempt": null,
@@ -1756,7 +1760,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/classify.py:176"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/classify.py:180"
         }
       ],
       "test_exempt": null,
@@ -1791,7 +1795,8 @@
         "The `surrogate-key` rule flags a dimension whose key is missing, composite or named like a source id instead of `*_key` or `*_sk`.",
         "The `scd2` rule flags a dimension with a changing attribute but no `valid_from` and `valid_to`, or with only one of them.",
         "A changing attribute is one of address, email, phone, status, tier, plan, manager, department, job title, salary, segment; two place names from city, country, region also count.",
-        "Key columns, and the entity's own name column such as `department_name` in `department`, are never changing attributes.",
+        "Place names do not count in a table of places, such as `dim_geography`, and an IP address is not an address.",
+        "Key columns, and the entity's own name column such as `department_name` in `department` or `dim_department`, are never changing attributes.",
         "The `orphan-fk` rule flags a foreign key to a table, or to a column, that does not exist.",
         "The `snowflake` rule flags a dimension referenced by another dimension, and calls the chain deep from two levels down; an outrigger shared by two dimensions is not flagged."
       ],
@@ -1821,7 +1826,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:276"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:284"
         }
       ],
       "test_exempt": null,
@@ -1837,7 +1842,7 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "There are 8 clauses and 7 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "question": "There are 9 clauses and 7 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
@@ -1993,7 +1998,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/classify.py:177"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/classify.py:181"
         },
         {
           "role": "implements",
@@ -2055,7 +2060,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:290"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:292"
         },
         {
           "role": "implements",
@@ -2239,7 +2244,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:291"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:293"
         }
       ],
       "test_exempt": null,
@@ -2303,7 +2308,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/explain.py:99"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/explain.py:104"
         }
       ],
       "test_exempt": null,
@@ -2363,7 +2368,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:292"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:294"
         }
       ],
       "test_exempt": null,
@@ -2528,23 +2533,23 @@
       "members": [
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:183"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:189"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:211"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:218"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:220"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:227"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:234"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:241"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:255"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:262"
         }
       ],
       "test_exempt": null,
@@ -2607,7 +2612,7 @@
       "members": [
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/classify.py:143"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/classify.py:146"
         }
       ],
       "test_exempt": null,
@@ -2683,7 +2688,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:351"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:422"
         }
       ],
       "test_exempt": null,
@@ -2838,6 +2843,117 @@
           "quote": "",
           "question": "3 of 4 Given lines open on the same word (\"fact\"). Do the cases cover the other kinds of input a caller can supply?",
           "suggest": "Read the Givens in context: a repeated word need not be a repeated kind of input. Add a case from the caller's side only if a kind is missing."
+        }
+      ]
+    },
+    {
+      "id": "REQ-DATAMODEL-920",
+      "layer": "feature",
+      "level": "code",
+      "status": "confirmed",
+      "area": "REQ",
+      "title": "CamelCase names mean the same as snake_case ones",
+      "intent": "SQL Server schemas write CustomerKey where others write customer_key. Rules that know one spelling raise false alarms on the other, and miss its fact tables.",
+      "contract": [
+        "`snake(name)` splits a name into lower-case words joined by underscores, and keeps a run of capitals such as `IP` as one word.",
+        "`classify_tables()` and `review_tables()` recognise table and column names in that form.",
+        "`parse_ddl()` keeps the spelling of an unquoted name for the rules, although it folds the name to lower case.",
+        "The diagram and the findings show each name as `parse_ddl()` stores it, never split into words."
+      ],
+      "verify": [],
+      "notes": [],
+      "current_impl": [
+        "`snake()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/names.py`, called through `Table.words()` in `ddl.py`.",
+        "`TestNames` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
+      ],
+      "accept": "CASE-1 — words\n  Given  names in CamelCase, snake_case and capitals, one with an acronym\n  When   `snake()` is called on each\n  Then   each gives the same lower-case words\n\nCASE-2 — the same roles\n  Given  one star schema written in snake_case, and in CamelCase with brackets, quotes and neither\n  When   `classify_tables()` is run on each\n  Then   every table has the same role and confidence in all four\n\nCASE-3 — no false alarm\n  Given  that star, which has surrogate keys and a full history\n  When   `review_tables()` is run on each spelling\n  Then   no issue is returned\n\nCASE-4 — a real problem is still found\n  Given  the CamelCase star with half a history, and with a source id as its key\n  When   `review_tables()` is run on each\n  Then   the first raises `scd2` and the second raises `surrogate-key`\n\nCASE-5 — names are shown as stored\n  Given  a bracketed CamelCase table and an unquoted one\n  When   `parse_ddl()` reads them\n  Then   the first keeps its capitals and the second is lower case",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "ARCH-DATAMODEL-036"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/names.py:15"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [
+        {
+          "signal": "untested",
+          "advice": "Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal."
+        }
+      ],
+      "clauses": 5,
+      "covered": 5,
+      "clarify": []
+    },
+    {
+      "id": "REQ-DATAMODEL-921",
+      "layer": "feature",
+      "level": "code",
+      "status": "confirmed",
+      "area": "REQ",
+      "title": "Partitions are drawn as the one table they belong to",
+      "intent": "A database dump lists every monthly partition as a table. Drawn one by one they bury the model: one public schema became 72 boxes, 55 of them the same payment table.",
+      "contract": [
+        "`parse_ddl()` reads PostgreSQL's `ATTACH PARTITION` and `CREATE TABLE ... PARTITION OF`, and returns the partitioned table without its partitions.",
+        "The partitioned table takes the foreign keys of its partitions, each once.",
+        "A foreign key that points at a partition points at the partitioned table instead.",
+        "A partition's primary key is not given to the partitioned table, because it makes a row unique in that partition alone.",
+        "`parse_ddl()` raises `ValueError` when a `PARTITION OF` names a table the script does not define.",
+        "`parse_ddl()` keeps a table attached to an undefined table as an ordinary one.",
+        "The box of a partitioned table states its number of partitions, and the glossary explains the line."
+      ],
+      "verify": [],
+      "notes": [],
+      "current_impl": [
+        "`_partition()` and `_fold_partitions()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py`.",
+        "`TestPartitions` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
+      ],
+      "accept": "CASE-1 — attached partitions\n  Given  a payment table with three attached partitions, each with the same foreign key\n  When   `parse_ddl()` reads the script\n  Then   one payment table is returned, with three partitions and that key once\n\nCASE-2 — PARTITION OF\n  Given  partitions made with `PARTITION OF`, one split further, and a key that points at one\n  When   `parse_ddl()` reads the script\n  Then   only the partitioned table remains, and the key points at it\n\nCASE-3 — an undefined parent\n  Given  a `PARTITION OF` and an `ATTACH PARTITION` that name a table the script does not define\n  When   `parse_ddl()` reads each\n  Then   the first raises `ValueError` naming both tables, and the second keeps its table\n\nCASE-4 — the box states the count\n  Given  the payment table with three partitions, and the same table with none\n  When   `graph_from_tables()` is called on each\n  Then   only the first box and glossary mention partitions",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "ARCH-DATAMODEL-036"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/ddl.py:336"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [
+        {
+          "signal": "untested",
+          "advice": "Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal."
+        }
+      ],
+      "clauses": 4,
+      "covered": 4,
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 7 clauses and 4 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
     },
@@ -3257,6 +3373,14 @@
       "ARCH-DATAMODEL-036"
     ],
     [
+      "REQ-DATAMODEL-920",
+      "ARCH-DATAMODEL-036"
+    ],
+    [
+      "REQ-DATAMODEL-921",
+      "ARCH-DATAMODEL-036"
+    ],
+    [
       "REQ-EXCALIDRAW-849",
       "ARCH-EXCALIDRAW-033"
     ],
@@ -3607,7 +3731,7 @@
     },
     {
       "month": "2026-12",
-      "count": 8,
+      "count": 9,
       "first": "2026-12-07",
       "last": "2026-12-22",
       "versions": [
@@ -3618,11 +3742,20 @@
         "v2.23.1",
         "v2.23.2",
         "v2.24.0",
-        "v2.25.0"
+        "v2.25.0",
+        "v2.25.1"
       ],
       "landmark": "v2.25.0",
       "headline": "Text is larger, small text is reported, and a note's line stays out of other lanes",
       "entries": [
+        {
+          "version": "v2.25.1",
+          "date": "2026-12-22",
+          "headline": "`data-model` reads CamelCase names and draws a partitioned table once",
+          "body": "**`data-model` reads CamelCase names and draws a partitioned table once.** Full edition only;\nthe directory edition changes its version number alone.\n\n- `CustomerKey`, `StartDate` and `DimProduct` are recognised like `customer_key`, `start_date`\n  and `dim_product`, with or without brackets. On Microsoft's AdventureWorksDW sample, review\n  notes fell from 29 to 11, and `FactInternetSales` is now a fact instead of unknown.\n  **Roles, confidences and notes change for a schema written in CamelCase.**\n- PostgreSQL partitions are drawn as the table they belong to, whose box says how many there are.\n  The Pagila sample went from 72 tables to 17. `CREATE TABLE ... PARTITION OF` used to be an error.\n- The `scd2` rule no longer flags the name column of a `dim_` table (`department_name` in\n  `dim_department`), the places in a table of places, or an IP address.",
+          "first_commit": "2026-12-22",
+          "last_commit": "2026-12-22"
+        },
         {
           "version": "v2.25.0",
           "date": "2026-12-22",
@@ -3989,9 +4122,9 @@
     }
   ],
   "design": {
-    "files": 34,
-    "clean_files": 26,
-    "score": 76,
+    "files": 35,
+    "clean_files": 27,
+    "score": 77,
     "candidates": {
       "encapsulation": 6,
       "abstraction": 2,
@@ -4052,7 +4185,7 @@
         "pillar": "encapsulation",
         "kind": "long-parameter-list",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/explain.py",
-        "line": 93,
+        "line": 98,
         "name": "glossary",
         "detail": "`glossary` takes 7 parameters (over 6)"
       },
@@ -4091,18 +4224,18 @@
     }
   },
   "health": {
-    "score": 94,
-    "total": 48,
-    "scored": 48,
+    "score": 90,
+    "total": 50,
+    "scored": 50,
     "healthy": 45,
     "exempt": 0,
     "deprecated": 0,
-    "confirmed": 48,
-    "implemented": 47,
+    "confirmed": 50,
+    "implemented": 49,
     "tested": 44,
     "drafts": 0,
     "orphans": 0,
-    "untested": 3,
+    "untested": 5,
     "open_intent": 0,
     "drift": 0,
     "gate_errors": 0,
@@ -4124,6 +4257,20 @@
       },
       {
         "id": "REQ-DATAMODEL-916",
+        "status": "confirmed",
+        "why": [
+          "not tested"
+        ]
+      },
+      {
+        "id": "REQ-DATAMODEL-920",
+        "status": "confirmed",
+        "why": [
+          "not tested"
+        ]
+      },
+      {
+        "id": "REQ-DATAMODEL-921",
         "status": "confirmed",
         "why": [
           "not tested"

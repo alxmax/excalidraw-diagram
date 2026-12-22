@@ -14,13 +14,19 @@ table would collide; that is rejected as a duplicate rather than merged.
 
 import re
 
+from .names import snake
+
 _Q = r'(?:"[^"]+"|`[^`]+`|\[[^\]]+\]|[A-Za-z_][\w$]*)'
 _QNAME = r"%s(?:\s*\.\s*%s)*" % (_Q, _Q)
 _OPT = re.I | re.S
 
-_CREATE = re.compile(
+_NEW_TABLE = (
     r"^\s*CREATE\s+(?:OR\s+REPLACE\s+)?(?:(?:GLOBAL\s+|LOCAL\s+)?(?:TEMP|TEMPORARY)\s+"
-    r"|UNLOGGED\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>%s)\s*(?=\()" % _QNAME, _OPT)
+    r"|UNLOGGED\s+)?TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?P<name>%s)" % _QNAME)
+_CREATE = re.compile(_NEW_TABLE + r"\s*(?=\()", _OPT)
+# PostgreSQL's two ways to say that a table is a piece of another one
+_PARTITION_OF = re.compile(_NEW_TABLE + r"\s+PARTITION\s+OF\s+(?P<parent>%s)" % _QNAME, _OPT)
+_ATTACH = re.compile(r"^\s*ATTACH\s+PARTITION\s+(?P<child>%s)" % _QNAME, _OPT)
 _ALTER = re.compile(
     r"^\s*ALTER\s+TABLE\s+(?:ONLY\s+)?(?:IF\s+EXISTS\s+)?(?P<name>%s)\s+(?P<actions>.+)$"
     % _QNAME, _OPT)
@@ -94,13 +100,20 @@ class ForeignKey(object):
 
 
 class Table(object):
-    """A parsed table: ordered columns, the primary key's column names, its FKs."""
+    """A parsed table: ordered columns, the primary key's column names, its FKs, how many
+    partitions it is stored in, and how the script spelled each name before folding it."""
 
-    __slots__ = ("name", "columns", "primary_key", "foreign_keys")
+    __slots__ = ("name", "columns", "primary_key", "foreign_keys", "partitions", "spelling")
 
     def __init__(self, name):
         self.name, self.columns = name, []
         self.primary_key, self.foreign_keys = [], []
+        self.partitions, self.spelling = 0, {}
+
+    def words(self, name):
+        """`name` (this table's, a column's or a referenced table's) as snake_case words,
+        from its spelling in the script: an unquoted CustomerKey is stored as customerkey."""
+        return snake(self.spelling.get(name, name))
 
     def column(self, name):
         """The Column called `name`, or None."""
@@ -116,6 +129,13 @@ def _ident(text):
     if last[0] in '"`[':
         return last[1:-1]
     return last.lower()
+
+
+def _named(text, table):
+    """_ident(text), with the spelling it had recorded on `table`."""
+    name = _ident(text)
+    table.spelling.setdefault(name, re.findall(_Q, text)[-1].strip('"`[]'))
+    return name
 
 
 def _names(text):
@@ -242,7 +262,7 @@ def _constraint(item, table):
         table.primary_key = _names(pk.group("cols"))
     elif fk:
         table.foreign_keys.append(ForeignKey(
-            _names(fk.group("cols")), _ident(fk.group("ref")),
+            _names(fk.group("cols")), _named(fk.group("ref"), table),
             _names(fk.group("rcols") or "")))
     return bool(pk or fk)
 
@@ -251,7 +271,7 @@ def _column(item, table):
     m = _COLUMN.match(item)
     if not m or _KEY_WORD.match(item):
         raise ValueError("table %s: cannot read the column or key %r" % (table.name, item.strip()))
-    name, rest = _ident(m.group("name")), m.group("rest")
+    name, rest = _named(m.group("name"), table), m.group("rest")
     code = _without_literals(rest)
     end = _TYPE_END.search(" " + code)
     type_ = " ".join((" " + rest)[:end.start()].split()) if end else " ".join(rest.split())
@@ -268,7 +288,7 @@ def _inline_key(name, code, table):
     ref = _INLINE_REF.search(code)
     if ref:
         table.foreign_keys.append(ForeignKey(
-            [name], _ident(ref.group("ref")), _names(ref.group("rcols") or "")))
+            [name], _named(ref.group("ref"), table), _names(ref.group("rcols") or "")))
 
 
 def _create(statement, found):
@@ -276,9 +296,7 @@ def _create(statement, found):
     if not m:
         raise ValueError("cannot read this CREATE TABLE (a column list is required): %s"
                          % _head(statement))
-    table = Table(_ident(m.group("name")))
-    if table.name in found:
-        raise ValueError("table %s is defined twice" % table.name)
+    table = _new_table(m.group("name"), found)
     for item in _split(_body(statement, m.end()), ","):
         item = item.strip()
         if not item or _IGNORED_ITEM.match(item) or _constraint(item, table):
@@ -286,7 +304,60 @@ def _create(statement, found):
         _column(item, table)
     if not table.columns:
         raise ValueError("table %s has no columns" % table.name)
+
+
+def _new_table(text, found):
+    """An empty Table for the name `text`, added to `found`."""
+    table = Table(_ident(text))
+    if table.name in found:
+        raise ValueError("table %s is defined twice" % table.name)
+    _named(text, table)
     found[table.name] = table
+    return table
+
+
+def _partition(statement, found, parents):
+    """Note in `parents` ({partition: the table it is a piece of}) what `statement` says about
+    one; True when it is a CREATE TABLE ... PARTITION OF, which has no column list to read."""
+    created = _PARTITION_OF.match(statement)
+    if created:
+        parents[_new_table(created.group("name"), found).name] = _ident(created.group("parent"))
+        return True
+    altered = _ALTER.match(statement)
+    attached = altered and _ATTACH.match(altered.group("actions"))
+    if attached:
+        parents[_ident(attached.group("child"))] = _ident(altered.group("name"))
+    return False
+
+
+def _fold_partitions(found, parents):
+    """Replace every partition by the table it is a piece of, which takes its foreign keys and
+    counts it. A primary key stays behind: it makes a row unique in its partition alone."""
+    # implements: REQ-DATAMODEL-921
+    whole = {}
+    for child, root in parents.items():
+        for _ in parents:                       # a partition may itself be partitioned
+            root = parents.get(root, root)
+        if root in found and root not in parents:
+            whole[child] = root
+        elif child in found and not found[child].columns:
+            raise ValueError("table %s is a partition of %s, which no CREATE TABLE defines"
+                             % (child, parents[child]))
+    for child, root in whole.items():
+        piece, table = found.pop(child, None), found[root]
+        if piece is None:
+            continue
+        table.partitions += child not in parents.values()
+        table.foreign_keys += piece.foreign_keys
+        for name, spelled in piece.spelling.items():
+            table.spelling.setdefault(name, spelled)
+    for table in found.values():
+        keys = {}
+        for fk in table.foreign_keys:
+            fk.ref_table = whole.get(fk.ref_table, fk.ref_table)
+            keys.setdefault((tuple(fk.columns), fk.ref_table), fk)
+        if table.partitions:
+            table.foreign_keys = list(keys.values())
 
 
 def _alter(statement, found):
@@ -349,17 +420,20 @@ def parse_ddl(sql):
     defined twice, an ALTER TABLE names an unknown table, or the script defines no table."""
     # implements: REQ-DATAMODEL-900
     # implements: REQ-DATAMODEL-917
-    found = {}
+    found, parents = {}, {}
     for statement in _statements(sql):
         head, before = statement.lstrip()[:12].upper(), _count_keys(found)
         if head.startswith("CREATE"):
             if re.match(r"CREATE\s+(?:OR\s+REPLACE\s+)?(?:(?:GLOBAL\s+|LOCAL\s+)?"
                         r"(?:TEMP|TEMPORARY)\s+|UNLOGGED\s+)?TABLE\b", statement.lstrip(), _OPT):
-                _create(statement, found)
+                if not _partition(statement, found, parents):
+                    _create(statement, found)
                 _all_read(statement, _count_keys(found) - before)
         elif re.match(r"ALTER\s+TABLE\b", statement.lstrip(), _OPT):
+            _partition(statement, found, parents)
             _alter(statement, found)
             _all_read(statement, _count_keys(found) - before)
     if not found:
         raise ValueError("no CREATE TABLE statement found")
+    _fold_partitions(found, parents)
     return list(found.values())

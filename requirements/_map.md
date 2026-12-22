@@ -1,9 +1,9 @@
 ---
-generated: 2026-12-21
+generated: 2026-12-22
 engine: 2026-11-02.2
-nodes: 48
+nodes: 50
 edges: 6
-design pass-rate: 76% (26/34 source files without a design candidate)
+design pass-rate: 77% (27/35 source files without a design candidate)
 ---
 
 # Requirement Map
@@ -61,6 +61,8 @@ graph LR
     REQ_DATAMODEL_917["Altered tables, SQL Server scripts, and no foreign key left unread<br><small>REQ-DATAMODEL-917</small>"]
     REQ_DATAMODEL_918["A large schema: one picture of all of it, and one per fact<br><small>REQ-DATAMODEL-918</small>"]
     REQ_DATAMODEL_919["One fact with many dimensions, drawn with straight arrows<br><small>REQ-DATAMODEL-919</small>"]
+    REQ_DATAMODEL_920["CamelCase names mean the same as snake_case ones<br><small>REQ-DATAMODEL-920</small>"]
+    REQ_DATAMODEL_921["Partitions are drawn as the one table they belong to<br><small>REQ-DATAMODEL-921</small>"]
     REQ_EXCALIDRAW_849["Colour and term keys: legend() and glossary()<br><small>REQ-EXCALIDRAW-849</small>"]
     REQ_EXCALIDRAW_859["Flipped edges: a source laid out beyond its target<br><small>REQ-EXCALIDRAW-859</small>"]
     REQ_EXCALIDRAW_863["pack(): nothing asked for is missing from the drawing<br><small>REQ-EXCALIDRAW-863</small>"]
@@ -132,7 +134,7 @@ _Area-level coupling: one box per area (N caps), arrow A->B = some capability in
 ```mermaid
 graph LR
   a_ARCH["ARCH<br><small>7 caps</small>"]
-  a_REQ["REQ<br><small>40 caps</small>"]
+  a_REQ["REQ<br><small>42 caps</small>"]
   a_misc["misc<br><small>1 caps</small>"]
 ```
 
@@ -146,10 +148,14 @@ graph LR
     REQ_DATAMODEL_914["Three kinds of line and one frame for what is outside the star<br><small>REQ-DATAMODEL-914</small><br>untested"]
     REQ_DATAMODEL_915["Five more review rules: key types, dimensions, shared dimensions, lists of keys<br><small>REQ-DATAMODEL-915</small><br>untested"]
     REQ_DATAMODEL_916["A keys-only table joining two: bridge or factless fact<br><small>REQ-DATAMODEL-916</small><br>untested"]
+    REQ_DATAMODEL_920["CamelCase names mean the same as snake_case ones<br><small>REQ-DATAMODEL-920</small><br>untested"]
+    REQ_DATAMODEL_921["Partitions are drawn as the one table they belong to<br><small>REQ-DATAMODEL-921</small><br>untested"]
   end
   style REQ_DATAMODEL_914 fill:#fff9c4,stroke:#aa0,color:#550
   style REQ_DATAMODEL_915 fill:#fff9c4,stroke:#aa0,color:#550
   style REQ_DATAMODEL_916 fill:#fff9c4,stroke:#aa0,color:#550
+  style REQ_DATAMODEL_920 fill:#fff9c4,stroke:#aa0,color:#550
+  style REQ_DATAMODEL_921 fill:#fff9c4,stroke:#aa0,color:#550
 ```
 
 ### Risk Table
@@ -159,3 +165,5 @@ graph LR
 | REQ-DATAMODEL-914 | confirmed | 1 | 0 | untested | Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal. |
 | REQ-DATAMODEL-915 | confirmed | 5 | 0 | untested | Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal. |
 | REQ-DATAMODEL-916 | confirmed | 1 | 0 | untested | Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal. |
+| REQ-DATAMODEL-920 | confirmed | 1 | 0 | untested | Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal. |
+| REQ-DATAMODEL-921 | confirmed | 1 | 0 | untested | Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal. |

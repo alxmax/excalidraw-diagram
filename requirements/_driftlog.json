@@ -2,8 +2,8 @@
   "_schema": 1,
   "accepted": {
     "ARCH-DATAMODEL-036": {
-      "hash": "0f9cbf5c09b4",
-      "reason": "one fact's dimensions go on both sides, so its arrows stay straight"
+      "hash": "7269839b565c",
+      "reason": "scd2 skips an entity's own name behind a dim_ prefix, places in a table of places and IP addresses; CamelCase names and partitions added"
     },
     "ARCH-EXCALIDRAW-030": {
       "hash": "d6cc8ab05de6",
@@ -40,6 +40,10 @@
     "REQ-DATAMODEL-902": {
       "hash": "5891f69e4f1d",
       "reason": "ten review rules (915), keys-only table joining two (916), ARCH-036 and 903 wording"
+    },
+    "REQ-DATAMODEL-903": {
+      "hash": "a03e5d622a54",
+      "reason": "scd2 skips an entity's own name behind a dim_ prefix, places in a table of places and IP addresses; CamelCase names and partitions added"
     },
     "REQ-DATAMODEL-913": {
       "hash": "73066c755b47",

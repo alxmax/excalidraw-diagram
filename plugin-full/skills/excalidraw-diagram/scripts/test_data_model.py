@@ -8,6 +8,7 @@ import contextlib
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -26,6 +27,7 @@ from excalidraw_engine.dbt import read_dbt  # noqa: E402
 from excalidraw_engine.ddl import Column, ForeignKey, Table, parse_ddl  # noqa: E402
 from excalidraw_engine.mapping import mapping_markdown  # noqa: E402
 from excalidraw_engine.miniyaml import parse_yaml  # noqa: E402
+from excalidraw_engine.names import snake  # noqa: E402
 from excalidraw_engine.review import review_tables  # noqa: E402
 from excalidraw_engine import data_model, sides, stars  # noqa: E402
 from excalidraw_engine.scene import Scene  # noqa: E402
@@ -620,6 +622,107 @@ class TestMoreReviewRules(unittest.TestCase):
                      "many-to-many"):
             self.assertIn(rule, explain._RULE_TERM)
             self.assertTrue(explain._RULE_TERM[rule][1].strip())
+
+
+class TestNames(unittest.TestCase):
+    """REQ-DATAMODEL-920: a name means the same in CamelCase and in snake_case."""
+
+    # the same star three times: only the spelling of its names differs
+    SNAKE = (
+        "CREATE TABLE dim_product (product_key int PRIMARY KEY, product_name varchar(40),"
+        " status varchar(9), start_date date, end_date date);"
+        "CREATE TABLE dim_geography (geography_key int PRIMARY KEY, city varchar(30),"
+        " region varchar(30), ip_address_locator varchar(15));"
+        "CREATE TABLE dim_department (department_key int PRIMARY KEY, department_name varchar(40));"
+        "CREATE TABLE fact_sales (sales_order_number varchar(20) PRIMARY KEY,"
+        " product_key int REFERENCES dim_product (product_key),"
+        " geography_key int REFERENCES dim_geography (geography_key),"
+        " department_key int REFERENCES dim_department (department_key),"
+        " tracking_number varchar(25), sales_amount numeric);")
+
+    @staticmethod
+    def _camel(quote):
+        def name(m):
+            return quote % "".join(w.capitalize() for w in m.group().split("_"))
+        return re.sub(r"\b[a-z]+(?:_[a-z]+)+\b", name, TestNames.SNAKE)
+
+    def test_a_name_is_split_into_words(self):  # verifies: REQ-DATAMODEL-920#CASE-1
+        for name, words in (("CustomerKey", "customer_key"), ("customer_key", "customer_key"),
+                            ("CUSTOMER_KEY", "customer_key"), ("IPAddress", "ip_address"),
+                            ("OrderID", "order_id"), ("AddressLine1", "address_line1")):
+            self.assertEqual(snake(name), words)
+
+    def test_camel_case_gets_the_same_roles(self):  # verifies: REQ-DATAMODEL-920#CASE-2
+        want = [(c.role, c.confidence) for c in classify_tables(parse_ddl(self.SNAKE)).values()]
+        self.assertEqual([role for role, _ in want], ["dimension"] * 3 + ["fact"])
+        for quote in ("[%s]", '"%s"', "%s"):
+            got = classify_tables(parse_ddl(self._camel(quote)))
+            self.assertEqual([(c.role, c.confidence) for c in got.values()], want, quote)
+
+    def test_camel_case_raises_no_alarm_of_its_own(self):  # verifies: REQ-DATAMODEL-920#CASE-3
+        for sql in (self.SNAKE, self._camel("[%s]"), self._camel("%s")):
+            self.assertEqual(_review(sql), [])
+
+    def test_a_real_problem_is_found_in_camel_case(self):  # verifies: REQ-DATAMODEL-920#CASE-4
+        sql = self._camel("[%s]")
+        self.assertIn(("DimProduct", "scd2"), _review(sql.replace(", [EndDate] date", "")))
+        self.assertIn(("DimProduct", "surrogate-key"), _review(sql.replace("ProductKey", "ProductId")))
+
+    def test_the_diagram_keeps_the_scripts_own_names(self):  # verifies: REQ-DATAMODEL-920#CASE-5
+        self.assertEqual([t.name for t in parse_ddl("CREATE TABLE [DimX] (a int);"
+                                                    "CREATE TABLE DimY (a int);")], ["DimX", "dimy"])
+
+
+class TestPartitions(unittest.TestCase):
+    """REQ-DATAMODEL-921: the partitions of a table are drawn as that one table."""
+
+    BASE = ("CREATE TABLE customer (customer_id int PRIMARY KEY, name varchar(20));"
+            "CREATE TABLE payment (payment_id int, customer_id int, amount numeric, paid date)"
+            " PARTITION BY RANGE (paid);")
+    ATTACHED = BASE + "".join(
+        "CREATE TABLE payment_%d (payment_id int, customer_id int, amount numeric, paid date);"
+        "ALTER TABLE ONLY public.payment ATTACH PARTITION public.payment_%d FOR VALUES FROM ('a') TO ('b');"
+        "ALTER TABLE ONLY payment_%d ADD CONSTRAINT k%d FOREIGN KEY (customer_id)"
+        " REFERENCES customer(customer_id);" % (n, n, n, n) for n in (1, 2, 3))
+
+    def test_attached_partitions_become_one_table(self):  # verifies: REQ-DATAMODEL-921#CASE-1
+        t = _tables(self.ATTACHED)
+        self.assertEqual(sorted(t), ["customer", "payment"])
+        self.assertEqual(t["payment"].partitions, 3)
+        self.assertEqual([(f.columns, f.ref_table) for f in t["payment"].foreign_keys],
+                         [(["customer_id"], "customer")])
+
+    def test_partition_of_is_read(self):  # verifies: REQ-DATAMODEL-921#CASE-2
+        t = _tables(self.BASE +
+                    "CREATE TABLE p1 PARTITION OF payment FOR VALUES FROM ('a') TO ('b')"
+                    " PARTITION BY LIST (customer_id);"
+                    "CREATE TABLE p1a PARTITION OF p1 FOR VALUES IN (1);"
+                    "CREATE TABLE p2 PARTITION OF public.payment DEFAULT;"
+                    "ALTER TABLE p1a ADD FOREIGN KEY (customer_id) REFERENCES customer;"
+                    "CREATE TABLE refund (payment_id int REFERENCES p2 (payment_id));")
+        self.assertEqual(sorted(t), ["customer", "payment", "refund"])
+        self.assertEqual(t["payment"].partitions, 2)        # p1 is only split further
+        self.assertEqual([f.ref_table for f in t["payment"].foreign_keys], ["customer"])
+        self.assertEqual([f.ref_table for f in t["refund"].foreign_keys], ["payment"])
+
+    def test_a_partition_of_an_unknown_table(self):  # verifies: REQ-DATAMODEL-921#CASE-3
+        with self.assertRaisesRegex(ValueError, "p1 is a partition of gone"):
+            parse_ddl(self.BASE + "CREATE TABLE p1 PARTITION OF gone DEFAULT;")
+        kept = _tables(self.BASE + "CREATE TABLE p1 (a int);"
+                                   "ALTER TABLE gone ATTACH PARTITION p1 DEFAULT;")
+        self.assertIn("p1", kept)
+
+    def test_the_box_says_how_many_partitions(self):  # verifies: REQ-DATAMODEL-921#CASE-4
+        def drawn(sql):
+            spec = graph_from_tables(parse_ddl(sql))
+            return ({n["id"]: n["label"] for n in spec["nodes"]}["payment"],
+                    [term for term, _ in spec["glossary"]])
+        label, terms = drawn(self.ATTACHED)
+        self.assertIn("in 3 partitions", label)
+        self.assertIn("In N partitions", terms)
+        label, terms = drawn(self.BASE)
+        self.assertNotIn("partition", label)
+        self.assertNotIn("In N partitions", terms)
 
 
 class TestGraph(unittest.TestCase):

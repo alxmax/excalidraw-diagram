@@ -24,9 +24,13 @@ _SURROGATE = re.compile(r"(_key|_sk|_skey)$|^(key|sk)$", re.I)
 # Names that suggest an attribute which changes over time. One strong name is enough; the
 # weak ones are places, which move for a person and almost never for a warehouse, so two
 # of them are needed.
-_STRONG = re.compile(r"(^|_)(address|email|phone|status|tier|plan|manager|department|"
+_STRONG = re.compile(r"(^|_)((?<!ip_)address|email|phone|status|tier|plan|manager|department|"
                      r"job_title|salary|segment)(_|$)", re.I)
 _WEAK = re.compile(r"(^|_)(city|country|region)(_|$)", re.I)
+# A table of places holds them as what it describes, not as an attribute that moves.
+_PLACES = re.compile(r"(^|_)(geograph(y|ies)|territor(y|ies)|locations?|cit(y|ies)|"
+                     r"countr(y|ies)|regions?)$", re.I)
+_ROLE_PREFIX = re.compile(r"^(dim|dimension|d)_", re.I)
 _KEYISH = re.compile(r"(^id$|_id$|_key$|_sk$|_fk$|_code$)", re.I)
 _LABEL = ("name", "label", "title", "description")
 _VALID_FROM = re.compile(r"^(valid_from|effective_from|effective_date|row_start|start_date)$", re.I)
@@ -76,7 +80,7 @@ def _surrogate_key(schema):
     out = []
     for t in schema.of_role("dimension"):
         pk = t.primary_key
-        if len(pk) == 1 and _SURROGATE.search(pk[0]):
+        if len(pk) == 1 and _SURROGATE.search(t.words(pk[0])):
             continue
         if not pk:
             why = "has no primary key"
@@ -95,20 +99,22 @@ def _attributes(table):
     the entity's own label: `department_key` is a key and `department.department_name` is the
     department's name, and neither is an attribute that changes."""
     keys = set(table.primary_key) | {c for fk in table.foreign_keys for c in fk.columns}
-    own = [table.name.lower() + "_" + w for w in _LABEL]
-    return [c.name for c in table.columns
-            if c.name not in keys and not _KEYISH.search(c.name) and c.name.lower() not in own]
+    entity = _ROLE_PREFIX.sub("", table.words(table.name))
+    own = [entity + "_" + w for w in _LABEL]
+    return [c.name for c in table.columns if c.name not in keys
+            and not _KEYISH.search(table.words(c.name)) and table.words(c.name) not in own]
 
 
 def _scd2(schema):
     out = []
     for t in schema.of_role("dimension"):
-        names = [c.name for c in t.columns]
+        names = [t.words(c.name) for c in t.columns]
         has_from = any(_VALID_FROM.match(n) for n in names)
         has_to = any(_VALID_TO.match(n) for n in names)
         attrs = _attributes(t)
-        strong = [n for n in attrs if _STRONG.search(n)]
-        weak = [n for n in attrs if _WEAK.search(n)]
+        strong = [n for n in attrs if _STRONG.search(t.words(n))]
+        weak = [] if _PLACES.search(t.words(t.name)) else [
+            n for n in attrs if _WEAK.search(t.words(n))]
         changing = strong + weak if strong or len(weak) >= 2 else []
         if has_from != has_to:
             out.append(Issue(t.name, "scd2", "only one of valid_from / valid_to is present; "
@@ -204,7 +210,8 @@ def _fk_type(schema):
 def _non_key_columns(table):
     """The columns of `table` that are neither in a key nor named like one."""
     keys = set(table.primary_key) | {c for fk in table.foreign_keys for c in fk.columns}
-    return [c for c in table.columns if c.name not in keys and not _KEYISH.search(c.name)]
+    return [c for c in table.columns
+            if c.name not in keys and not _KEYISH.search(table.words(c.name))]
 
 
 def _degenerate_dimension(schema):
@@ -221,7 +228,7 @@ def _junk_dimension(schema):
     out = []
     for t in schema.of_role("dimension"):
         plain = _non_key_columns(t)
-        if len(plain) >= 2 and all(_FLAG_NAME.search(c.name) or _FLAG_TYPE.match(c.type or "")
+        if len(plain) >= 2 and all(_FLAG_NAME.search(t.words(c.name)) or _FLAG_TYPE.match(c.type or "")
                                    for c in plain):
             out.append(Issue(t.name, "junk-dimension",
                              "dimension holds only flags (%s); as a junk dimension its rows must be "
@@ -257,8 +264,9 @@ def _many_to_many(schema):
     for t in schema.tables:
         keys = set(t.primary_key) | {c for fk in t.foreign_keys for c in fk.columns}
         for c in t.columns:
-            several = _KEY_LIST.search(c.name) or (
-                _ARRAY.search(c.type or "") and _KEYISH.search(c.name))
+            words = t.words(c.name)
+            several = _KEY_LIST.search(words) or (
+                _ARRAY.search(c.type or "") and _KEYISH.search(words))
             if several and c.name not in keys:
                 out.append(Issue(t.name, "many-to-many",
                                  "%s holds several keys in one column, a many-to-many relation "
