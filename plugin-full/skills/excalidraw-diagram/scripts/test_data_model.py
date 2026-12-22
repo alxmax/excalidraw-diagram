@@ -28,7 +28,7 @@ from excalidraw_engine.ddl import Column, ForeignKey, Table, parse_ddl  # noqa: 
 from excalidraw_engine.mapping import mapping_markdown  # noqa: E402
 from excalidraw_engine.miniyaml import parse_yaml  # noqa: E402
 from excalidraw_engine.names import snake  # noqa: E402
-from excalidraw_engine.review import review_tables  # noqa: E402
+from excalidraw_engine.review import looks_like_warehouse, review_tables  # noqa: E402
 from excalidraw_engine import data_model, sides, stars  # noqa: E402
 from excalidraw_engine.scene import Scene  # noqa: E402
 from excalidraw_engine.roles import parse_roles  # noqa: E402
@@ -671,6 +671,80 @@ class TestNames(unittest.TestCase):
     def test_the_diagram_keeps_the_scripts_own_names(self):  # verifies: REQ-DATAMODEL-920#CASE-5
         self.assertEqual([t.name for t in parse_ddl("CREATE TABLE [DimX] (a int);"
                                                     "CREATE TABLE DimY (a int);")], ["DimX", "dimy"])
+
+
+class TestWarehouseEvidence(unittest.TestCase):
+    """REQ-DATAMODEL-922: warehouse advice is given to a warehouse only."""
+
+    # an application database: customer_id is the right key here, and an address is just current
+    APP = ("CREATE TABLE country (country_id int PRIMARY KEY, name varchar(40));"
+           "CREATE TABLE customer (customer_id int PRIMARY KEY, name varchar(40), email varchar(80),"
+           " country_id int REFERENCES country (country_id));"
+           "CREATE TABLE orders (order_id int PRIMARY KEY, ref varchar(9), note varchar(80),"
+           " customer_id int REFERENCES customer (customer_id));"
+           "CREATE TABLE order_line (order_id int REFERENCES orders (order_id),"
+           " customer_id int REFERENCES customer (customer_id), quantity int, price numeric);")
+    GATED = {"surrogate-key", "snowflake", "scd2", "conformed-dimension"}
+
+    @staticmethod
+    def _found(sql, overrides=None):
+        tables = parse_ddl(sql)
+        roles = classify_tables(tables, overrides)
+        return (looks_like_warehouse(tables, roles),
+                {i.rule for i in review_tables(tables, roles)},
+                {i.rule for i in review_tables(tables, roles, True)})
+
+    def test_the_example_schemas_are_warehouses(self):  # verifies: REQ-DATAMODEL-922#CASE-1
+        for fixture in ("shop_demo.sql", "shop_clean.sql", "shop_noprefix.sql", "order_process.sql"):
+            self.assertTrue(self._found(_read(fixture))[0], fixture)
+
+    def test_an_application_database_gets_no_warehouse_advice(self):  # verifies: REQ-DATAMODEL-922#CASE-2
+        warehouse, found, forced = self._found(self.APP)
+        self.assertFalse(warehouse)
+        self.assertTrue({"surrogate-key", "snowflake", "scd2"} <= forced, forced)
+        self.assertEqual(found, forced - self.GATED)
+        self.assertIn("grain", found)               # a table without a key is weak anywhere
+
+    def test_each_sign_is_enough_alone(self):  # verifies: REQ-DATAMODEL-922#CASE-3
+        def with_table(ddl, key):
+            return self.APP + ddl + "CREATE TABLE visit (visit_id int PRIMARY KEY, k int REFERENCES %s);" % key
+        calendar = "CREATE TABLE calendar (id int PRIMARY KEY, %s);"
+        for sql in (self.APP + "CREATE TABLE DimStore (id int, name varchar(9));",
+                    with_table("CREATE TABLE store (store_key int PRIMARY KEY);", "store"),
+                    with_table(calendar % "fiscal_year int", "calendar")):
+            self.assertTrue(self._found(sql)[0], sql)
+        for sql in (self.APP + "CREATE TABLE token (api_key varchar(40) PRIMARY KEY);",
+                    with_table(calendar % "owner varchar(40)", "calendar"),      # a calendar app
+                    self.APP + calendar % "fiscal_year int"):                    # nothing uses it
+            self.assertFalse(self._found(sql)[0], sql)
+
+    def test_a_roles_file_turns_the_rules_on(self):  # verifies: REQ-DATAMODEL-922#CASE-4
+        warehouse, found, forced = self._found(self.APP, {"customer": "dimension"})
+        self.assertTrue(warehouse)
+        self.assertEqual(found, forced)
+        self.assertFalse(self._found(self.APP, {"customer": "unknown"})[0])
+
+    def test_the_diagram_says_the_rules_were_skipped(self):  # verifies: REQ-DATAMODEL-922#CASE-5
+        def subtitle(sql, **more):
+            return graph_from_tables(parse_ddl(sql), **more)["subtitle"]
+        self.assertTrue(subtitle(self.APP).endswith("\n" + explain.SKIPPED_RULES))
+        self.assertNotIn(explain.SKIPPED_RULES, subtitle(self.APP, overrides={"customer": "dimension"}))
+        self.assertNotIn(explain.SKIPPED_RULES, subtitle(_read("shop_clean.sql")))
+        for rule in self.GATED:
+            self.assertIn(rule, explain.SKIPPED_RULES)
+        with tempfile.TemporaryDirectory() as d:        # two lines of subtitle clear the drawing
+            path = os.path.join(d, "app.sql")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(self.APP)
+            for made in scene_from_ddl(path, d):
+                self.assertTrue(os.path.isfile(made))
+
+    def test_a_dbt_project_is_a_warehouse(self):  # verifies: REQ-DATAMODEL-922#CASE-6
+        with tempfile.TemporaryDirectory() as d:
+            with open(scene_from_dbt(DBT, d)[0], encoding="utf-8") as fh:
+                texts = [e.get("text", "") for e in json.load(fh)["elements"]]
+        self.assertFalse([t for t in texts if explain.SKIPPED_RULES in t])
+        self.assertTrue([t for t in texts if t.startswith("surrogate-key:")])
 
 
 class TestPartitions(unittest.TestCase):

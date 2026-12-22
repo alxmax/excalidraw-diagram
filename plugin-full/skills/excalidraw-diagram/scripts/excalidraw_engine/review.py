@@ -13,6 +13,10 @@ Ten rules, one function each, run over the tables and the roles classify.py gave
     conformed-dimension    a fact that shares no dimension with any other fact
     many-to-many           several keys in one column, with no bridge table
 
+Four of them (WAREHOUSE_RULES) are advice for a data warehouse and wrong for the database behind
+an application, where customer_id is the right key; they run only on a schema that
+looks_like_warehouse().
+
 Every Issue carries the sentence that says WHY, not just a label. A rule fires only on
 evidence it can name, so a clean schema stays silent: the rules lean towards missing a
 problem over inventing one.
@@ -31,6 +35,9 @@ _WEAK = re.compile(r"(^|_)(city|country|region)(_|$)", re.I)
 _PLACES = re.compile(r"(^|_)(geograph(y|ies)|territor(y|ies)|locations?|cit(y|ies)|"
                      r"countr(y|ies)|regions?)$", re.I)
 _ROLE_PREFIX = re.compile(r"^(dim|dimension|d)_", re.I)
+_WAREHOUSE_NAME = re.compile(r"^(fact|fct|dim|dimension)_")
+_CALENDAR_NAME = re.compile(r"(^|_)(calendar|dates?)$")
+_DATE_PART = re.compile(r"(^|_)(year|quarter|month)(_|$)")
 _KEYISH = re.compile(r"(^id$|_id$|_key$|_sk$|_fk$|_code$)", re.I)
 _LABEL = ("name", "label", "title", "description")
 _VALID_FROM = re.compile(r"^(valid_from|effective_from|effective_date|row_start|start_date)$", re.I)
@@ -275,14 +282,39 @@ def _many_to_many(schema):
     return out
 
 
+def looks_like_warehouse(tables, roles):
+    """True when one sign says `tables` are a data warehouse: a table named fact_ or dim_; a
+    referenced table keyed by a surrogate (*_key, *_sk); a referenced calendar table holding
+    years, quarters or months; or a fact, dimension or bridge set in the roles file. The
+    roles the classifier inferred are no sign: it finds one for almost any table."""
+    # implements: REQ-DATAMODEL-922
+    referenced = {fk.ref_table for t in tables for fk in t.foreign_keys if fk.ref_table != t.name}
+
+    def sign(t):
+        name, pk = t.words(t.name), t.primary_key
+        if _WAREHOUSE_NAME.search(name):
+            return True
+        if roles[t.name].overridden and roles[t.name].role != "unknown":
+            return True
+        return t.name in referenced and (
+            (len(pk) == 1 and _SURROGATE.search(t.words(pk[0])))
+            or (_CALENDAR_NAME.search(name)
+                and any(_DATE_PART.search(t.words(c.name)) for c in t.columns)))
+    return any(sign(t) for t in tables)
+
+
 RULES = (_grain, _surrogate_key, _scd2, _orphan_fk, _snowflake, _fk_type, _degenerate_dimension,
          _junk_dimension, _conformed_dimension, _many_to_many)
+WAREHOUSE_RULES = (_surrogate_key, _scd2, _snowflake, _conformed_dimension)
 
 
-def review_tables(tables, roles):
-    """[Issue] for `tables`, given classify_tables()'s `roles`; table order, then rule order."""
+def review_tables(tables, roles, warehouse=None):
+    """[Issue] for `tables`, given classify_tables()'s `roles`; table order, then rule order.
+    `warehouse` says whether WAREHOUSE_RULES run; None asks looks_like_warehouse()."""
     # implements: REQ-DATAMODEL-903
+    if warehouse is None:
+        warehouse = looks_like_warehouse(tables, roles)
     schema = _Schema(tables, roles)
-    found = [i for rule in RULES for i in rule(schema)]
+    found = [i for rule in RULES if warehouse or rule not in WAREHOUSE_RULES for i in rule(schema)]
     order = {t.name: n for n, t in enumerate(tables)}
     return sorted(found, key=lambda i: order[i.table])

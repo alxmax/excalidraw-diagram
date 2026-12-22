@@ -40,6 +40,7 @@ Every bullet below is binding.
 - One fact with many dimensions has them on both sides, so its arrows stay straight. [[REQ-DATAMODEL-919]]
 - Names written in CamelCase are recognised like snake_case ones. [[REQ-DATAMODEL-920]]
 - The partitions of a table are drawn as that one table. [[REQ-DATAMODEL-921]]
+- Advice meant for a data warehouse is given only to a schema that looks like one. [[REQ-DATAMODEL-922]]
 
 ## Cases
 CASE-1

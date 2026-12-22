@@ -1,5 +1,19 @@
 # Changelog
 
+## plugin `v2.26.0` — 2026-12-22
+
+**`data-model` gives data-warehouse advice only to a data warehouse.** Full edition only; the
+directory edition changes its version number alone.
+
+- `surrogate-key`, `snowflake`, `scd2` and `conformed-dimension` run only when the schema shows a
+  sign of a warehouse: a `fact_` or `dim_` table, a referenced table keyed by `*_key` or `*_sk`, a
+  calendar table, or a role set in the roles file. A dbt project always counts as one.
+- **An application database loses those notes.** On the Pagila and Chinook samples they were all
+  the notes there were, 25 and 16. A second subtitle line says the checks were skipped and how to
+  run them.
+- The other six rules run on every schema, as before.
+- A subtitle in a graph description may take several lines.
+
 ## plugin `v2.25.1` — 2026-12-22
 
 **`data-model` reads CamelCase names and draws a partitioned table once.** Full edition only;

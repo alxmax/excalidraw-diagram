@@ -16,6 +16,7 @@ satisfies: [ARCH-DATAMODEL-036]
 
 Every bullet below is binding.
 - `review_tables(tables, roles)` returns issues ordered by table, each naming its table and its rule.
+- The `surrogate-key`, `scd2` and `snowflake` rules run only on a schema that looks like a warehouse. [[REQ-DATAMODEL-922]]
 - The `grain` rule flags a fact table that has no primary key.
 - The `surrogate-key` rule flags a dimension whose key is missing, composite or named like a source id instead of `*_key` or `*_sk`.
 - The `scd2` rule flags a dimension with a changing attribute but no `valid_from` and `valid_to`, or with only one of them.

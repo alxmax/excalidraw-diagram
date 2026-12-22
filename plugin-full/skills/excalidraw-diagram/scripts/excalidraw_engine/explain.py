@@ -26,6 +26,9 @@ SUBTITLE = ("How to read: every box is a table; an arrow from A to B means A hol
             "that points at B. Colour shows each table's role.")
 SUBTITLE_NO_COLUMNS = " Add --columns to see which column joins each pair."
 SUBTITLE_NOTES = " Yellow notes are modelling problems, joined by a dashed line to their table."
+SKIPPED_RULES = ("Data-warehouse checks skipped (surrogate-key, snowflake, scd2, "
+                 "conformed-dimension): nothing here looks like a data warehouse. "
+                 "To run them, name a fact or dimension table in a roles file.")
 SUBTITLE_LINEAGE = " Dashed lines labelled ref: the model reads from the one they point to."
 
 _ROLE_TERM = {
