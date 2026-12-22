@@ -198,10 +198,10 @@ between the same two share it). It builds the same graph description
 - **Facts on both sides:** with two or more fact-like tables (facts and bridges) the layout tries which
   of them to draw on the far side of the dimensions and keeps the choice with the fewest routed edges,
   then the fewest crossing pairs; every second one in schema order is the baseline, and the answer
-  beyond eight fact-like tables or when the schema is too large to try them all. With many facts crossings remain: measured on a five-fact schema,
-  11 crossing pairs became 9 and routed loops 3 became 1; with two facts, 1 became 0.
+  beyond eight fact-like tables or when the schema is too large to try them all. With many facts crossings can remain: on a five-fact schema
+  the search leaves 2 crossing pairs and no routed loop, where alternating sides leaves 9 and 1.
 - **A large schema:** above 25 tables with two or more fact-like tables, each of them also gets a scene
-  of its own, `<name>-<table>`: the table, everything its keys reach, and their notes. The whole is always
+  of its own, `<name>-<table>`: the table, everything its keys reach, and what the review found on them. The whole is always
   drawn too. 100 tables take 2 to 4 seconds, stars included.
 - **One fact with many dimensions** has half of them on each side, and the columns move apart until every
   arrow runs straight. A star small enough to need neither is one column, as before.
@@ -210,14 +210,15 @@ between the same two share it). It builds the same graph description
 - **Outside the star:** a table the rules could not place (role unknown) that no foreign key and no
   `ref()` line joins is drawn in one frame labelled "outside the star", not as a box that looks forgotten.
   A line routed round the diagram is grey, and dashed only when its own edge is, so it is not mistaken
-  for the dashed link of a review note.
+  for a dashed relation.
 - **Explains itself:** a stranger needs nothing else. The subtitle says how to read the picture;
   the legend gives each colour a plain meaning; the glossary defines only the terms
   that appear (fact, dimension, PK, SCD type 2 ...) in everyday words, then says "Why X is a
   dimension" for every table. An arrow names its
   key column only for a one-fact schema without `--columns`, and only while the names have room; otherwise the subtitle says to add
   `--columns`, because crossing arrows would stack their labels.
-- **Review:** amber notes joined by a dashed line to the table they concern. Rules:
+- **Review:** a `review:` line in the box of a table names the rules it breaks, and a "Review of" row
+  in the glossary explains each finding. Rules:
   `grain` (a fact without a primary key), `surrogate-key` (a dimension keyed by a source
   id), `scd2` (changing attributes with no `valid_from` / `valid_to`), `orphan-fk` (a key
   to a missing table or column), `snowflake` (a dimension normalised into sub-dimensions),

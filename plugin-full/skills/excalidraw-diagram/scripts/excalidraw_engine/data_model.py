@@ -25,10 +25,7 @@ from .gates import Gates
 from .spec import scene_from_spec
 
 
-NOTE = explain.NOTE_KEY          # a note's fill, and its legend text
-NOTE_WIDTH = 40                  # a review note wraps wide, not as a 12-line tower
 ROLE_COLOURS = {"fact": "blue", "dimension": "green", "bridge": "violet", "unknown": "grey"}
-NOTE_COLOUR = "yellow"
 
 
 def graph_from_tables(tables, title=None, seed=1, columns=False, overrides=None,
@@ -42,7 +39,8 @@ def graph_from_tables(tables, title=None, seed=1, columns=False, overrides=None,
 
     Each node is coloured by the role classify_tables() gives its table, labelled with
     that role and its confidence, and the glossary holds the reason for every role.
-    Every finding of review_tables() becomes an amber note joined to its table.
+    Every finding of review_tables() is named in its table's box and explained in the glossary;
+    it is no node and no edge, so it cannot send a foreign key round the diagram.
 
     `columns=True` lists each table's columns under its name, marking the PK and FK ones;
     `overrides` is a {table: role} map that replaces the classifier's answer.
@@ -58,6 +56,7 @@ def graph_from_tables(tables, title=None, seed=1, columns=False, overrides=None,
     # implements: REQ-DATAMODEL-905
     # implements: REQ-DATAMODEL-907
     # implements: REQ-DATAMODEL-911
+    # implements: REQ-DATAMODEL-923
     known = {t.name for t in tables}
     roles = classify_tables(tables, overrides)
     # An arrow carries its key column's name only where two labels cannot meet: with several
@@ -83,20 +82,14 @@ def graph_from_tables(tables, title=None, seed=1, columns=False, overrides=None,
     drawn = [(a, b) for a, b in lineage if (a, b) not in seen]
     edges += [{"src": a, "dst": b, "dashed": True, "label": "ref"} for a, b in drawn]
     outside = _outside_star(tables, roles, edges)
-    nodes = [{"id": t.name, "label": _label(t, roles[t.name], columns),
-              "fill": explain.role_key(roles[t.name].role)} for t in tables]
-    used = {c.role for c in roles.values()}
     if warehouse is None:
         warehouse = looks_like_warehouse(tables, roles)
     issues = review_tables(tables, roles, warehouse)
-    for n, issue in enumerate(issues, 1):
-        note = _free_id("review-note-%d" % n, known)
-        nodes.append({"id": note, "label": explain.note_text(issue.rule, issue.message),
-                      "fill": NOTE, "max_chars": NOTE_WIDTH})
-        edges.append({"src": issue.table, "dst": note, "dashed": True})
+    broken = {t.name: [i.rule for i in issues if i.table == t.name] for t in tables}
+    nodes = [{"id": t.name, "label": _label(t, roles[t.name], columns, broken[t.name]),
+              "fill": explain.role_key(roles[t.name].role)} for t in tables]
+    used = {c.role for c in roles.values()}
     legend = {explain.role_key(r): col for r, col in ROLE_COLOURS.items() if r in used}
-    if issues:
-        legend[NOTE] = NOTE_COLOUR
     spec = {"nodes": nodes, "edges": edges, "seed": seed, "roles": legend,
             "glossary": explain.glossary(tables, roles, issues, columns, bool(drawn),
                                          bool(outside),
@@ -118,7 +111,7 @@ def graph_from_tables(tables, title=None, seed=1, columns=False, overrides=None,
     spec = dict(drawing, subtitle=(
         explain.SUBTITLE + ("" if named or columns else explain.SUBTITLE_NO_COLUMNS)
         + (explain.SUBTITLE_LINEAGE if drawn else "")
-        + (explain.SUBTITLE_NOTES if issues else "")
+        + (explain.SUBTITLE_REVIEW if issues else "")
         + ("" if warehouse else "\n" + explain.SKIPPED_RULES)))
     return _flipped(spec, fk_edges, best_right(fact_like, lambda far: _flipped(spec, fk_edges, far)))
 
@@ -161,19 +154,12 @@ def _flipped(spec, fk_edges, right):
     return dict(spec, edges=edges)
 
 
-def _free_id(wanted, taken):
-    """`wanted`, lengthened until no table is already called that."""
-    while wanted in taken:
-        wanted += "_"
-    return wanted
-
-
 def self_keys(table):
     """The columns of every foreign key of `table` that points back at `table`."""
     return [c for fk in table.foreign_keys if fk.ref_table == table.name for c in fk.columns]
 
 
-def _label(table, classification, columns):
+def _label(table, classification, columns, broken):
     """The node text: the name, the role badge, the keys to the table itself (pack() has no
     way to draw a loop), then one line per column when asked."""
     # implements: REQ-DATAMODEL-901
@@ -182,6 +168,8 @@ def _label(table, classification, columns):
         lines.append(explain.partitions_line(table.partitions))
     if self_keys(table):
         lines.append(explain.self_key_line(self_keys(table)))
+    if broken:
+        lines.append(explain.review_line(broken))       # before the columns, which may be many
     if columns:
         pk = set(table.primary_key)
         fk = {c for key in table.foreign_keys for c in key.columns}
@@ -258,7 +246,7 @@ def _draw(tables, lineage, source, stem, out_dir, opts):
                                            small_text="off"))
     name = opts.name or stem
     paths = tuple(save(spec, name))
-    for suffix, star in stars(spec, tables, _fact_like(spec), NOTE):
+    for suffix, star in stars(spec, tables, _fact_like(spec)):
         try:
             paths += tuple(save(star, "%s-%s" % (name, suffix)))
         except ValueError as exc:       # the whole schema is drawn; a star only adds to it

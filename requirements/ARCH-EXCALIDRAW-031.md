@@ -146,7 +146,7 @@ CASE-5 — the crossing gate sees an arrow through a frame caption
   Then   it names the arrow's two ends and the caption
 
 CASE-6 — the crossing gate follows a routed connector and a clipped corner
-  Given  a graph with one routed edge and a box put on its lane, and a schema whose review link used to cut 19px off a table
+  Given  a graph with one routed edge and a box put on its lane, and a graph whose dashed link to a note box used to cut 19px off a table
   When   `check_arrow_crossings()` is called on each
   Then   the first names the routed edge and the box. `pack()` now routes the second clear of every table
 

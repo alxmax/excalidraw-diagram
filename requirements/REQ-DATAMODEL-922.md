@@ -12,7 +12,7 @@ satisfies: [ARCH-DATAMODEL-036]
 ## Description
 > Four review rules are advice for a data warehouse. On the database behind an application
 > they are wrong: there `customer_id` is the right key. On two public application schemas
-> those rules wrote 25 of 25 and 16 of 16 notes.
+> those rules wrote 25 of 25 and 16 of 16 findings.
 
 Every bullet below is binding.
 - `review_tables()` runs `surrogate-key`, `snowflake`, `scd2` and `conformed-dimension` only on a schema that `looks_like_warehouse()`.
@@ -55,7 +55,7 @@ CASE-5 — the diagram says so
 CASE-6 — dbt
   Given  the dbt example, whose tables show no sign
   When   `scene_from_dbt()` draws it
-  Then   the surrogate-key note is drawn and no check is reported as skipped
+  Then   the surrogate-key finding is shown and no check is reported as skipped
 
 ## Context
 **Notes**

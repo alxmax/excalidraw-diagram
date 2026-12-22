@@ -7,17 +7,18 @@ owner: Alex
 satisfies: [ARCH-DATAMODEL-036]
 ---
 
-# Review findings explained and drawn as amber notes
+# Review findings named in the table's box and explained
 
 ## Description
 > A finding is only useful if the reader can check it and find the table it is about. So
-> every issue carries a sentence saying why, and every issue is drawn on the page beside
-> the table it concerns, where a reviewer would put a sticky note.
+> every issue carries a sentence saying why, and the box of the table it concerns names it.
 
 Every bullet below is binding.
 - Each issue from `review_tables()` carries a message that states the cause in a sentence, not a bare label.
-- `graph_from_tables()` draws each issue as an amber note joined to its table by a dashed line.
-- `graph_from_tables()` adds the review-note colour to the legend only when at least one issue exists.
+- The box of a table with issues holds one line, `review:` and the rules it breaks, each named once.
+- That line stands before the table's columns when they are listed.
+- The glossary holds one "Review of" row per issue: the table, the rule and the message.
+- The subtitle says what a `review:` line is only when at least one issue exists.
 
 ## Cases
 CASE-1 — every issue is explained
@@ -25,17 +26,21 @@ CASE-1 — every issue is explained
   When   their messages are read
   Then   each message is a sentence stating the cause, not a bare label
 
-CASE-2 — issues become amber notes
+CASE-2 — issues are named and explained
   Given  the demo schema
   When   `graph_from_tables()` is called
-  Then   it gains four review notes, each joined to its table by a dashed edge
+  Then   each of the four issues is named in its table's box and explained in the glossary
 
-CASE-3 — a clean schema draws no note
+CASE-3 — a clean schema shows no finding
   Given  the demo schema with every problem fixed
   When   `graph_from_tables()` is called
-  Then   no review note is drawn and the legend has no review-note entry
+  Then   no box has a `review:` line, and neither the glossary nor the subtitle mentions one
 
 ## Context
+**Notes**
+- Each issue used to be an amber box joined to its table by a dashed line. [[REQ-DATAMODEL-923]]
+  records what that cost.
+
 **Current implementation**
 - `graph_from_tables()` in
   `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py`.

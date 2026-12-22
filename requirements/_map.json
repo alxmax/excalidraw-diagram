@@ -17,7 +17,7 @@
         "The review runs five rules over the classified tables. [[REQ-DATAMODEL-903]]",
         "Five more rules look at key types, dimensions, shared dimensions and lists of keys. [[REQ-DATAMODEL-915]]",
         "A keys-only table joining two tables is told apart as a bridge or a factless fact by its name and by what it joins. [[REQ-DATAMODEL-916]]",
-        "Each finding is explained in a sentence and drawn as an amber note joined to its table. [[REQ-DATAMODEL-904]]",
+        "Each finding is named in the box of its table and explained in the glossary. [[REQ-DATAMODEL-904]]",
         "A table can list its columns on request. [[REQ-DATAMODEL-905]]",
         "A roles file overrides the classifier, and the diagram says which roles were set by hand. [[REQ-DATAMODEL-906]]",
         "The command also draws a dbt project: models, `relationships` tests as foreign keys and `ref()` as lineage. [[REQ-DATAMODEL-907]]",
@@ -27,13 +27,14 @@
         "dbt lineage is drawn only on request and labelled, so it cannot bury the foreign keys. [[REQ-DATAMODEL-910]]",
         "The diagram explains itself in plain words, so a stranger can read it. [[REQ-DATAMODEL-911]]",
         "Facts that share dimensions are drawn on opposite sides of them, so their arrows do not cross. [[REQ-DATAMODEL-913]]",
-        "Tables the rules could not place and nothing joins are framed as outside the star, and a routed line is not drawn like a review link. [[REQ-DATAMODEL-914]]",
+        "Tables the rules could not place and nothing joins are framed as outside the star, and a routed line is not drawn like a dashed relation. [[REQ-DATAMODEL-914]]",
         "Tables changed after they are created, and SQL Server's own script format, are read too. [[REQ-DATAMODEL-917]]",
         "A large schema is drawn whole and once more per fact, and no label is allowed to stop it. [[REQ-DATAMODEL-918]]",
         "One fact with many dimensions has them on both sides, so its arrows stay straight. [[REQ-DATAMODEL-919]]",
         "Names written in CamelCase are recognised like snake_case ones. [[REQ-DATAMODEL-920]]",
         "The partitions of a table are drawn as that one table. [[REQ-DATAMODEL-921]]",
-        "Advice meant for a data warehouse is given only to a schema that looks like one. [[REQ-DATAMODEL-922]]"
+        "Advice meant for a data warehouse is given only to a schema that looks like one. [[REQ-DATAMODEL-922]]",
+        "The review does not change which boxes and arrows are laid out. [[REQ-DATAMODEL-923]]"
       ],
       "verify": [],
       "notes": [
@@ -44,7 +45,7 @@
         "`plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py`, with `ddl.py`, `classify.py` and `review.py` beside it.",
         "`plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
       ],
-      "accept": "CASE-1\n  Given  the demo shop schema with six tables and four planted problems\n  When   `data-model --from-ddl` is run on it\n  Then   a `.excalidraw` scene and an `.html` viewer are written, with four amber notes\n\nCASE-2\n  Given  the same schema with every planted problem fixed\n  When   `data-model --from-ddl` is run on it\n  Then   the diagram shows no amber note and no review-note entry in its legend\n\nCASE-3\n  Given  a DDL script the parser cannot read\n  When   `data-model --from-ddl` is run on it\n  Then   the command exits non-zero and names the file and the statement, writing no output",
+      "accept": "CASE-1\n  Given  the demo shop schema with six tables and four planted problems\n  When   `data-model --from-ddl` is run on it\n  Then   a `.excalidraw` scene and an `.html` viewer are written, naming the four problems\n\nCASE-2\n  Given  the same schema with every planted problem fixed\n  When   `data-model --from-ddl` is run on it\n  Then   the diagram names no problem in a box or in the glossary\n\nCASE-3\n  Given  a DDL script the parser cannot read\n  When   `data-model --from-ddl` is run on it\n  Then   the command exits non-zero and names the file and the statement, writing no output",
       "input": "",
       "output": "",
       "desc": "",
@@ -78,7 +79,8 @@
         "REQ-DATAMODEL-919",
         "REQ-DATAMODEL-920",
         "REQ-DATAMODEL-921",
-        "REQ-DATAMODEL-922"
+        "REQ-DATAMODEL-922",
+        "REQ-DATAMODEL-923"
       ],
       "members": [
         {
@@ -506,7 +508,7 @@
       "verify": [],
       "notes": [],
       "current_impl": [],
-      "accept": "CASE-1 — each named gate accepts warn or error mode\n  Given  a scene with a crossing violation\n  When   it is saved once with the default `Gates()` and once with `Gates(crossing=\"error\")`\n  Then   the warn call prints a warning and returns normally, the error call raises `ValueError`\n\nCASE-2 — the crossing gate fires when an arrow's path crosses an unrelated box\n  Given  a bound arrow whose straight centre-to-centre path passes through a third, unrelated\n         box\n  When   `save(gates=Gates(crossing=\"error\"))` is called\n  Then   a `ValueError` naming the crossing is raised\n\nCASE-3 — the legend gate fires for an unlegended colour, exempt with no legend\n  Given  a shape painted \"blue\" with `legend()` rendered but \"blue\" absent from its key\n  When   `save(gates=Gates(legend=\"error\"))` is called\n  Then   a `ValueError` naming the unlegended colour is raised; the same scene with no\n         `legend()` call raises nothing\n\nCASE-4 — the overflow gate fires when bound text exceeds the shape bounds\n  Given  a box whose bound text is wider than the box\n  When   `save(gates=Gates(overflow=\"error\"))` is called\n  Then   a `ValueError` is raised\n\nCASE-5 — the crossing gate sees an arrow through a frame caption\n  Given  an arrow drawn straight through the caption of an `enclose()` frame\n  When   `check_arrow_crossings()` is called\n  Then   it names the arrow's two ends and the caption\n\nCASE-6 — the crossing gate follows a routed connector and a clipped corner\n  Given  a graph with one routed edge and a box put on its lane, and a schema whose review link used to cut 19px off a table\n  When   `check_arrow_crossings()` is called on each\n  Then   the first names the routed edge and the box. `pack()` now routes the second clear of every table\n\n\n--------------------",
+      "accept": "CASE-1 — each named gate accepts warn or error mode\n  Given  a scene with a crossing violation\n  When   it is saved once with the default `Gates()` and once with `Gates(crossing=\"error\")`\n  Then   the warn call prints a warning and returns normally, the error call raises `ValueError`\n\nCASE-2 — the crossing gate fires when an arrow's path crosses an unrelated box\n  Given  a bound arrow whose straight centre-to-centre path passes through a third, unrelated\n         box\n  When   `save(gates=Gates(crossing=\"error\"))` is called\n  Then   a `ValueError` naming the crossing is raised\n\nCASE-3 — the legend gate fires for an unlegended colour, exempt with no legend\n  Given  a shape painted \"blue\" with `legend()` rendered but \"blue\" absent from its key\n  When   `save(gates=Gates(legend=\"error\"))` is called\n  Then   a `ValueError` naming the unlegended colour is raised; the same scene with no\n         `legend()` call raises nothing\n\nCASE-4 — the overflow gate fires when bound text exceeds the shape bounds\n  Given  a box whose bound text is wider than the box\n  When   `save(gates=Gates(overflow=\"error\"))` is called\n  Then   a `ValueError` is raised\n\nCASE-5 — the crossing gate sees an arrow through a frame caption\n  Given  an arrow drawn straight through the caption of an `enclose()` frame\n  When   `check_arrow_crossings()` is called\n  Then   it names the arrow's two ends and the caption\n\nCASE-6 — the crossing gate follows a routed connector and a clipped corner\n  Given  a graph with one routed edge and a box put on its lane, and a graph whose dashed link to a note box used to cut 19px off a table\n  When   `check_arrow_crossings()` is called on each\n  Then   the first names the routed edge and the box. `pack()` now routes the second clear of every table\n\n\n--------------------",
       "input": "",
       "output": "",
       "desc": "",
@@ -1696,15 +1698,15 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:56"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:54"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:179"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:165"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:279"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:267"
         }
       ],
       "test_exempt": null,
@@ -1866,20 +1868,24 @@
       "level": "code",
       "status": "confirmed",
       "area": "REQ",
-      "title": "Review findings explained and drawn as amber notes",
-      "intent": "A finding is only useful if the reader can check it and find the table it is about. So every issue carries a sentence saying why, and every issue is drawn on the page beside the table it concerns, where a reviewer would put a sticky note.",
+      "title": "Review findings named in the table's box and explained",
+      "intent": "A finding is only useful if the reader can check it and find the table it is about. So every issue carries a sentence saying why, and the box of the table it concerns names it.",
       "contract": [
         "Each issue from `review_tables()` carries a message that states the cause in a sentence, not a bare label.",
-        "`graph_from_tables()` draws each issue as an amber note joined to its table by a dashed line.",
-        "`graph_from_tables()` adds the review-note colour to the legend only when at least one issue exists."
+        "The box of a table with issues holds one line, `review:` and the rules it breaks, each named once.",
+        "That line stands before the table's columns when they are listed.",
+        "The glossary holds one \"Review of\" row per issue: the table, the rule and the message.",
+        "The subtitle says what a `review:` line is only when at least one issue exists."
       ],
       "verify": [],
-      "notes": [],
+      "notes": [
+        "Each issue used to be an amber box joined to its table by a dashed line. [[REQ-DATAMODEL-923]] records what that cost."
+      ],
       "current_impl": [
         "`graph_from_tables()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py`.",
         "`TestReview` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
       ],
-      "accept": "CASE-1 — every issue is explained\n  Given  the issues found in the demo schema\n  When   their messages are read\n  Then   each message is a sentence stating the cause, not a bare label\n\nCASE-2 — issues become amber notes\n  Given  the demo schema\n  When   `graph_from_tables()` is called\n  Then   it gains four review notes, each joined to its table by a dashed edge\n\nCASE-3 — a clean schema draws no note\n  Given  the demo schema with every problem fixed\n  When   `graph_from_tables()` is called\n  Then   no review note is drawn and the legend has no review-note entry",
+      "accept": "CASE-1 — every issue is explained\n  Given  the issues found in the demo schema\n  When   their messages are read\n  Then   each message is a sentence stating the cause, not a bare label\n\nCASE-2 — issues are named and explained\n  Given  the demo schema\n  When   `graph_from_tables()` is called\n  Then   each of the four issues is named in its table's box and explained in the glossary\n\nCASE-3 — a clean schema shows no finding\n  Given  the demo schema with every problem fixed\n  When   `graph_from_tables()` is called\n  Then   no box has a `review:` line, and neither the glossary nor the subtitle mentions one",
       "input": "",
       "output": "",
       "desc": "",
@@ -1896,7 +1902,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:57"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:55"
         }
       ],
       "test_exempt": null,
@@ -1905,7 +1911,17 @@
       "risks": [],
       "clauses": 3,
       "covered": 3,
-      "clarify": []
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 5 clauses and 3 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        }
+      ]
     },
     {
       "id": "REQ-DATAMODEL-905",
@@ -1949,7 +1965,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:58"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:56"
         }
       ],
       "test_exempt": null,
@@ -2069,11 +2085,11 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:59"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:57"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:301"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:289"
         },
         {
           "role": "implements",
@@ -2225,7 +2241,7 @@
       "status": "confirmed",
       "area": "REQ",
       "title": "dbt lineage drawn only on request, and labelled",
-      "intent": "On a real dbt project the `ref()` lines outnumber the foreign keys and run round the whole diagram, burying the model the picture is for. And a dashed lineage line looks exactly like the dashed line to a review note. So lineage is off until asked for, and when it is drawn each line says what it is.",
+      "intent": "On a real dbt project the `ref()` lines outnumber the foreign keys and run round the whole diagram, burying the model the picture is for. And a dashed line does not say what it stands for. So lineage is off until asked for, and when it is drawn each line says what it is.",
       "contract": [
         "`data-model --from-dbt` draws no lineage line unless `--lineage` is given.",
         "With `--lineage`, each `ref()` pair is a dashed line labelled `ref`, from the model to what it is built from.",
@@ -2234,7 +2250,7 @@
       ],
       "verify": [],
       "notes": [
-        "A label on a dashed line is the only thing that tells lineage from a review note, since edges carry no colour of their own."
+        "A label on a dashed line is the only thing that says it is lineage, since edges carry no colour of their own."
       ],
       "current_impl": [
         "`scene_from_dbt(draw_lineage=...)` and `graph_from_tables()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py`; the flag in `cli.py`.",
@@ -2257,7 +2273,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:302"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:290"
         }
       ],
       "test_exempt": null,
@@ -2277,12 +2293,12 @@
       "title": "A data-model diagram a stranger can read",
       "intent": "A student, or anyone who has never met a star schema or this repository, should not have to look anything up. Every colour has a plain sentence, every term on the picture is defined in everyday words, and every table says why it has its role.",
       "contract": [
-        "The legend gives each role in use a colour and a plain meaning, and the review note gets the same.",
+        "The legend gives each role in use a colour and a plain meaning.",
         "The subtitle says how to read the picture: a box is a table, an arrow from A to B means A holds a key that points at B.",
         "The glossary defines the terms the diagram uses in everyday words, and defines no term the diagram does not use.",
         "The glossary ends with one \"Why\" row per table, giving the evidence for its role.",
         "A key column in a node starts with the word `PK` or `FK`.",
-        "A review note starts with the name of its rule.",
+        "A review line names the rules its table breaks.",
         "An arrow carries its key column's name only when no two labels can meet: one fact table, and columns not listed.",
         "Without those labels the subtitle says to add `--columns`, unless the columns are already listed.",
         "The glossary starts to the right of the legend, whatever the legend's width."
@@ -2296,7 +2312,7 @@
         "Text in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/explain.py`; label policy in `data_model.py`; the glossary position in `spec.py`.",
         "`TestExplain` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
       ],
-      "accept": "CASE-1 — legend with a plain meaning\n  Given  a schema with facts, dimensions, unknown tables and review notes\n  When   `graph_from_tables()` is called\n  Then   each role in use has a legend entry starting with its name and holding its plain meaning\n\nCASE-2 — how to read it\n  Given  any schema\n  When   `graph_from_tables()` is called\n  Then   the subtitle says what a box is and what an arrow from A to B means\n\nCASE-3 — only the terms in use\n  Given  a schema with notes, a clean one, one with columns listed and one with a role set by hand\n  When   the glossary terms of each are read\n  Then   each defines what it shows, and none defines SCD, PK or the like where the diagram has no use for them\n\nCASE-4 — why each table has its role\n  Given  the demo schema of six tables\n  When   the glossary is read\n  Then   it ends with one \"Why\" row per table, each holding the evidence in words\n\nCASE-5 — PK and FK words, and rule names on notes\n  Given  a primary key, a foreign key, a plain column and a review note\n  When   their text is built\n  Then   the keys start with `PK` or `FK`\n  And    the plain column is bare\n  And    the note starts with its rule's name\n\nCASE-6 — labels only where they cannot collide\n  Given  a one-fact schema, a two-fact schema, and the two-fact schema with columns listed\n  When   `graph_from_tables()` is called\n  Then   only the first labels its arrows, and the second says to add `--columns` in its subtitle\n\nCASE-7 — a wide legend\n  Given  schemas whose legend holds long entries\n  When   `scene_from_ddl()` draws them through every gate\n  Then   the files are written because the glossary does not overlap the legend",
+      "accept": "CASE-1 — legend with a plain meaning\n  Given  a schema with facts, dimensions and unknown tables\n  When   `graph_from_tables()` is called\n  Then   each role in use has a legend entry starting with its name and holding its plain meaning\n\nCASE-2 — how to read it\n  Given  any schema\n  When   `graph_from_tables()` is called\n  Then   the subtitle says what a box is and what an arrow from A to B means\n\nCASE-3 — only the terms in use\n  Given  a schema with findings, a clean one, one with columns listed and one with a role set by hand\n  When   the glossary terms of each are read\n  Then   each defines what it shows, and none defines SCD, PK or the like where the diagram has no use for them\n\nCASE-4 — why each table has its role\n  Given  the demo schema of six tables\n  When   the glossary is read\n  Then   it ends with one \"Why\" row per table, each holding the evidence in words\n\nCASE-5 — PK and FK words, and rule names in the box\n  Given  a primary key, a foreign key, a plain column and a broken rule\n  When   their text is built\n  Then   the keys start with `PK` or `FK`\n  And    the plain column is bare\n  And    the review line names the rule\n\nCASE-6 — labels only where they cannot collide\n  Given  a one-fact schema, a two-fact schema, and the two-fact schema with columns listed\n  When   `graph_from_tables()` is called\n  Then   only the first labels its arrows, and the second says to add `--columns` in its subtitle\n\nCASE-7 — a wide legend\n  Given  schemas whose legend holds long entries\n  When   `scene_from_ddl()` draws them through every gate\n  Then   the files are written because the glossary does not overlap the legend",
       "input": "",
       "output": "",
       "desc": "",
@@ -2313,7 +2329,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:60"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:58"
         },
         {
           "role": "implements",
@@ -2321,7 +2337,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/explain.py:107"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/explain.py:110"
         }
       ],
       "test_exempt": null,
@@ -2381,7 +2397,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:303"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:291"
         }
       ],
       "test_exempt": null,
@@ -2411,7 +2427,8 @@
       "verify": [],
       "notes": [
         "Measured on the order process: routed edges 3 to 1 and crossing pairs 11 to 10 by alternating, then 10 to 9 by the search. With many facts crossings are a property of the graph, so the layout reduces them and does not remove them. The two-fact case goes from one crossing pair to none.",
-        "On the no-prefix shop, two fact-like tables, alternating gave one routed edge and three crossing pairs, and the search gives none and one.",
+        "Those figures date from when review findings were boxes of their own. Without the boxes the order process has no routed edge and two crossing pairs, or one and five with columns listed.",
+        "On the no-prefix shop of that time, two fact-like tables, alternating gave one routed edge and three crossing pairs, and the search gives none and one.",
         "A hundred tables with five facts took 49 seconds when only the number of facts was limited, because one layout of them takes about two seconds.",
         "Routed edges weigh more than crossings because a line looping round the diagram is the worse defect."
       ],
@@ -2419,7 +2436,7 @@
         "`best_right()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/sides.py`; `_flipped()` and `graph_from_tables()` in `data_model.py`; the layout in `pack.py`.",
         "`TestStarLayout` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
       ],
-      "accept": "CASE-1 — two facts, no crossing\n  Given  two fact tables that share two dimensions\n  When   the graph is built and drawn\n  Then   the second fact is flipped, and the drawing has no crossing pair of arrows and no routed edge\n\nCASE-2 — one fact, nothing flipped\n  Given  a schema with one fact table and a few dimensions\n  When   the graph is built\n  Then   no edge carries `flip`\n\nCASE-3 — many facts, measured\n  Given  an order process of five fact-like tables and eight dimensions, one dimension reached only by a flipped bridge\n  When   it is drawn\n  Then   at most one edge is routed and at most nine pairs of arrows cross, and that dimension shares its column with the others\n\nCASE-4 — the search beats alternating\n  Given  two fact-like tables for which alternating sides routes an edge round the diagram\n  When   the graph is built and drawn\n  Then   neither table is flipped, and the drawing has no routed edge and one crossing pair\n\nCASE-5 — too many to search\n  Given  more than eight fact-like tables\n  When   the sides are chosen\n  Then   every second one is flipped, and no candidate layout is drawn to measure it\n\nCASE-6 — a large schema stays inside the work limit\n  Given  schemas of a hundred tables with two to ten facts\n  When   the graph is built\n  Then   the layouts measured times edges squared never pass the limit",
+      "accept": "CASE-1 — two facts, no crossing\n  Given  two fact tables that share two dimensions\n  When   the graph is built and drawn\n  Then   the second fact is flipped, and the drawing has no crossing pair of arrows and no routed edge\n\nCASE-2 — one fact, nothing flipped\n  Given  a schema with one fact table and a few dimensions\n  When   the graph is built\n  Then   no edge carries `flip`\n\nCASE-3 — many facts, measured\n  Given  an order process of five fact-like tables and eight dimensions, one dimension reached only by a flipped bridge\n  When   it is drawn with its columns listed\n  Then   at most one edge is routed and at most five pairs of arrows cross, and that dimension shares its column with the others\n\nCASE-4 — the search beats alternating\n  Given  five fact-like tables for which alternating sides routes an edge round the diagram\n  When   the graph is built and drawn\n  Then   one table is flipped instead of two, and the drawing has no routed edge and two crossing pairs\n\nCASE-5 — too many to search\n  Given  more than eight fact-like tables\n  When   the sides are chosen\n  Then   every second one is flipped, and no candidate layout is drawn to measure it\n\nCASE-6 — a large schema stays inside the work limit\n  Given  schemas of a hundred tables with two to ten facts\n  When   the graph is built\n  Then   the layouts measured times edges squared never pass the limit",
       "input": "",
       "output": "",
       "desc": "",
@@ -2436,7 +2453,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:158"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:151"
         },
         {
           "role": "implements",
@@ -2458,7 +2475,7 @@
       "status": "confirmed",
       "area": "REQ",
       "title": "Three kinds of line and one frame for what is outside the star",
-      "intent": "A box with no arrow reads as a table someone forgot to join, and two lines that look alike read as one kind of relationship. The picture sets aside what the rules could not place, and keeps a detour round the diagram from looking like a review note's link.",
+      "intent": "A box with no arrow reads as a table someone forgot to join, and two lines that look alike read as one kind of relationship. The picture sets aside what the rules could not place, and keeps a detour round the diagram from looking like a dashed relation.",
       "contract": [
         "A table classified unknown that no foreign key and no ref() line joins is drawn inside one frame labelled \"outside the star\".",
         "An unknown table that something joins is drawn in the star as before, and a schema with no such table has no frame.",
@@ -2467,14 +2484,14 @@
       ],
       "verify": [],
       "notes": [
-        "Seen on a real dbt project: three staging models drawn as isolated boxes, and a routed foreign key drawn the same grey dashed way as a review note's link.",
+        "Seen on a real dbt project: three staging models drawn as isolated boxes, and a routed foreign key drawn the same grey dashed way as a review note's link was then.",
         "The routed line keeps its grey so a detour still differs from a straight arrow."
       ],
       "current_impl": [
         "`_outside_star()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py`, the term in `explain.py`, and `_route()` in `pack.py`.",
         "`TestOutsideTheStar` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
       ],
-      "accept": "CASE-1 — an unplaced table is framed\n  Given  the demo schema, whose staging table no key joins\n  When   the graph is built\n  Then   one group labelled \"outside the star\" holds that table and no other, and the glossary defines the term\n\nCASE-2 — nothing unplaced, no frame\n  Given  the clean schema, which has no unknown table\n  When   the graph is built\n  Then   the graph has no groups and the glossary has no \"Outside the star\" row\n\nCASE-3 — a joined unknown table stays in the star\n  Given  a dbt project whose unknown models are joined to one another\n  When   the graph is built\n  Then   no group is drawn\n\nCASE-4 — a detour does not look like a review link\n  Given  a back edge that is not dashed and one that is, both routed round the diagram\n  When   the graph is packed\n  Then   both are grey, and only the second has a dashed stroke",
+      "accept": "CASE-1 — an unplaced table is framed\n  Given  the demo schema, whose staging table no key joins\n  When   the graph is built\n  Then   one group labelled \"outside the star\" holds that table and no other, and the glossary defines the term\n\nCASE-2 — nothing unplaced, no frame\n  Given  the clean schema, which has no unknown table\n  When   the graph is built\n  Then   the graph has no groups and the glossary has no \"Outside the star\" row\n\nCASE-3 — a joined unknown table stays in the star\n  Given  a dbt project whose unknown models are joined to one another\n  When   the graph is built\n  Then   no group is drawn\n\nCASE-4 — a detour does not look like a dashed relation\n  Given  a back edge that is not dashed and one that is, both routed round the diagram\n  When   the graph is packed\n  Then   both are grey, and only the second has a dashed stroke",
       "input": "",
       "output": "",
       "desc": "",
@@ -2487,7 +2504,7 @@
       "members": [
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:147"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:140"
         }
       ],
       "test_exempt": null,
@@ -2734,8 +2751,8 @@
       "contract": [
         "`graph_from_tables()` leaves the key names off every arrow when a trial layout shows one of them on top of something, and the subtitle then points at `--columns`.",
         "The `data-model` command also draws one scene per fact-like table when the schema has more than 25 tables and at least two such tables. Each is called `<name>-<table>`.",
-        "Such a scene holds the table, every table its foreign keys reach, and their review notes, with the roles the whole schema gave them.",
-        "Its legend and its \"Why\" rows name only what it draws.",
+        "Such a scene holds the table, every table its foreign keys reach, and what the review found on them, with the roles the whole schema gave them.",
+        "Its legend, its \"Why\" rows and its \"Review of\" rows name only what it draws.",
         "The command prints a warning naming the table when its own scene fails a gate, and keeps the other scenes."
       ],
       "verify": [],
@@ -2747,7 +2764,7 @@
         "`stars()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/stars.py`; `_labels_meet()` and `_draw()` in `data_model.py` beside it.",
         "`TestLargeSchema` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
       ],
-      "accept": "CASE-1 — the key names go only when they would meet\n  Given  one fact with 99 dimensions, drawn as usual and with its dimensions kept in one column\n  When   each is drawn\n  Then   the first passes every gate with every key name, and the second leaves them all off\n\nCASE-2 — one scene per fact above the limit\n  Given  three facts in a schema of 26 tables, and three in a schema of 25\n  When   the `data-model` command draws each\n  Then   the first writes the whole and three stars, each holding its fact and that fact's dimensions. The second writes one scene\n\nCASE-3 — a star keeps its own notes and reasons\n  Given  a large schema with one review note, on a dimension only the second fact uses\n  When   the stars are cut\n  Then   only the second star has the note, and the first explains no table it does not draw\n\nCASE-4 — a star that cannot be drawn\n  Given  a large schema with one star that fails a gate\n  When   the `data-model` command draws it\n  Then   a warning names that table, and the whole and the other stars are written",
+      "accept": "CASE-1 — the key names go only when they would meet\n  Given  one fact with 99 dimensions, drawn as usual and with its dimensions kept in one column\n  When   each is drawn\n  Then   the first passes every gate with every key name, and the second leaves them all off\n\nCASE-2 — one scene per fact above the limit\n  Given  three facts in a schema of 26 tables, and three in a schema of 25\n  When   the `data-model` command draws each\n  Then   the first writes the whole and three stars, each holding its fact and that fact's dimensions. The second writes one scene\n\nCASE-3 — a star keeps its own findings and reasons\n  Given  a large schema with one finding, on a dimension only the second fact uses\n  When   the stars are cut\n  Then   only the second star shows the finding, and the first explains no table it does not draw\n\nCASE-4 — a star that cannot be drawn\n  Given  a large schema with one star that fails a gate\n  When   the `data-model` command draws it\n  Then   a warning names that table, and the whole and the other stars are written",
       "input": "",
       "output": "",
       "desc": "",
@@ -2764,7 +2781,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:137"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:130"
         },
         {
           "role": "implements",
@@ -2801,19 +2818,19 @@
         "`spread_star()` returns a star with no routed edge as it is.",
         "`spread_star()` puts about half of the tables the fact points at on its other side, and widens the columns in fixed steps until no edge is routed.",
         "When no step removes every routed edge, `spread_star()` keeps the layout with the fewest, then the fewest crossing pairs. The original wins a tie.",
-        "Tables joined to each other, and a table and its review notes, stay on the same side.",
+        "Tables joined to each other stay on the same side.",
         "The layout applies to a schema with one fact-like table and to each fact's own scene.",
         "A graph description takes `gap`, the space between two layers in pixels."
       ],
       "verify": [],
       "notes": [
-        "Before, 10 dimensions gave 4 routed edges and 16 gave 10. A review note counts as a table here, because it takes the same place in a column."
+        "Before, 10 dimensions gave 4 routed edges and 16 gave 10."
       ],
       "current_impl": [
         "`spread_star()` and `_halved()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/sides.py`.",
         "`TestSpreadStar` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
       ],
-      "accept": "CASE-1 — many dimensions, no detour\n  Given  one fact with 8, 16 or 40 dimensions, with and without a review note on each\n  When   the graph is built and drawn\n  Then   no edge is routed, no pair of edges crosses, and the two sides hold the same number of tables\n\nCASE-2 — a small star does not change\n  Given  one fact with six dimensions, and one whose dimensions form a cycle that no layout can draw straight\n  When   the graph is built\n  Then   no edge carries `flip` and the description sets no `gap`\n\nCASE-3 — joined tables stay together\n  Given  one fact with ten dimensions, one of them split into a sub-table\n  When   the graph is built\n  Then   the sub-table is on the side of the dimension that points at it\n\nCASE-4 — each fact's own scene\n  Given  a schema of 30 tables with three facts\n  When   the stars are cut\n  Then   no star has a routed edge",
+      "accept": "CASE-1 — many dimensions, no detour\n  Given  one fact with 8, 16 or 40 dimensions, with and without a finding on each\n  When   the graph is built and drawn\n  Then   no edge is routed, no pair of edges crosses, and the two sides hold the same number of tables\n\nCASE-2 — a small star does not change\n  Given  one fact with six dimensions, and one whose dimensions form a cycle that no layout can draw straight\n  When   the graph is built\n  Then   no edge carries `flip` and the description sets no `gap`\n\nCASE-3 — joined tables stay together\n  Given  one fact with ten dimensions, one of them split into a sub-table\n  When   the graph is built\n  Then   the sub-table is on the side of the dimension that points at it\n\nCASE-4 — each fact's own scene\n  Given  a schema of 30 tables with three facts\n  When   the stars are cut\n  Then   no star has a routed edge",
       "input": "",
       "output": "",
       "desc": "",
@@ -2978,7 +2995,7 @@
       "status": "confirmed",
       "area": "REQ",
       "title": "Warehouse advice is given to a warehouse only",
-      "intent": "Four review rules are advice for a data warehouse. On the database behind an application they are wrong: there `customer_id` is the right key. On two public application schemas those rules wrote 25 of 25 and 16 of 16 notes.",
+      "intent": "Four review rules are advice for a data warehouse. On the database behind an application they are wrong: there `customer_id` is the right key. On two public application schemas those rules wrote 25 of 25 and 16 of 16 findings.",
       "contract": [
         "`review_tables()` runs `surrogate-key`, `snowflake`, `scd2` and `conformed-dimension` only on a schema that `looks_like_warehouse()`.",
         "The other six rules run on every schema.",
@@ -2999,7 +3016,7 @@
         "`looks_like_warehouse()` and `WAREHOUSE_RULES` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py`.",
         "`TestWarehouseEvidence` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
       ],
-      "accept": "CASE-1 — the example schemas\n  Given  the demo, clean, no-prefix and order-process schemas\n  When   `looks_like_warehouse()` is called on each\n  Then   it is true for all four\n\nCASE-2 — an application database\n  Given  an order database keyed by source ids, with an email column and a chain of lookups\n  When   `review_tables()` is run\n  Then   none of the four rules raises an issue, and `grain` still does\n\nCASE-3 — one sign is enough\n  Given  that database with one sign added, and with a lookalike such as an `api_key` table or a calendar of an application\n  When   `looks_like_warehouse()` is called on each\n  Then   it is true for each sign and false for each lookalike\n\nCASE-4 — the roles file decides\n  Given  that database with one table set as a dimension, and with one set as unknown\n  When   `review_tables()` is run on each\n  Then   the first runs all ten rules and the second skips the four\n\nCASE-5 — the diagram says so\n  Given  that database, the same with a roles file, and a warehouse\n  When   `graph_from_tables()` is called on each\n  Then   only the first has the line about skipped checks, and its scene passes the gates\n\nCASE-6 — dbt\n  Given  the dbt example, whose tables show no sign\n  When   `scene_from_dbt()` draws it\n  Then   the surrogate-key note is drawn and no check is reported as skipped",
+      "accept": "CASE-1 — the example schemas\n  Given  the demo, clean, no-prefix and order-process schemas\n  When   `looks_like_warehouse()` is called on each\n  Then   it is true for all four\n\nCASE-2 — an application database\n  Given  an order database keyed by source ids, with an email column and a chain of lookups\n  When   `review_tables()` is run\n  Then   none of the four rules raises an issue, and `grain` still does\n\nCASE-3 — one sign is enough\n  Given  that database with one sign added, and with a lookalike such as an `api_key` table or a calendar of an application\n  When   `looks_like_warehouse()` is called on each\n  Then   it is true for each sign and false for each lookalike\n\nCASE-4 — the roles file decides\n  Given  that database with one table set as a dimension, and with one set as unknown\n  When   `review_tables()` is run on each\n  Then   the first runs all ten rules and the second skips the four\n\nCASE-5 — the diagram says so\n  Given  that database, the same with a roles file, and a warehouse\n  When   `graph_from_tables()` is called on each\n  Then   only the first has the line about skipped checks, and its scene passes the gates\n\nCASE-6 — dbt\n  Given  the dbt example, whose tables show no sign\n  When   `scene_from_dbt()` draws it\n  Then   the surrogate-key finding is shown and no check is reported as skipped",
       "input": "",
       "output": "",
       "desc": "",
@@ -3037,6 +3054,57 @@
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
+    },
+    {
+      "id": "REQ-DATAMODEL-923",
+      "layer": "feature",
+      "level": "code",
+      "status": "confirmed",
+      "area": "REQ",
+      "title": "The review leaves the layout of the tables alone",
+      "intent": "Each finding used to be a box of its own, laid out among the tables. On a large schema those boxes pushed tables apart and sent foreign keys round the diagram. The advice made the picture it was about harder to read.",
+      "contract": [
+        "A finding adds no node and no edge to the graph description.",
+        "Three schemas, each in five table orders, stay within limits recorded before the change. The limits count routed foreign keys and crossing pairs.",
+        "A table with several findings is drawn, and the glossary explains every one of them."
+      ],
+      "verify": [],
+      "notes": [
+        "Pinning the amber boxes above their own table was built and measured first. On the public AdventureWorksDW sample it raised the routed foreign keys from 15 to 25, because the boxes make each column taller. The line in the box lowered them to 12.",
+        "Table order alone moves that count by five or six, so one order proves nothing."
+      ],
+      "current_impl": [
+        "`graph_from_tables()` and `_label()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py`.",
+        "`TestNotesLeaveTheTablesAlone` in `plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py`."
+      ],
+      "accept": "CASE-1 — no worse than before\n  Given  the order-process, demo and school schemas, each in five table orders\n  When   each is laid out\n  Then   the routed foreign keys and the crossing pairs, summed per schema, stay within the recorded limits\n\nCASE-2 — no node, no edge\n  Given  those schemas with the review on and with it off\n  When   `graph_from_tables()` is called on each\n  Then   the nodes are exactly the tables, and both graphs join the same pairs\n\nCASE-3 — many findings on one table\n  Given  a fact table with at least three findings\n  When   its scene is saved through every gate\n  Then   the files are written, and the glossary holds each finding",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "ARCH-DATAMODEL-036"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:59"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [
+        {
+          "signal": "untested",
+          "advice": "Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal."
+        }
+      ],
+      "clauses": 3,
+      "covered": 3,
+      "clarify": []
     },
     {
       "id": "REQ-EXCALIDRAW-849",
@@ -3476,6 +3544,10 @@
       "ARCH-DATAMODEL-036"
     ],
     [
+      "REQ-DATAMODEL-923",
+      "ARCH-DATAMODEL-036"
+    ],
+    [
       "REQ-EXCALIDRAW-849",
       "ARCH-EXCALIDRAW-033"
     ],
@@ -3826,7 +3898,7 @@
     },
     {
       "month": "2026-12",
-      "count": 10,
+      "count": 11,
       "first": "2026-12-07",
       "last": "2026-12-22",
       "versions": [
@@ -3839,11 +3911,20 @@
         "v2.24.0",
         "v2.25.0",
         "v2.25.1",
-        "v2.26.0"
+        "v2.26.0",
+        "v2.27.0"
       ],
-      "landmark": "v2.26.0",
-      "headline": "`data-model` gives data-warehouse advice only to a data warehouse",
+      "landmark": "v2.27.0",
+      "headline": "`data-model` names a table's problems inside its box, not in amber boxes beside it",
       "entries": [
+        {
+          "version": "v2.27.0",
+          "date": "2026-12-22",
+          "headline": "`data-model` names a table's problems inside its box, not in amber boxes beside it",
+          "body": "**`data-model` names a table's problems inside its box, not in amber boxes beside it.** Full\nedition only; the directory edition changes its version number alone.\n\n- A table with findings gets one line, such as `review: scd2, surrogate-key`. The glossary has one\n  \"Review of <table>\" row for each finding, with the full sentence.\n- **The amber note boxes, their dashed lines and their legend entry are gone.** They were laid out\n  among the tables and sent foreign keys round the diagram.\n- On Microsoft's AdventureWorksDW sample, 12 foreign keys are routed round the diagram instead of\n  15, and 68 pairs of lines cross instead of 128. Over five table orders the medians went from 19 to\n  16 and from 133 to 89.\n- The glossary is longer and can be wider than before, because it now holds those sentences.\n- A schema with no findings is drawn as before.",
+          "first_commit": "2026-12-22",
+          "last_commit": "2026-12-22"
+        },
         {
           "version": "v2.26.0",
           "date": "2026-12-22",
@@ -4273,15 +4354,15 @@
         "pillar": "abstraction",
         "kind": "long-function",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py",
-        "line": 34,
+        "line": 31,
         "name": "graph_from_tables",
-        "detail": "`graph_from_tables` is 90 lines (over 80)"
+        "detail": "`graph_from_tables` is 86 lines (over 80)"
       },
       {
         "pillar": "encapsulation",
         "kind": "long-parameter-list",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py",
-        "line": 34,
+        "line": 31,
         "name": "graph_from_tables",
         "detail": "`graph_from_tables` takes 7 parameters (over 6)"
       },
@@ -4289,15 +4370,15 @@
         "pillar": "standards",
         "kind": "line-too-long",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py",
-        "line": 39,
+        "line": 36,
         "name": "data_model.py",
-        "detail": "1 line(s) wider than 120 columns, first at line 39"
+        "detail": "1 line(s) wider than 120 columns, first at line 36"
       },
       {
         "pillar": "encapsulation",
         "kind": "long-parameter-list",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/explain.py",
-        "line": 101,
+        "line": 103,
         "name": "glossary",
         "detail": "`glossary` takes 7 parameters (over 6)"
       },
@@ -4336,18 +4417,18 @@
     }
   },
   "health": {
-    "score": 88,
-    "total": 51,
-    "scored": 51,
+    "score": 87,
+    "total": 52,
+    "scored": 52,
     "healthy": 45,
     "exempt": 0,
     "deprecated": 0,
-    "confirmed": 51,
-    "implemented": 50,
+    "confirmed": 52,
+    "implemented": 51,
     "tested": 44,
     "drafts": 0,
     "orphans": 0,
-    "untested": 6,
+    "untested": 7,
     "open_intent": 0,
     "drift": 0,
     "gate_errors": 0,
@@ -4390,6 +4471,13 @@
       },
       {
         "id": "REQ-DATAMODEL-922",
+        "status": "confirmed",
+        "why": [
+          "not tested"
+        ]
+      },
+      {
+        "id": "REQ-DATAMODEL-923",
         "status": "confirmed",
         "why": [
           "not tested"

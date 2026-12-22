@@ -8,6 +8,7 @@ import contextlib
 import io
 import json
 import os
+import random
 import re
 import sys
 import tempfile
@@ -22,7 +23,7 @@ from excalidraw_engine import cli  # noqa: E402
 from excalidraw_engine import explain  # noqa: E402
 from excalidraw_engine.classify import classify_tables  # noqa: E402
 from excalidraw_engine.data_model import (  # noqa: E402
-    NOTE, graph_from_tables, scene_from_dbt, scene_from_ddl, unresolved_fks)
+    graph_from_tables, scene_from_dbt, scene_from_ddl, unresolved_fks)
 from excalidraw_engine.dbt import read_dbt  # noqa: E402
 from excalidraw_engine.ddl import Column, ForeignKey, Table, parse_ddl  # noqa: E402
 from excalidraw_engine.mapping import mapping_markdown  # noqa: E402
@@ -533,18 +534,33 @@ class TestReview(unittest.TestCase):
         for issue in review_tables(tables, classify_tables(tables)):
             self.assertGreater(len(issue.message.split()), 4, issue.rule)
 
-    def test_issues_become_amber_notes_joined_to_their_table(self):  # verifies: REQ-DATAMODEL-904#CASE-2
-        spec = graph_from_tables(parse_ddl(_read("shop_demo.sql")))
-        notes = [n for n in spec["nodes"] if n["fill"] == NOTE]
-        self.assertEqual(len(notes), 4)
-        joined = {(e["src"], e["dst"]) for e in spec["edges"] if e.get("dashed")}
-        self.assertIn(("stg_payments", notes[-1]["id"]), joined)
-        self.assertEqual(spec["roles"][NOTE], "yellow")
+    def test_each_issue_is_named_in_its_box_and_explained(self):  # verifies: REQ-DATAMODEL-904#CASE-2
+        tables = parse_ddl(_read("shop_demo.sql"))
+        spec, issues = graph_from_tables(tables), review_tables(tables, classify_tables(tables))
+        self.assertEqual(len(issues), 4)
+        labels = {n["id"]: n["label"].split("\n")[-1] for n in spec["nodes"]}
+        for issue in issues:
+            self.assertTrue(labels[issue.table].startswith("review: "), issue)
+            self.assertIn(issue.rule, labels[issue.table])
+            self.assertIn(["Review of " + issue.table, "%s: %s" % (issue.rule, issue.message)],
+                          spec["glossary"])
+        self.assertIn('"review:"', spec["subtitle"])
 
-    def test_clean_schema_draws_no_notes_and_no_note_legend(self):  # verifies: REQ-DATAMODEL-904#CASE-3
+    def test_a_rule_broken_twice_is_named_once(self):  # verifies: REQ-DATAMODEL-904#CASE-2
+        self.assertEqual(explain.review_line(["scd2", "fk-type", "scd2"]), "review: scd2, fk-type")
+
+    def test_the_review_line_stands_before_the_columns(self):  # verifies: REQ-DATAMODEL-904#CASE-2
+        spec = graph_from_tables(parse_ddl(_read("shop_demo.sql")), columns=True)
+        for node in spec["nodes"]:
+            starts = [line.split(":")[0].split(" ")[0] for line in node["label"].split("\n")]
+            if "review" in starts:
+                self.assertEqual(starts.index("review"), 2, node["label"])
+
+    def test_clean_schema_has_no_review_line(self):  # verifies: REQ-DATAMODEL-904#CASE-3
         spec = graph_from_tables(parse_ddl(_read("shop_clean.sql")))
-        self.assertNotIn(NOTE, spec["roles"])
-        self.assertEqual([n for n in spec["nodes"] if n["fill"] == NOTE], [])
+        self.assertFalse(any("review:" in n["label"] for n in spec["nodes"]))
+        self.assertFalse(any(row[0].startswith("Review of ") for row in spec["glossary"]))
+        self.assertNotIn("review:", spec["subtitle"])
 
 
 class TestMoreReviewRules(unittest.TestCase):
@@ -744,7 +760,7 @@ class TestWarehouseEvidence(unittest.TestCase):
             with open(scene_from_dbt(DBT, d)[0], encoding="utf-8") as fh:
                 texts = [e.get("text", "") for e in json.load(fh)["elements"]]
         self.assertFalse([t for t in texts if explain.SKIPPED_RULES in t])
-        self.assertTrue([t for t in texts if t.startswith("surrogate-key:")])
+        self.assertTrue([t for t in texts if t.startswith("Review of ") and "surrogate-key:" in t])
 
 
 class TestPartitions(unittest.TestCase):
@@ -804,7 +820,7 @@ class TestGraph(unittest.TestCase):
 
     def test_one_node_per_table_one_edge_per_fk(self):  # verifies: REQ-DATAMODEL-901#CASE-1
         spec = graph_from_tables(parse_ddl(_read("shop_demo.sql")))
-        self.assertEqual(len([n for n in spec["nodes"] if n["fill"] != NOTE]), 6)
+        self.assertEqual(len(spec["nodes"]), 6)
         pairs = sorted((e["src"], e["dst"]) for e in spec["edges"] if not e.get("dashed"))
         self.assertEqual(pairs, [("dim_product", "dim_category"),
                                  ("fact_order_line", "dim_customer"),
@@ -1046,11 +1062,6 @@ class TestNodeWidth(unittest.TestCase):
         wide = self._lines(max_chars=40)
         self.assertGreater(wide, 22)
         self.assertLessEqual(wide, 40)
-
-    def test_review_notes_ask_for_the_wide_wrap(self):  # verifies: REQ-DATAMODEL-904#CASE-2
-        spec = graph_from_tables(parse_ddl(_read("shop_demo.sql")))
-        notes = [n for n in spec["nodes"] if n["fill"] == NOTE]
-        self.assertTrue(notes and all(n["max_chars"] == 40 for n in notes))
 
 
 class TestFitTextKeepsLines(unittest.TestCase):
@@ -1396,7 +1407,6 @@ class TestExplain(unittest.TestCase):
             self.assertIn(key, spec["roles"])
             self.assertTrue(key.startswith(role), key)
             self.assertIn(explain.ROLE_MEANING[role], key)
-        self.assertTrue(NOTE.startswith("review note"), NOTE)
 
     def test_the_subtitle_says_how_to_read_arrows_and_colours(self):  # verifies: REQ-DATAMODEL-911#CASE-2
         subtitle = self._spec()["subtitle"]
@@ -1430,7 +1440,7 @@ class TestExplain(unittest.TestCase):
         self.assertEqual(explain.column_line("k", False, True), "FK k")
         self.assertEqual(explain.column_line("k", True, True), "PK FK k")
         self.assertEqual(explain.column_line("k", False, False), "k")
-        self.assertEqual(explain.note_text("scd2", "x"), "scd2: x")
+        self.assertEqual(explain.review_line(["scd2"]), "review: scd2")
 
     def test_arrows_are_labelled_only_where_labels_cannot_collide(self):  # verifies: REQ-DATAMODEL-911#CASE-6
         def labelled(spec):
@@ -1511,19 +1521,22 @@ class TestStarLayout(unittest.TestCase):
         self.assertFalse(any(e.get("flip") for e in single["edges"]))
 
     def test_the_order_process_keeps_its_routed_edges_and_crossings_down(self):  # verifies: REQ-DATAMODEL-913#CASE-3
-        # five facts and eight dimensions: measured at 1 routed edge and 9 crossing pairs
-        # (3 and 11 before the flip, 10 with alternating sides). A ratchet: it may fall, it
-        # must not rise.
+        # five facts and eight dimensions, columns listed: measured at 1 routed edge and 5
+        # crossing pairs. A ratchet: it may fall, it must not rise.
         routed, pairs = _crossing_pairs(_scene_elements("order_process.sql"))
         self.assertLessEqual(routed, 1)
-        self.assertLessEqual(pairs, 9)
+        self.assertLessEqual(pairs, 5)
 
     def test_the_sides_are_searched_not_alternated(self):  # verifies: REQ-DATAMODEL-913#CASE-4
-        # two fact-like tables where alternating sides routes one edge round the diagram and
-        # leaves three pairs crossing: both on the left leaves one pair and no routed edge
-        spec = graph_from_tables(parse_ddl(_read("shop_noprefix.sql")))
-        self.assertFalse(any(e.get("flip") for e in spec["edges"]))
-        self.assertEqual(_crossing_pairs(_scene_elements("shop_noprefix.sql")), (0, 1))
+        # alternating sides puts two of the five on the right, routes one edge round the
+        # diagram and leaves nine pairs crossing; one table on the right does better
+        tables = parse_ddl(_read("order_process.sql"))
+        spec = graph_from_tables(tables)
+        self.assertEqual({e["src"] for e in spec["edges"] if e.get("flip")}, {"promotion_coverage"})
+        with mock.patch.object(sides, "WORK_MAX", 0):
+            alternating = graph_from_tables(tables)
+        self.assertEqual([sides.crossings(sides.laid_out(s).elements) for s in (spec, alternating)],
+                         [(0, 2), (1, 9)])
 
     def test_the_search_gives_way_to_alternating_when_there_are_too_many_tables(self):  # verifies: REQ-DATAMODEL-913#CASE-5
         names = ["fact_%d" % n for n in range(sides.FACTS_MAX + 1)]
@@ -1611,7 +1624,7 @@ class TestSpreadStar(unittest.TestCase):
 
     def test_each_facts_own_scene_is_spread(self):  # verifies: REQ-DATAMODEL-919#CASE-4
         tables = parse_ddl(_wide_schema(3, 30))
-        cut = stars.stars(graph_from_tables(tables), tables, ["fact_0", "fact_1", "fact_2"], NOTE)
+        cut = stars.stars(graph_from_tables(tables), tables, ["fact_0", "fact_1", "fact_2"])
         self.assertEqual([sides.crossings(sides.laid_out(s).elements)[0] for _, s in cut], [0, 0, 0])
 
 
@@ -1663,12 +1676,14 @@ class TestLargeSchema(unittest.TestCase):
         sql = sql.replace("dim_1 (d1_key)", "dim_1 (d1_id)")
         tables = parse_ddl(sql)
         spec = graph_from_tables(tables, title="Big")
-        whole = [n["id"] for n in spec["nodes"] if n["fill"] == NOTE]
-        self.assertEqual(len(whole), 1)
-        found = dict(stars.stars(spec, tables, ["fact_0", "fact_1"], NOTE))
-        notes = {k: [n["id"] for n in s["nodes"] if n["fill"] == NOTE] for k, s in found.items()}
-        self.assertEqual(notes, {"fact_0": [], "fact_1": whole})
-        self.assertNotIn(NOTE, found["fact_0"]["roles"])
+        found = dict(stars.stars(spec, tables, ["fact_0", "fact_1"]))
+
+        def review(part):
+            return ([n["id"] for n in part["nodes"] if "review:" in n["label"]],
+                    [row[0] for row in part["glossary"] if row[0].startswith("Review of ")])
+        self.assertEqual(review(spec), (["dim_1"], ["Review of dim_1"]))
+        self.assertEqual(review(found["fact_1"]), review(spec))
+        self.assertEqual(review(found["fact_0"]), ([], []))
         why = [row[0] for row in found["fact_0"]["glossary"] if row[0].startswith("Why ")]
         self.assertIn("Why dim_0 is a dimension", why)
         self.assertFalse(any("dim_1 " in row or "fact_1 " in row for row in why))
@@ -1685,25 +1700,80 @@ class TestLargeSchema(unittest.TestCase):
         self.assertIn("no diagram of its own for fact_1: a gate said no", self.err.getvalue())
 
 
+class TestNotesLeaveTheTablesAlone(unittest.TestCase):
+    """REQ-DATAMODEL-923: what the review may cost the layout of the tables."""
+
+    # (foreign keys routed round the diagram, crossing pairs) summed over five table orders,
+    # measured while each finding was still a node of the graph: never worse again
+    LIMITS = {"order_process.sql": (1, 15), "shop_demo.sql": (0, 3), "school": (5, 15)}
+
+    @staticmethod
+    def _orders(name):
+        tables = parse_ddl(TestCapability._SCHOOL if name == "school" else _read(name))
+        yield tables
+        for seed in range(1, 5):
+            mixed = list(tables)
+            random.Random(seed).shuffle(mixed)
+            yield mixed
+
+    def test_the_layout_is_no_worse_than_the_limits(self):  # verifies: REQ-DATAMODEL-923#CASE-1
+        for name, limit in self.LIMITS.items():
+            routed = pairs = 0
+            for tables in self._orders(name):
+                elements = sides.laid_out(graph_from_tables(tables)).elements
+                routed += sum(1 for e in elements if e["type"] == "arrow"
+                              and not e["startBinding"] and e["strokeStyle"] != "dashed")
+                pairs += sides.crossings(elements)[1]
+            self.assertLessEqual(routed, limit[0], name)
+            self.assertLessEqual(pairs, limit[1], name)
+
+    def test_a_finding_is_no_node_and_no_edge(self):  # verifies: REQ-DATAMODEL-923#CASE-2
+        for name in self.LIMITS:
+            tables = next(self._orders(name))
+            spec = graph_from_tables(tables)
+            with mock.patch.object(data_model, "review_tables", lambda *_: []):
+                bare = graph_from_tables(tables)
+            self.assertNotEqual(spec["nodes"], bare["nodes"], name)
+            self.assertEqual([n["id"] for n in spec["nodes"]], [t.name for t in tables])
+            self.assertEqual(sorted((e["src"], e["dst"]) for e in spec["edges"]),
+                             sorted((e["src"], e["dst"]) for e in bare["edges"]))
+
+    def test_a_table_with_many_findings_is_still_drawn(self):  # verifies: REQ-DATAMODEL-923#CASE-3
+        sql = ("CREATE TABLE dim_shop (shop_id int PRIMARY KEY, shop_name text, city text);"
+               "CREATE TABLE fact_visit (shop_id bigint REFERENCES dim_shop (shop_id),"
+               " guide_id int REFERENCES dim_guide (guide_id), guest_ids text, amount numeric);")
+        tables = parse_ddl(sql)
+        issues = [i for i in review_tables(tables, classify_tables(tables))
+                  if i.table == "fact_visit"]
+        self.assertGreaterEqual(len(issues), 3)
+        with tempfile.TemporaryDirectory() as out:
+            paths = data_model.scene_from_spec(graph_from_tables(tables), out, name="visits")
+            with open(paths[0], encoding="utf-8") as fh:
+                texts = [e["text"] for e in json.load(fh)["elements"] if e["type"] == "text"]
+        self.assertEqual(sum(t.startswith("Review of fact_visit") for t in texts), len(issues))
+
+
 class TestCapability(unittest.TestCase):
     """ARCH-DATAMODEL-036: the command draws, reviews and refuses end to end."""
 
-    def _notes(self, name):
+    def _reviewed(self, name):
+        """The number of findings the saved scene explains, and the boxes that name one."""
         with tempfile.TemporaryDirectory() as out, contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(cli.main(["data-model", "--from-ddl",
                                        os.path.join(DATA, name), "-o", out]), 0)
             with open(os.path.join(out, name.replace(".sql", ".excalidraw")), encoding="utf-8") as fh:
                 scene = json.load(fh)
-        # amber review-note boxes; the 18px legend swatch is the same colour but not a note
-        return [e for e in scene["elements"]
-                if e["type"] == "rectangle" and e.get("backgroundColor") == "#ffec99"
-                and e["width"] > 40]
+        texts = [e["text"] for e in scene["elements"] if e["type"] == "text"]
+        return (sum(t.startswith("Review of ") for t in texts),
+                sum(any(line.startswith("review: ") for line in t.split("\n")) for t in texts))
 
-    def test_demo_schema_is_drawn_with_four_amber_notes(self):  # verifies: ARCH-DATAMODEL-036#CASE-1
-        self.assertEqual(len(self._notes("shop_demo.sql")), 4)
+    def test_demo_schema_is_drawn_with_its_four_findings(self):  # verifies: ARCH-DATAMODEL-036#CASE-1
+        tables = parse_ddl(_read("shop_demo.sql"))
+        named = {i.table for i in review_tables(tables, classify_tables(tables))}
+        self.assertEqual(self._reviewed("shop_demo.sql"), (4, len(named)))
 
-    def test_clean_schema_is_drawn_with_no_note_and_no_note_legend(self):  # verifies: ARCH-DATAMODEL-036#CASE-2
-        self.assertEqual(self._notes("shop_clean.sql"), [])
+    def test_clean_schema_is_drawn_with_no_finding(self):  # verifies: ARCH-DATAMODEL-036#CASE-2
+        self.assertEqual(self._reviewed("shop_clean.sql"), (0, 0))
 
     _SCHOOL = (
         "CREATE TABLE dim_student (student_key serial PRIMARY KEY, student_name varchar(40));"
@@ -1729,13 +1799,21 @@ class TestCapability(unittest.TestCase):
             with open(os.path.join(d, "school.excalidraw"), encoding="utf-8") as fh:
                 texts = [e.get("text", "") for e in json.load(fh)["elements"] if e["type"] == "text"]
         for rule in ("fk-type", "degenerate-dimension", "junk-dimension", "many-to-many", "grain"):
-            self.assertTrue(any(t.startswith(rule + ":") for t in texts), rule)
+            self.assertTrue(any(t.startswith("Review of ") and rule + ":" in t for t in texts), rule)
 
     def test_a_notes_link_keeps_off_the_other_tables(self):  # verifies: REQ-EXCALIDRAW-846#CASE-6
-        # the link from fact_grade to its fk-type note used to cut 19px off dim_flags
-        spec = graph_from_tables(parse_ddl(self._SCHOOL))
+        # the link from fact_grade to a note box about its fk-type used to cut 19px off dim_flags.
+        # data-model draws no such box any more; any graph description still can.
+        tables = parse_ddl(self._SCHOOL)
+        spec = graph_from_tables(tables)
+        nodes = [dict(n, fill=None, label=n["label"].split("\nreview:")[0]) for n in spec["nodes"]]
+        edges = list(spec["edges"])
+        for k, issue in enumerate(review_tables(tables, classify_tables(tables))):
+            nodes.append({"id": "note-%d" % k, "max_chars": 40,
+                          "label": "%s: %s" % (issue.rule, issue.message)})
+            edges.append({"src": issue.table, "dst": "note-%d" % k, "dashed": True})
         scene = Scene(seed=1)
-        scene.pack([dict(n, fill=None) for n in spec["nodes"]], spec["edges"])
+        scene.pack(nodes, edges)
         self.assertEqual(scene.check_arrow_crossings(), [])
 
     def test_unreadable_ddl_exits_non_zero_names_the_file_and_writes_nothing(self):  # verifies: ARCH-DATAMODEL-036#CASE-3

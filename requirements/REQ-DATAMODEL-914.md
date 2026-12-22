@@ -12,7 +12,7 @@ satisfies: [ARCH-DATAMODEL-036]
 ## Description
 > A box with no arrow reads as a table someone forgot to join, and two lines that look alike
 > read as one kind of relationship. The picture sets aside what the rules could not place,
-> and keeps a detour round the diagram from looking like a review note's link.
+> and keeps a detour round the diagram from looking like a dashed relation.
 
 Every bullet below is binding.
 - A table classified unknown that no foreign key and no ref() line joins is drawn inside one frame labelled "outside the star".
@@ -36,7 +36,7 @@ CASE-3 — a joined unknown table stays in the star
   When   the graph is built
   Then   no group is drawn
 
-CASE-4 — a detour does not look like a review link
+CASE-4 — a detour does not look like a dashed relation
   Given  a back edge that is not dashed and one that is, both routed round the diagram
   When   the graph is packed
   Then   both are grey, and only the second has a dashed stroke
@@ -44,7 +44,7 @@ CASE-4 — a detour does not look like a review link
 ## Context
 **Notes**
 - Seen on a real dbt project: three staging models drawn as isolated boxes, and a routed foreign
-  key drawn the same grey dashed way as a review note's link.
+  key drawn the same grey dashed way as a review note's link was then.
 - The routed line keeps its grey so a detour still differs from a straight arrow.
 
 **Current implementation**

@@ -17,7 +17,6 @@ ROLE_MEANING = {
     "unknown": "the rules could not decide this one",
 }
 OUTSIDE_LABEL = "outside the star"
-NOTE_MEANING = "a modelling problem found on the table it touches"
 
 ROLE_PHRASE = {"fact": "a fact table", "dimension": "a dimension", "bridge": "a bridge",
                "unknown": "unknown"}
@@ -25,7 +24,8 @@ ROLE_PHRASE = {"fact": "a fact table", "dimension": "a dimension", "bridge": "a 
 SUBTITLE = ("How to read: every box is a table; an arrow from A to B means A holds a key "
             "that points at B. Colour shows each table's role.")
 SUBTITLE_NO_COLUMNS = " Add --columns to see which column joins each pair."
-SUBTITLE_NOTES = " Yellow notes are modelling problems, joined by a dashed line to their table."
+SUBTITLE_REVIEW = (" A line starting with \"review:\" names a modelling problem of its table; "
+                   "the glossary explains it.")
 SKIPPED_RULES = ("Data-warehouse checks skipped (surrogate-key, snowflake, scd2, "
                  "conformed-dimension): nothing here looks like a data warehouse. "
                  "To run them, name a fact or dimension table in a roles file.")
@@ -74,12 +74,14 @@ def role_key(role):
     return "%s — %s" % (role, ROLE_MEANING[role])
 
 
-NOTE_KEY = "review note — %s" % NOTE_MEANING
+def review_line(rules):
+    """The line in a table's box that names the rules it breaks, each once."""
+    return "review: %s" % ", ".join(dict.fromkeys(rules))
 
 
-def note_text(rule, message):
-    """The text of a review note: the rule's name, then the reason."""
-    return "%s: %s" % (rule, message)
+def review_term(table):
+    """The glossary term of what the review found on one table."""
+    return "Review of %s" % table
 
 
 def column_line(name, primary, foreign):
@@ -99,7 +101,8 @@ def partitions_line(count):
 
 
 def glossary(tables, roles, issues, columns, lineage_drawn, outside=False, self_keys=False):
-    """[[term, meaning]] for everything the diagram shows, then why each table has its role.
+    """[[term, meaning]] for everything the diagram shows, each of the review's findings, then
+    why each table has its role.
 
     `roles` is classify_tables()'s map; `issues` the review's findings; `outside` is True when
     a frame of unplaced tables is drawn, `self_keys` when a table points at itself. Plain words: no
@@ -136,6 +139,7 @@ def glossary(tables, roles, issues, columns, lineage_drawn, outside=False, self_
                                          "mistaken for a missing link"])
     if lineage_drawn:
         rows.append(["ref", "a dbt model reads from the model the dashed line points to"])
+    rows += [[review_term(i.table), "%s: %s" % (i.rule, i.message)] for i in issues]
     rows += [["Why %s is %s" % (t.name, ROLE_PHRASE[roles[t.name].role]), roles[t.name].reason]
              for t in tables]
     return rows

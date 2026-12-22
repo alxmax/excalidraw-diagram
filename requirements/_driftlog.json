@@ -2,8 +2,8 @@
   "_schema": 1,
   "accepted": {
     "ARCH-DATAMODEL-036": {
-      "hash": "8bb1d0bd2c2e",
-      "reason": "warehouse rules run only on a schema that shows a sign of a warehouse"
+      "hash": "220fe45ef97f",
+      "reason": "findings are named in the table's box instead of drawn as amber notes, which routed foreign keys round the diagram"
     },
     "ARCH-EXCALIDRAW-030": {
       "hash": "d6cc8ab05de6",
@@ -45,9 +45,21 @@
       "hash": "ba70139e2257",
       "reason": "warehouse rules run only on a schema that shows a sign of a warehouse"
     },
+    "REQ-DATAMODEL-904": {
+      "hash": "3291c94e8a92",
+      "reason": "findings are named in the table's box instead of drawn as amber notes, which routed foreign keys round the diagram"
+    },
+    "REQ-DATAMODEL-911": {
+      "hash": "bee0dea962fc",
+      "reason": "findings are named in the table's box instead of drawn as amber notes, which routed foreign keys round the diagram"
+    },
     "REQ-DATAMODEL-913": {
-      "hash": "73066c755b47",
-      "reason": "one fact's dimensions go on both sides, so its arrows stay straight"
+      "hash": "858b4a0726a0",
+      "reason": "findings are named in the table's box, so the measured layout limits are tighter"
+    },
+    "REQ-DATAMODEL-914": {
+      "hash": "b1ea7ef68ecd",
+      "reason": "findings are named in the table's box instead of drawn as amber notes, which routed foreign keys round the diagram"
     },
     "REQ-DATAMODEL-915": {
       "hash": "959e08b6f774",
@@ -58,8 +70,16 @@
       "reason": "v2.23.1: column lists, MODIFY keys and statements without separators"
     },
     "REQ-DATAMODEL-918": {
-      "hash": "460e6fe0dc16",
-      "reason": "one fact's dimensions go on both sides, so its arrows stay straight"
+      "hash": "ee7c21a70be8",
+      "reason": "findings are named in the table's box instead of drawn as amber notes, which routed foreign keys round the diagram"
+    },
+    "REQ-DATAMODEL-919": {
+      "hash": "f0ba1d6ddc55",
+      "reason": "findings are named in the table's box instead of drawn as amber notes, which routed foreign keys round the diagram"
+    },
+    "REQ-DATAMODEL-922": {
+      "hash": "1f12ab0c284e",
+      "reason": "findings are named in the table's box instead of drawn as amber notes, which routed foreign keys round the diagram"
     },
     "REQ-EXCALIDRAW-844": {
       "hash": "b4c3cc05737b",
@@ -70,8 +90,8 @@
       "reason": "v2.22.6: keywords in strings, several keys per ALTER, self keys, refused groups, named entries, process-independent seeds, retryable save"
     },
     "REQ-EXCALIDRAW-846": {
-      "hash": "8f8acef7d4f4",
-      "reason": "crossing limit 12px on the whole box: 4px sent more arrows round the diagram"
+      "hash": "4307cd77a38f",
+      "reason": "findings are named in the table's box instead of drawn as amber notes, which routed foreign keys round the diagram"
     },
     "REQ-EXCALIDRAW-847": {
       "hash": "cdf0d3ec5f01",

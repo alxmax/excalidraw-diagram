@@ -1,5 +1,20 @@
 # Changelog
 
+## plugin `v2.27.0` — 2026-12-22
+
+**`data-model` names a table's problems inside its box, not in amber boxes beside it.** Full
+edition only; the directory edition changes its version number alone.
+
+- A table with findings gets one line, such as `review: scd2, surrogate-key`. The glossary has one
+  "Review of <table>" row for each finding, with the full sentence.
+- **The amber note boxes, their dashed lines and their legend entry are gone.** They were laid out
+  among the tables and sent foreign keys round the diagram.
+- On Microsoft's AdventureWorksDW sample, 12 foreign keys are routed round the diagram instead of
+  15, and 68 pairs of lines cross instead of 128. Over five table orders the medians went from 19 to
+  16 and from 133 to 89.
+- The glossary is longer and can be wider than before, because it now holds those sentences.
+- A schema with no findings is drawn as before.
+
 ## plugin `v2.26.0` — 2026-12-22
 
 **`data-model` gives data-warehouse advice only to a data warehouse.** Full edition only; the
