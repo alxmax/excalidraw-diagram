@@ -172,6 +172,8 @@ def _label(table, classification, columns):
     way to draw a loop), then one line per column when asked."""
     # implements: REQ-DATAMODEL-901
     lines = [table.name, _badge(classification)]
+    if table.partitions:
+        lines.append(explain.partitions_line(table.partitions))
     if self_keys(table):
         lines.append(explain.self_key_line(self_keys(table)))
     if columns:

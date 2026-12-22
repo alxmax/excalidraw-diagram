@@ -27,6 +27,7 @@ the examples and every generated stub use; this package is how it is organised.
 The data-model command, SQL or dbt -> tables -> the graph `spec` draws:
 
     ddl         CREATE/ALTER TABLE -> Table records
+    names       a CamelCase or snake_case name as words
     dbt         a dbt project -> the same records, and its ref() lineage
     miniyaml    the YAML subset dbt's schema files and a roles file need
     classify    each table's role: fact, dimension, bridge or unknown

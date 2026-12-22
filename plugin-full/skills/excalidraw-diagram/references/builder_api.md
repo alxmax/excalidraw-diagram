@@ -185,6 +185,9 @@ between the same two share it). It builds the same graph description
   `WITH CHECK ADD`, `CLUSTERED`, no separators) and generic SQL. Other statements are ignored. A `CREATE TABLE`
   it cannot read (`AS SELECT`, a duplicate, an `ALTER` on an unknown table) or a `REFERENCES` it
   did not understand is an error naming the file and the statement, and nothing is written.
+- **Names:** CamelCase and snake_case are recognised alike (`CustomerKey`, `customer_key`).
+- **Partitions:** PostgreSQL's `ATTACH PARTITION` and `PARTITION OF` pieces are drawn as the table
+  they belong to, with "in N partitions" in its box.
 - **Roles:** each table is a fact (blue), dimension (green), bridge (violet) or unknown
   (grey), shown under its name with a confidence, e.g. `fact · 100%`. The glossary holds
   the reason for every role. The name prefix (`fact_`, `dim_`, `stg_`) is one piece of

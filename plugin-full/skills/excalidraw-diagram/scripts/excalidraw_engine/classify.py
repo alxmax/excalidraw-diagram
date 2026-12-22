@@ -67,21 +67,22 @@ def _fk_columns(table):
     return {c for fk in table.foreign_keys for c in fk.columns}
 
 
-def _judge_columns(plain):
+def _judge_columns(table, plain):
     """(measures, descriptive, guessed): the non-key columns read as additive numbers and as
     descriptive text, from their declared types; `guessed` names the lists (a subset of
     'measures', 'descriptive') that had to rest on a column's name because it has no type."""
     measures, descriptive, guessed = [], [], set()
     for c in plain:
+        words = table.words(c.name)
         if c.type:
-            if _NUMERIC.match(c.type) and not _CALENDAR.match(c.name):
+            if _NUMERIC.match(c.type) and not _CALENDAR.match(words):
                 measures.append(c.name)
             elif _DESCRIPTIVE.match(c.type):
                 descriptive.append(c.name)
-        elif _MEASURE_NAME.search(c.name) and not _CALENDAR.match(c.name):
+        elif _MEASURE_NAME.search(words) and not _CALENDAR.match(words):
             measures.append(c.name)
             guessed.add("measures")
-        elif _DESCRIPTIVE_NAME.search(c.name):
+        elif _DESCRIPTIVE_NAME.search(words):
             descriptive.append(c.name)
             guessed.add("descriptive")
     return measures, descriptive, guessed
@@ -90,8 +91,9 @@ def _judge_columns(plain):
 def _profile(table, referrers):
     """The facts about `table` the rules read: measures, descriptive columns, FK counts."""
     keys = set(table.primary_key) | _fk_columns(table)
-    plain = [c for c in table.columns if c.name not in keys and not _KEYLIKE.search(c.name)]
-    measures, descriptive, guessed = _judge_columns(plain)
+    plain = [c for c in table.columns
+             if c.name not in keys and not _KEYLIKE.search(table.words(c.name))]
+    measures, descriptive, guessed = _judge_columns(table, plain)
     return {
         "measures": measures,
         "descriptive": descriptive,
@@ -106,9 +108,10 @@ def _evidence(table, p):
     """{role: [(weight, sentence)]} for the three scored roles."""
     ev = {role: [] for role in _SCORED}
     for role in _SCORED:
-        m = _PREFIX[role].match(table.name)
+        m = _PREFIX[role].match(table.words(table.name))
         if m:
-            ev[role].append((3, "name prefix %s_" % m.group(1).lower()))
+            written = m.group() if table.name.lower().startswith(m.group()) else m.group(1)
+            ev[role].append((3, "name prefix %s" % written))
     if p["fk_out"] >= 2:
         ev["fact"].append((2, "%d foreign keys to other tables" % p["fk_out"]))
     if p["measures"]:
@@ -142,10 +145,11 @@ def _tell_bridge_from_event(table, ev):
     the two, or an event's name, says factless fact; a link's name says bridge."""
     # implements: REQ-DATAMODEL-916
     when = sorted(n for n in {fk.ref_table for fk in table.foreign_keys}
-                  if n != table.name and _TIME_TABLE.search(n))
+                  if n != table.name and _TIME_TABLE.search(table.words(n)))
     if when:
         ev["fact"].append((3, "it joins %s, a date table: an event on a day, so a factless fact" % when[0]))
-    event, link = _EVENT_NAME.search(table.name), _LINK_NAME.search(table.name)
+    own = table.words(table.name)
+    event, link = _EVENT_NAME.search(own), _LINK_NAME.search(own)
     if event:
         ev["fact"].append((3, "its name says an event (%s), so a factless fact" % event.group(2).lower()))
     if link:
@@ -182,7 +186,7 @@ def classify_tables(tables, overrides=None):
                 referrers.setdefault(fk.ref_table, set()).add(t.name)
     out = {}
     for t in tables:
-        m = _STAGING.match(t.name)
+        m = _STAGING.match(t.words(t.name))
         if m:
             out[t.name] = Classification(
                 "unknown", 0.0, "staging table (prefix %s_): outside the star schema"

@@ -38,6 +38,8 @@ Every bullet below is binding.
 - Tables changed after they are created, and SQL Server's own script format, are read too. [[REQ-DATAMODEL-917]]
 - A large schema is drawn whole and once more per fact, and no label is allowed to stop it. [[REQ-DATAMODEL-918]]
 - One fact with many dimensions has them on both sides, so its arrows stay straight. [[REQ-DATAMODEL-919]]
+- Names written in CamelCase are recognised like snake_case ones. [[REQ-DATAMODEL-920]]
+- The partitions of a table are drawn as that one table. [[REQ-DATAMODEL-921]]
 
 ## Cases
 CASE-1

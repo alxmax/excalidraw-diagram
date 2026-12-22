@@ -1,5 +1,19 @@
 # Changelog
 
+## plugin `v2.25.1` — 2026-12-22
+
+**`data-model` reads CamelCase names and draws a partitioned table once.** Full edition only;
+the directory edition changes its version number alone.
+
+- `CustomerKey`, `StartDate` and `DimProduct` are recognised like `customer_key`, `start_date`
+  and `dim_product`, with or without brackets. On Microsoft's AdventureWorksDW sample, review
+  notes fell from 29 to 11, and `FactInternetSales` is now a fact instead of unknown.
+  **Roles, confidences and notes change for a schema written in CamelCase.**
+- PostgreSQL partitions are drawn as the table they belong to, whose box says how many there are.
+  The Pagila sample went from 72 tables to 17. `CREATE TABLE ... PARTITION OF` used to be an error.
+- The `scd2` rule no longer flags the name column of a `dim_` table (`department_name` in
+  `dim_department`), the places in a table of places, or an IP address.
+
 ## plugin `v2.25.0` — 2026-12-22
 
 **Text is larger, small text is reported, and a note's line stays out of other lanes.**

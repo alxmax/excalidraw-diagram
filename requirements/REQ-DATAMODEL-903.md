@@ -20,7 +20,8 @@ Every bullet below is binding.
 - The `surrogate-key` rule flags a dimension whose key is missing, composite or named like a source id instead of `*_key` or `*_sk`.
 - The `scd2` rule flags a dimension with a changing attribute but no `valid_from` and `valid_to`, or with only one of them.
 - A changing attribute is one of address, email, phone, status, tier, plan, manager, department, job title, salary, segment; two place names from city, country, region also count.
-- Key columns, and the entity's own name column such as `department_name` in `department`, are never changing attributes.
+- Place names do not count in a table of places, such as `dim_geography`, and an IP address is not an address.
+- Key columns, and the entity's own name column such as `department_name` in `department` or `dim_department`, are never changing attributes.
 - The `orphan-fk` rule flags a foreign key to a table, or to a column, that does not exist.
 - The `snowflake` rule flags a dimension referenced by another dimension, and calls the chain deep from two levels down; an outrigger shared by two dimensions is not flagged.
 
