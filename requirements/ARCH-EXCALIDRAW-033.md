@@ -103,7 +103,7 @@ satisfies: [ARCH-EXCALIDRAW-033]
 
 Every bullet below is binding.
 - `box(..., sublabel=...)` sets a second text tier under the name, in the code typeface
-  at 12px, grouped with the shape.
+  at 14px, grouped with the shape.
 - `check_text_overflow()` reports a sublabel wider than its shape, below its bottom, or
   above the end of the name.
 - `pipeline(..., numbered=True)` opens each step's text with ①, ②, ③ in order. Its
@@ -113,7 +113,8 @@ Every bullet below is binding.
 - `note(text, target, at=None)` draws a margin note joined to `target` by a dashed
   right-angle leader. Without `at` it goes in the first margin whose leader cuts no shape.
 - `note()` raises `ValueError` on a third note in one scene.
-- `check_arrow_crossings()` judges a note's leader along its legs.
+- `check_arrow_crossings()` judges a note's leader along its legs. It also reports a leader
+  that passes through a frame its target is not in.
 - A graph description carries `takeaway`, `notes`, and a node's `sublabel` and `step`.
 
 ## Cases
@@ -146,6 +147,11 @@ CASE-5 — the explainer carries the teaching shape
   Given  `examples/make_explainer.py`
   When   `test_excalidraw.py` runs it
   Then   its scene holds one takeaway, steps ① to ⑤, two margin notes and a sublabel
+
+CASE-6 — a leader does not pass through another lane
+  Given  two lanes drawn as frames, and a note above them on a box in the lower one
+  When   `check_arrow_crossings()` is called
+  Then   it reports the leader, and it reports nothing when the note is on a box in the upper lane
 
 ## Context
 **Notes**

@@ -9,6 +9,9 @@ from .style import STROKE, Paint, Style, TextStyle, resolve
 _HEADS = {"end": (None, "arrow"), "start": ("arrow", None),
           "both": ("arrow", "arrow"), "none": (None, None)}
 
+# the size of the words on an arrow, readable once the whole scene is on screen
+ARROW_LABEL_SIZE = 16
+
 # clear space kept between a bound arrow's end and the shape border it points at
 _ARROW_GAP = 14
 
@@ -124,7 +127,7 @@ class ConnectorsMixin(object):
     def _arrow_label(self, el, label, group):
         """Bind `label` to the middle of arrow element `el`, where the editor puts
         it: the middle point of an odd count, the middle leg's midpoint of an even."""
-        tw, th = text_extent(label, 14)
+        tw, th = text_extent(label, ARROW_LABEL_SIZE)
         pts = el["points"]
         if len(pts) % 2 == 0:
             a, b = pts[len(pts) // 2 - 1], pts[len(pts) // 2]
@@ -132,7 +135,7 @@ class ConnectorsMixin(object):
         else:
             mx, my = pts[len(pts) // 2]
         rect = Rect(el["x"] + mx - tw / 2, el["y"] + my - th / 2, tw, th)
-        tel = self._text_el(label, rect, TextStyle(14, STROKE["grey"]),
+        tel = self._text_el(label, rect, TextStyle(ARROW_LABEL_SIZE, STROKE["grey"]),
                             container=el["id"], group=group)
         el["boundElements"].append({"type": "text", "id": tel["id"]})
         self.elements.append(tel)
@@ -240,7 +243,7 @@ class ConnectorsMixin(object):
         it is never an arrow-crossing obstacle for the line running under it.
         Returns the panel's id."""
         mid = polyline_midpoint(points)
-        tw, th = text_extent(label, 13)
+        tw, th = text_extent(label, ARROW_LABEL_SIZE)
         lx, ly = mid[0] - tw / 2, mid[1] + 8
         panel = Rect(lx - 4, ly - 2, tw + 8, th + 4)
         bg = self._base(self._new_id("rectangle"), "rectangle", panel,
@@ -250,7 +253,7 @@ class ConnectorsMixin(object):
         self._nodes.append((bg["id"], panel.x, panel.y, panel.w, panel.h,
                             f'label "{label.splitlines()[0][:24]}"'))
         self.elements.append(self._text_el(label, Rect(lx, ly, tw, th),
-                                           TextStyle(13, STROKE["grey"]), group=group))
+                                           TextStyle(ARROW_LABEL_SIZE, STROKE["grey"]), group=group))
         return bg["id"]
 
     def route_under(self, src, dst, *, drop=70, label=None, paint=None):

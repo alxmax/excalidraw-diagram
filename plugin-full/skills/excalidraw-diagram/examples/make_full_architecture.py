@@ -49,7 +49,7 @@ parts = s.row([
     ("references/\napi + examples", "words"),
     ("examples/make_*.py\n%d generators" % N_EXAMPLES, "artifact"),
     ("requirements/\ngate-checked promises", "words"),
-], (80, y + 44), gap=28, cell={"size": (200, 64), "font": 13})
+], (80, y + 44), gap=28, cell={"size": (200, 64), "font": 15})
 s.enclose(parts, label="excalidraw-diagram plugin")
 
 # ═══════════════════════ 2 · WORKFLOWS (per path) ════════════
@@ -82,39 +82,39 @@ gen = s.pipeline([
 s.lane(gen, "a generator script  -  when the layout itself carries meaning")
 
 s.label("both paths end at the same save(): seven checks, and only a clean diagram is written",
-        (120, row2 + 130), font=Font(12, align="left"))
+        (120, row2 + 130), font=Font(14, align="left"))
 
 # ═══════════════════════ 3 · INTEGRATION ═════════════════════
 y = s.section("3 - INTEGRATION   how it is invoked, checked, and shipped")
 yi = y + 30
-dev = s.box("Developer / AI", (80, yi, 170, 70), paint="external", font=13)
-cc = s.box("Claude Code", (450, yi, 180, 70), paint="external", font=13)
-plug = s.box("excalidraw-diagram\n(skill + builder)", (840, yi, 210, 70),
-             paint="skill", font=13)
+dev = s.box("Developer / AI", (80, yi, 170, 70), paint="external", font=15)
+cc = s.box("Claude Code", (450, yi, 180, 70), paint="external", font=15)
+plug = s.box("excalidraw-diagram\n(skill + builder)", (880, yi, 210, 70),
+             paint="skill", font=15)
 site = s.box("excalidraw.com\nstill editable", (1270, yi, 190, 70),
-             paint="external", font=13)
+             paint="external", font=15)
 s.arrow(dev, cc, label="asks")
 s.arrow(cc, plug, label="invokes [skill]")
 s.arrow(plug, site, label="opens in")
 yb = yi + 150
 mkt = s.box(".claude-plugin\nmarketplace.json", (80, yb, 190, 64),
-            paint="external", font=13)
-inst = s.box("/plugin install", (470, yb, 170, 64), paint="external", font=13)
-ci = s.box("git + CI\nevery test, every example", (840, yb, 220, 64),
-           paint="external", font=13)
+            paint="external", font=15)
+inst = s.box("/plugin install", (470, yb, 170, 64), paint="external", font=15)
+ci = s.box("git + CI\nevery test, every example", (880, yb, 220, 64),
+           paint="external", font=15)
 s.arrow(mkt, inst, label="lists")
 s.arrow(inst, ci, label="then every push")
 s.label("distribution (left) + CI (right): every push runs the suite and rebuilds every example.",
-        (80, yb + 84), font=Font(12, align="left"))
+        (80, yb + 84), font=Font(14, align="left"))
 ym = yb + 150
 gen2 = s.box("SKILL.universal.md\nreferences/*.md", (80, ym, 230, 80),
-             paint="artifact", font=12)
-others = s.box("other AI assistants\nCopilot / Gemini / Codex", (560, ym, 230, 80),
-               paint="external", font=12)
+             paint="artifact", font=14)
+others = s.box("other AI assistants\nCopilot / Gemini / Codex", (590, ym, 230, 80),
+               paint="external", font=14)
 s.arrow(gen2, others, label="run the same builder")
 s.label("multi-platform: the builder is stdlib and tool-agnostic, so the universal "
         "contract is the only thing another assistant needs.",
-        (80, ym + 100), font=Font(12, align="left"))
+        (80, ym + 100), font=Font(14, align="left"))
 
 # ═══════════════════════ 6 · DATA SCHEMA ═════════════════════
 y = s.section("6 - DATA SCHEMA   the graph description it accepts")
@@ -128,17 +128,17 @@ record = s.box(
     "roles: {name: colour}\n"
     "seed, title, subtitle\n\n"
     "legend, glossary",
-    (560, ys, 350, 250), paint="words", font=12)
+    (560, ys, 350, 250), paint="words", font=14)
 kinds = s.box("kind: process | decision\nterminator | data | ...", (80, ys + 30, 230, 64),
-              paint="words", font=12)
+              paint="words", font=14)
 checks = s.box("the seven gates\noverlap, crossing, fit", (80, ys + 170, 230, 64),
-               paint="gate", font=13)
+               paint="gate", font=15)
 s.arrow(kinds, record, label="shape per node", elbow=True)
 s.arrow(checks, record, label="judge the result", elbow=True)
 scene = s.box("scene.excalidraw\nevery element editable", (1090, ys + 20, 240, 84),
-              paint="artifact", font=12)
+              paint="artifact", font=14)
 html = s.box("viewer.html\nopens by double-click", (1140, ys + 180, 240, 64),
-             paint="artifact", font=12)
+             paint="artifact", font=14)
 s.arrow(record, scene, label="pack()", elbow=True)
 s.arrow(record, html, label="save() writes", elbow=True)
 

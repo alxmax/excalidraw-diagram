@@ -99,7 +99,7 @@ def _make_case(path):
             scene.check_arrow_label_fit(), [],
             f"{os.path.basename(path)} has an arrow label wider than its "
             f"connector (the label crowds the arrowheads or spills onto a box)")
-        # the three design gates only warn at save(), but a worked example is
+        # the four design gates only warn at save(), but a worked example is
         # what an assistant copies, so it holds to them in full
         self.assertEqual(
             scene.check_focus(), [],
@@ -111,6 +111,9 @@ def _make_case(path):
         self.assertEqual(
             scene.check_orthogonal_arrows(), [],
             f"{os.path.basename(path)} has a diagonal bound arrow")
+        self.assertEqual(
+            scene.check_small_text(), [],
+            f"{os.path.basename(path)} is too wide for its smallest text")
 
     return case
 
@@ -943,7 +946,7 @@ class CasesExcalidrawValues(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-853
 
     def test_gates_strict_sets_every_defect_gate_to_error(self):
         strict = eb.Gates.strict().modes
-        design = {"focus", "node_budget", "orthogonal"}
+        design = {"focus", "node_budget", "orthogonal", "small_text"}
         self.assertEqual({strict[n] for n in strict if n not in design}, {"error"})
         self.assertEqual({strict[n] for n in design}, {"warn"})
         default = eb.Gates().modes
@@ -1002,7 +1005,8 @@ class TestReferenceDocs(unittest.TestCase):
             exec(compile(code, "builder_api.md", "exec"), namespace)
             self.assertTrue(os.path.exists(os.path.join(d, "auth_flow.excalidraw")))
         self.assertEqual(_all_gates(namespace["s"]), {})
-        for check in ("check_focus", "check_node_budget", "check_orthogonal_arrows"):
+        for check in ("check_focus", "check_node_budget", "check_orthogonal_arrows",
+                      "check_small_text"):
             self.assertEqual(getattr(namespace["s"], check)(), [], check)
 
 
@@ -1354,7 +1358,7 @@ class CasesExcalidraw034(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-851  #
                          if e["type"] == "text"}
         self.assertEqual((texts["a"]["fontSize"], texts["a"]["strokeColor"]),
                          (18, "#1971c2"))
-        self.assertEqual(texts["b"]["fontSize"], 13, "a node without one keeps the default")
+        self.assertEqual(texts["b"]["fontSize"], 16, "a node without one keeps the default")
 
     @staticmethod
     def _legs(scene):
@@ -1821,7 +1825,7 @@ class CasesSvgExport(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-856
 
 
 # ---------------------------------------------------------------------------
-# The three design gates and what they ask for: one focus, a node budget,
+# The four design gates and what they ask for: one focus, a node budget,
 # right-angle connectors, and the teaching additions that make a picture explain.
 # ---------------------------------------------------------------------------
 def _save_warnings(scene, gates=None):
@@ -1886,6 +1890,38 @@ class CasesExcalidrawDesignGates(unittest.TestCase):  # tested-by: REQ-EXCALIDRA
         for i in range(20):
             s.box(str(i), (i * 40, 0, 40, 30), paint=row)
         self.assertEqual(s.check_node_budget(), [])
+
+    def test_small_text_is_judged_on_the_whole_region(self):  # verifies: REQ-EXCALIDRAW-860#CASE-6
+        def scene(width, height):
+            s = eb.Scene(seed=5)
+            s.box("one corner", (0, 0, 200, 60), font=14)
+            s.box("the other", (width - 200, height - 60, 200, 60), font=14)
+            return s
+        # the same text: a tall scene is shrunk by its height, a wide one is not
+        self.assertEqual(scene(1700, 1900).check_small_text(), [("the scene", 14, 5.9, 16)])
+        self.assertEqual(scene(2400, 1500).check_small_text(), [])
+        self.assertEqual(scene(4000, 400).check_small_text(), [("the scene", 14, 5.2, 18)])
+        self.assertIn("WARNING [small_text]",
+                      _save_warnings(scene(1700, 1900), eb.Gates.strict()))
+
+    def test_small_text_judges_each_section_on_its_own(self):  # verifies: REQ-EXCALIDRAW-860#CASE-7
+        s = eb.Scene(seed=5)
+        for heading in ("one", "two", "three"):
+            y = s.section(heading)
+            s.box("a", (0, y, 200, 60), font=14)
+            s.box("b", (1200, y + 600, 200, 60), font=14)
+        x0, y0, x1, y1 = s.bounds()
+        self.assertGreater(y1 - y0, 1900)       # one region this tall would be reported
+        self.assertEqual(s.check_small_text(), [])
+
+    def test_lanes_down_the_page_keep_their_labels_apart(self):  # verifies: ARCH-EXCALIDRAW-034#CASE-2
+        s = eb.Scene(seed=12)
+        s.pack([{"id": c} for c in "abcd"],
+               [{"src": "a", "dst": "b"}, {"src": "b", "dst": "c"}, {"src": "c", "dst": "d"},
+                {"src": "c", "dst": "a", "label": "a long way back to the start"},
+                {"src": "d", "dst": "a", "label": "an even longer way back to it"}],
+               options=eb.PackOptions(direction="TB"))
+        self.assertEqual(_all_gates(s), {})
 
     def test_design_gates_warn_by_default_and_under_strict(self):  # verifies: REQ-EXCALIDRAW-860#CASE-5
         for gates in (None, eb.Gates.strict()):
@@ -2033,6 +2069,23 @@ class CasesExcalidrawTeaching(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-8
         s.box("wall", (300, 0))
         s.note("why A", a, at=(600, 20))
         self.assertEqual([c for *_, c in s.check_arrow_crossings()], ["wall"])
+
+    def test_a_note_leader_through_another_lane_is_a_crossing(self):  # verifies: REQ-EXCALIDRAW-862#CASE-6
+        for lane, want in ((0, []), (1, [("note", "step", "a frame it is not in")])):
+            s = eb.Scene(seed=5)
+            box = s.box("step", (200, 40 + lane * 200, 160, 60))
+            s.frame((0, 0, 600, 140))
+            s.frame((0, 200, 600, 140))
+            s.note("why", box, at=(260, -80))
+            self.assertEqual(s.check_arrow_crossings(), want)
+
+    def test_an_automatic_note_leaves_through_its_own_lane(self):  # verifies: REQ-EXCALIDRAW-862#CASE-6
+        s = eb.Scene(seed=5)
+        box = s.box("step", (200, 240, 160, 60))
+        s.frame((0, 0, 600, 140))
+        s.frame((0, 200, 600, 140))
+        s.note("why", box)
+        self.assertEqual(s.check_arrow_crossings(), [])
 
     def test_a_graph_description_carries_the_teaching_keys(self):  # verifies: REQ-EXCALIDRAW-862#CASE-3
         spec = {"title": "t", "subtitle": "left to right", "takeaway": "remember this",

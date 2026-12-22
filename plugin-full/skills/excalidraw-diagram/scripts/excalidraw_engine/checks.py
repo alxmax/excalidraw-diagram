@@ -1,6 +1,6 @@
 """The inspection checks: what makes a diagram unreadable while its JSON stays
-perfectly valid. Seven judge defects; three more judge hierarchy (focus, node
-budget, right-angle connectors). Each returns its offenders, `[]` when clean, and
+perfectly valid. Seven judge defects; four more judge design (focus, node budget,
+right-angle connectors, text size). Each returns its offenders, `[]` when clean, and
 none of them writes or raises — save() decides what a hit means (see gates.py)."""
 
 import math
@@ -10,10 +10,16 @@ from .style import FILL, resolve
 
 _FILLABLE = {"rectangle", "ellipse", "diamond"}
 
-# The design limits the three hierarchy checks hold a scene to.
+# The design limits the four design checks hold a scene to.
 MAX_ACCENTS = 2        # shapes in the accent colour: the headline path's focal nodes
 MAX_ROLE_FILLS = 4     # distinct role colours beside neutral grey and the accent
 NODE_BUDGET = 12       # nodes one region or frame holds before it should split
+
+# The window a reader opens a diagram in, about the size of a laptop screen. A region larger
+# than it, in width or in height, is shrunk to fit; READ_PX is the least its body text may
+# come down to. Diagrams under it read worse than the same content laid out wider or larger.
+READ_WINDOW = (1500.0, 800.0)
+READ_PX = 6.5
 
 # px of an unrelated box a connector may cut. Lower is not better: pack() sends an arrow that
 # cuts more round the whole diagram, and a long detour reads worse than a clipped corner.
@@ -121,6 +127,8 @@ class ChecksMixin(object):
             if el["id"] in self._leaders:           # a note's leader: its own legs
                 ends = (None, self._leaders[el["id"]])
                 crossed = self._leg_hits(el, ends, threshold)
+                if self._foreign_frames(_legs(el), ends[1], threshold):
+                    hits.append(("note", labels.get(ends[1], "?"), "a frame it is not in"))
             elif el["id"] in self._routes:          # pack()'s detour or bus: its legs
                 ends = self._routes[el["id"]]
                 crossed = self._leg_hits(el, ends, threshold)
@@ -145,6 +153,19 @@ class ChecksMixin(object):
                 continue
             if any(seg_rect_overlap(a, b, (nx, ny, nw, nh)) > threshold for a, b in _legs(el)):
                 hits.append(nid)
+        return hits
+
+    def _foreign_frames(self, legs, target, threshold=CLIP_MAX):
+        """Ids of the containers a note's leader cuts through although `target` is not
+        in them: the note then seems to belong to a lane it only passes."""
+        tx, ty = self._centre(target)
+        hits = []
+        for fid in self._containers:
+            x, y, w, h, _s = self._geom[fid]
+            if fid == target or (x <= tx <= x + w and y <= ty <= y + h):
+                continue
+            if any(seg_rect_overlap(a, b, (x, y, w, h)) > threshold for a, b in legs):
+                hits.append(fid)
         return hits
 
     def _caption_crossings(self, labels):
@@ -298,7 +319,7 @@ class ChecksMixin(object):
                 return -1.0
         return float("inf")
 
-    # -- the three hierarchy checks -------------------------------------------
+    # -- the four design checks -------------------------------------------
     def _real_nodes(self):
         """[(id, x, y, w, h, label), ...] for every placed shape that is not a
         container: what a reader counts as a node."""
@@ -353,6 +374,28 @@ class ChecksMixin(object):
             count = len({units[n] for n in self._members(fid) if n in units})
             if count > limit:
                 hits.append(("frame %r" % self._caption_text(fid), count))
+        return hits
+
+    def check_small_text(self):
+        """[(region, body px, px on screen, needed px), ...] for every region, a section()
+        or the whole scene without one, whose body text falls under READ_PX when the
+        region is shrunk to fit READ_WINDOW. The body size is the median of its texts;
+        `needed` is the size that would read at the region's present size."""
+        # implements: REQ-EXCALIDRAW-860
+        x0, y0, x1, y1 = self.bounds()
+        tops = sorted(self._sections)
+        starts = [(y0, "above the first section" if tops else "the scene")] + \
+                 [(top, "section %r" % heading) for top, heading in tops]
+        hits = []
+        for (top, name), end in zip(starts, [t for t, _n in starts[1:]] + [y1]):
+            sizes = sorted(el["fontSize"] for el in self.elements
+                           if el.get("type") == "text" and top <= el["y"] < end)
+            if not sizes:
+                continue
+            scale = min(1.0, READ_WINDOW[0] / max(x1 - x0, 1.0), READ_WINDOW[1] / max(end - top, 1.0))
+            body = sizes[len(sizes) // 2]
+            if body * scale < READ_PX:
+                hits.append((name, body, round(body * scale, 1), math.ceil(READ_PX / scale)))
         return hits
 
     def check_orthogonal_arrows(self, tol=1.0):

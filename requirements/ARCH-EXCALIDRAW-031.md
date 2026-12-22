@@ -21,7 +21,7 @@ satisfies: [SYS-DIAGRAM-001]
 Every bullet below is binding.
 - `.save(gates=Gates(...))` runs five advisory gates (`crossing`, `legend`, `overflow`, `text_overlap`, `label_fit`), each set to `"warn"` (the default, prints to stderr), `"error"` (raises `ValueError`) or `"off"`. [[REQ-EXCALIDRAW-846]]
 - `.save()` additionally enforces two hard gates that raise `ValueError` by default — overlapping shapes and arrows clamped too short to render — each switchable through the same `Gates` object for a deliberate exception. [[REQ-EXCALIDRAW-847]]
-- `.save()` also runs three design gates that judge hierarchy rather than defects: one focus and a node budget [[REQ-EXCALIDRAW-860]], and right-angle connectors [[REQ-EXCALIDRAW-861]]. They warn by default and under `Gates.strict()`, so they advise and never refuse a file unless a caller names one.
+- `.save()` also runs four design gates that give advice rather than name defects: one focus, a node budget and text that reads [[REQ-EXCALIDRAW-860]], and right-angle connectors [[REQ-EXCALIDRAW-861]]. They warn by default and under `Gates.strict()`, so they advise and never refuse a file unless a caller names one.
 
 ## Cases
 CASE-1
@@ -50,7 +50,7 @@ CASE-5
   Given  each maintained example generator in `examples/`
   When   `test_excalidraw.py` runs it
   Then   the generator produces zero violations on every gate (the five
-         advisory gates, both hard gates and the three design gates)
+         advisory gates, both hard gates and the four design gates)
 
 CASE-6
   Given  two boxes placed close but not overlapping, joined by a bound arrow
@@ -235,12 +235,12 @@ owner: Alex
 satisfies: [ARCH-EXCALIDRAW-031]
 ---
 
-# Design gates: one focus and a node budget
+# Design gates: one focus, a node budget and text that reads
 
 ## Description
 > A diagram can pass every defect gate and still not say where to look: a box per
-> colour of the palette, five things in the accent, thirty nodes in one region. Two
-> design gates name those cases, so the builder advises on hierarchy the way it
+> colour of the palette, five things in the accent, thirty nodes in one region, or a
+> region so large that its text is tiny when shown whole. Three design gates name those cases, so the builder advises on hierarchy the way it
 > refuses defects, without refusing a file for a judgement call.
 
 Every bullet below is binding.
@@ -253,7 +253,10 @@ Every bullet below is binding.
   holding more than 12 nodes.
 - `check_node_budget()` also reports every `enclose()` frame holding more than 12 nodes.
 - `check_node_budget()` counts shapes sharing one `Paint(group=...)` as one node.
-- `Gates` carries `focus` and `node_budget` as design gates. They default to `"warn"`, and
+- `check_small_text()` reports every `section()` region, or the whole scene without one, whose
+  body text falls under 6.5px with the region shrunk to fit a 1500 by 800 window.
+- The body text of a region is the median of its text sizes. The report names the size that would read.
+- `Gates` carries `focus`, `node_budget` and `small_text` as design gates. They default to `"warn"`, and
   `Gates.strict()` leaves them at `"warn"`; naming one as `"error"` makes it raise.
 
 ## Cases
@@ -284,18 +287,30 @@ CASE-5 — the design gates warn, even under strict
   Then   the first two print a `focus` warning and write the files, and the third raises
          `ValueError`
 
+CASE-6 — text too small for the size of its scene
+  Given  14px text in three scenes: 1700 by 1900, 2400 by 1500, and 4000 by 400
+  When   `check_small_text()` is called on each
+  Then   the first and the third are reported with the size that would read. The second returns
+         an empty list
+
+CASE-7 — each section is judged on its own
+  Given  three sections that each fit the window, in a scene too tall to
+  When   `check_small_text()` is called
+  Then   it returns an empty list
+
 ## Context
 **Notes**
-- The limits are `MAX_ACCENTS`, `MAX_ROLE_FILLS` and `NODE_BUDGET` in `checks.py`. The
+- The limits are `MAX_ACCENTS`, `MAX_ROLE_FILLS`, `NODE_BUDGET`, `READ_WINDOW` and `READ_PX`
+  in `checks.py`. The
   contract states them as a rule in `SKILL.md` under the quality rules **One focus** and
   **Node budget: 9–12 nodes per region**, cited here by name.
-- Every maintained example holds to both checks in full: `TestExampleDiagrams` asserts
+- Every maintained example holds to these checks in full: `TestExampleDiagrams` asserts
   them empty, although `save()` only warns.
 
 **Current implementation**
-- `check_focus()` and `check_node_budget()` in
+- `check_focus()`, `check_node_budget()` and `check_small_text()` in
   `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py`; the
-  `focus` and `node_budget` rows of `_GATES` and the `design` mode in
+  `focus`, `node_budget` and `small_text` rows of `_GATES` and the `design` mode in
   `excalidraw_engine/gates.py`; `Scene(accent=...)` in `excalidraw_engine/canvas.py`.
 - `CasesExcalidrawDesignGates` in
   `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.

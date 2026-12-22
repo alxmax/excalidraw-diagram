@@ -1,5 +1,23 @@
 # Changelog
 
+## plugin `v2.25.0` — 2026-12-22
+
+**Text is larger, small text is reported, and a note's line stays out of other lanes.**
+Full edition only; the directory edition changes its version number alone.
+
+- **Built-in text sizes went up**, so an unchanged generator draws larger text: `pack()` nodes 13
+  to 16, arrow labels 13-14 to 16, notes and legends 13 to 16, the takeaway 15 to 18, sublabels
+  and captions 12 to 14. **A gap that just held its arrow label may now be reported as too
+  narrow**, and text in a box of fixed size may no longer fit.
+- New design gate `small_text`: it warns when a region's body text falls under 6.5px once the
+  region is shrunk to fit a 1500 by 800 window, and names the size that would read. Like the
+  other design gates it never refuses a file.
+- `pack()` top to bottom keeps the labels of neighbouring routed lanes apart.
+- The `crossing` gate reports a `note()` whose dashed line passes through a frame its box is not
+  in. **A generator that passed before may now be reported.** A note placed without `at` no
+  longer takes such a path.
+- The skill asks for 18-20px names, 16px for the rest, and regions wider than tall.
+
 ## plugin `v2.24.0` — 2026-12-21
 
 **Large schemas are drawn, MySQL keys are read, and the viewer zooms.** Both editions.

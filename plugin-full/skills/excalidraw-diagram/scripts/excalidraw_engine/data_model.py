@@ -239,10 +239,12 @@ def _draw(tables, lineage, source, stem, out_dir, opts):
     except ValueError as exc:
         raise ValueError("%s: %s" % (opts.roles_path or source, exc))
     # the star layout points facts at dimensions on both sides on purpose, so the
-    # right-angle advice would only repeat what the layout chose
+    # right-angle advice would only repeat what the layout chose; a schema is as wide as its
+    # tables make it and is read by zooming, so its text size is not advised on either
     def save(graph, name):
         return scene_from_spec(graph, out_dir, name=name, offline=opts.offline, svg=opts.svg,
-                               gates=Gates(advisory="error", orthogonal="off"))
+                               gates=Gates(advisory="error", orthogonal="off",
+                                           small_text="off"))
     name = opts.name or stem
     paths = tuple(save(spec, name))
     for suffix, star in stars(spec, tables, _fact_like(spec), NOTE):

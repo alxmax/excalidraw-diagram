@@ -30,7 +30,7 @@ graph LR
     REQ_EXCALIDRAW_854["The viewer carries its renderer<br><small>REQ-EXCALIDRAW-854</small>"]
     REQ_EXCALIDRAW_846["Named gates: crossing, legend, and overflow checks<br><small>REQ-EXCALIDRAW-846</small>"]
     REQ_EXCALIDRAW_847["Text-overlap, label-fit gates, and the two hard gates<br><small>REQ-EXCALIDRAW-847</small>"]
-    REQ_EXCALIDRAW_860["Design gates: one focus and a node budget<br><small>REQ-EXCALIDRAW-860</small>"]
+    REQ_EXCALIDRAW_860["Design gates: one focus, a node budget and text that reads<br><small>REQ-EXCALIDRAW-860</small>"]
     REQ_EXCALIDRAW_861["Right-angle connectors and the orthogonal gate<br><small>REQ-EXCALIDRAW-861</small>"]
     REQ_EXCALIDRAW_848["Smoke test, render and discover verbs<br><small>REQ-EXCALIDRAW-848</small>"]
     REQ_EXCALIDRAW_850["The scene verb: a described graph becomes both files<br><small>REQ-EXCALIDRAW-850</small>"]
@@ -109,8 +109,8 @@ graph LR
   ARCH_EXCALIDRAW_033["Explanatory output — a diagram a reader with no context can decode<br><small>ARCH-EXCALIDRAW-033</small>"]
   f_plugin_full_skills_excalidraw_diagram_scripts_excalidraw_builder_py_5["plugin-full/skills/excalidraw-diagram/scripts/excalidraw_builder.py:5"]
   ARCH_EXCALIDRAW_033 -->|implements| f_plugin_full_skills_excalidraw_diagram_scripts_excalidraw_builder_py_5
-  f_plugin_full_skills_excalidraw_diagram_scripts_test_excalidraw_py_6_1030["plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:6-1030"]
-  ARCH_EXCALIDRAW_033 -->|tested-by| f_plugin_full_skills_excalidraw_diagram_scripts_test_excalidraw_py_6_1030
+  f_plugin_full_skills_excalidraw_diagram_scripts_test_excalidraw_py_6_1034["plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:6-1034"]
+  ARCH_EXCALIDRAW_033 -->|tested-by| f_plugin_full_skills_excalidraw_diagram_scripts_test_excalidraw_py_6_1034
   ARCH_EXCALIDRAW_034["Graph auto-layout — a diagram from ids and edges alone<br><small>ARCH-EXCALIDRAW-034</small>"]
   f_plugin_full_skills_excalidraw_diagram_scripts_excalidraw_builder_py_6["plugin-full/skills/excalidraw-diagram/scripts/excalidraw_builder.py:6"]
   ARCH_EXCALIDRAW_034 -->|implements| f_plugin_full_skills_excalidraw_diagram_scripts_excalidraw_builder_py_6

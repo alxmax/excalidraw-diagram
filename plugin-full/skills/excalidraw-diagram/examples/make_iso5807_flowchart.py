@@ -80,7 +80,7 @@ cy = s.rect(clear).y                      # decision's top y (layout-driven)
 route = s.predefined_process("route_around()\n(out, along, back)", (620, cy, 210, 70),
                              paint="sub")
 connA1 = s.connector("A", (702, cy + 140), paint="conn")
-connA2 = s.connector("A", (36, s.rect(gates).y + 7), paint="conn")
+connA2 = s.connector("A", (16, s.rect(gates).y + 7), paint="conn")
 
 # ── connectors ────────────────────────────────────────────────────────────
 s.arrow(start, init)

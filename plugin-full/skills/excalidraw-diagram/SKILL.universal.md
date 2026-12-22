@@ -59,7 +59,7 @@ and flow, never a generic template. Pretty-but-shallow fails. Three things pass:
   boxes, a stated reading direction, a legend and a glossary that decode every colour
   and term on the canvas, the main path numbered ①②③ (`pipeline(numbered=True)`),
   ONE `takeaway()` line under the subtitle, and at most two margin `note()`s saying
-  *why*, each on a dashed leader to its element. Template: [`examples/make_explainer.py`](examples/make_explainer.py);
+  *why*, each on a dashed leader that crosses no other lane or frame. Template: [`examples/make_explainer.py`](examples/make_explainer.py);
   worked example 6 in `references/worked_examples.md` shows the shape.
 - Not this, if they want a static image with no sketch aesthetic — but if they
   said Excalidraw, use this.
@@ -157,19 +157,20 @@ is the operational definition of "clean", not a matter of taste.
    a newcomer cannot decode (`back edge`, `@v1`) goes in `s.glossary([(term, meaning), …])`
    beside the legend, so every term is explained on the canvas.
 7. **Two-tier node text.** The name in the body font; the technical detail (file,
-   port, command) beneath it with `box(..., sublabel=...)` — code typeface, ~12px,
+   port, command) beneath it with `box(..., sublabel=...)` — code typeface, 14px,
    separate text the overflow and text-overlap checks judge.
-8. **Readable type sizes.** A title size (~28–32) and a body size (~14–16), plus
-   that sublabel tier. Never below 12px.
+8. **Readable type sizes.** Title ~28–32, names in boxes 18–20, everything else 16; a
+   sublabel is 14, and nothing is smaller. A reader sees a region whole, shrunk to the
+   screen (`small_text`): shape it wider than tall, and give space to text, not gaps.
 9. **Node budget: 9–12 nodes per region.** Past 12, split into an overview region
-   and a detail region below. The canvas is unlimited: expand, never cram or shrink.
+   and a detail region below. Expand, never cram or shrink.
 
 **The seven gates**, each set in one `Gates` value to `"error"` (raises), `"warn"`
 (prints) or `"off"`. `overlap` and `short_arrows` (an arrow too short to draw) default
 to `"error"`; `crossing`, `legend`, `overflow` (bound text bigger than its shape),
 `text_overlap` (captions on each other) and `label_fit` (an arrow label wider than its
-connector) to `"warn"`. Ship with `Gates.strict()`. Three **design gates** judge
-hierarchy and only warn, under `strict()` too: `focus` (rule 3), `node_budget`
+connector) to `"warn"`. Ship with `Gates.strict()`. Four **design gates** give
+advice and only warn, under `strict()` too: `small_text` (rule 8), `focus` (rule 3), `node_budget`
 (rule 9, per region or frame) and `orthogonal` (a bound arrow with a diagonal leg).
 
 ## Output

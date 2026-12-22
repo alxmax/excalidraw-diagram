@@ -5,11 +5,11 @@ from .geometry import Rect, as_point, fit_text, overlap_2d, seg_rect_overlap, te
 from .style import FILL, STROKE, Font, Paint, TextStyle, resolve
 
 TITLE_FONT = Font(28, None, "left")
-LABEL_FONT = Font(12, "grey", "center")
+LABEL_FONT = Font(14, "grey", "center")
 SECTION_FONT = Font(18, "black", "left")
-KEY_FONT = Font(13, "black", "left")
-TAKEAWAY_FONT = Font(15, "black", "left")
-NOTE_FONT = Font(13, "grey", "left")
+KEY_FONT = Font(16, "black", "left")
+TAKEAWAY_FONT = Font(18, "black", "left")
+NOTE_FONT = Font(16, "grey", "left")
 
 # A teaching diagram explains at most two "why"s in its margin; a third is a
 # paragraph that belongs in the text around the diagram, not on it.
@@ -66,7 +66,8 @@ class AnnotateMixin(object):
         """A margin note explaining WHY `target` is the way it is, joined to it by
         a dashed grey leader that turns only at right angles. `at` is the note's
         top-left; omitted, the note goes in the margin right of, left of, below or
-        above the diagram, the first of those whose leader cuts no other shape.
+        above the diagram, the first of those whose leader cuts no other shape and
+        no frame `target` is outside of.
         The note is overlap-checked like a box and its leader like an arrow. A
         scene takes at most MAX_NOTES (2); a third raises ValueError, and so does a
         note with no clear margin. Returns the note's text id."""
@@ -84,7 +85,8 @@ class AnnotateMixin(object):
                 break
         else:
             raise ValueError("note(): no clear margin for a note on %r; attach it to a "
-                             "node on the diagram's edge, or pass at=" % target)
+                             "node on the diagram's edge, or pass at= to set it beside "
+                             "the node, inside the same frame" % target)
         color = resolve(font.color, STROKE, STROKE["grey"])
         el = self._text_el(wrapped, Rect(x, y, tw, th), TextStyle(font.size, color, "left", "top"))
         self.elements.append(el)
@@ -134,7 +136,9 @@ class AnnotateMixin(object):
 
     def _leader_blocked(self, legs, target, note):
         """True when a leg cuts a shape other than `target`, or the note itself
-        lands on one."""
+        lands on one, or a leg passes through a frame `target` is not in."""
+        if self._foreign_frames(list(zip(legs, legs[1:])), target):
+            return True
         for nid, (x, y, w, h, _s) in self._geom.items():
             if nid == target or nid in self._containers:
                 continue

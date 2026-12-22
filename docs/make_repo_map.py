@@ -54,16 +54,16 @@ parts = s.row([
     ("excalidraw_builder.py\nthe builder, stdlib only", "engine"),
     ("test_*.py\n%d tests, every example" % N_TESTS, "gate"),
     ("examples/make_*.py\n%d worked generators" % N_EXAMPLES, "output"),
-], (80, row_y), gap=26, cell={"size": (215, 70), "font": 12})
+], (80, row_y), gap=26, cell={"size": (240, 70), "font": 14})
 s.enclose(parts, label="plugin-full/  -  what the full edition installs")
 _, _, fx2, _ = s.bounds()
 s.row([
     ("requirements/\n%d promises, gate-checked" % N_REQS, "contract"),
     ("marketplace.json + CI\nversion, checks, release", "you"),
-], (fx2 + 40, row_y), gap=26, cell={"size": (215, 70), "font": 12})
+], (fx2 + 40, row_y), gap=26, cell={"size": (240, 70), "font": 14})
 s.label("One skill, one stdlib-only builder. The examples are the documentation: "
         "CI runs each one, so a stale example is a failed build.",
-        (80, row_y + 110), font=Font(12, align="left"))
+        (80, row_y + 110), font=Font(14, align="left"))
 
 # ═══════════════════════ 2 · HOW A DIAGRAM GETS MADE ═══════════════════
 y = s.section("2 - HOW A DIAGRAM GETS MADE   left -> right, from a sentence to two files")
@@ -76,11 +76,11 @@ steps = s.pipeline([
     {"text": "save():\n%d gates\npass?" % N_GATES, "kind": "decision", "paint": "focus", "label": "yes"},
     {"text": ".excalidraw\n+ .html", "kind": "terminator", "paint": "output", "size": (150, 56)},
 ], (120, flow_y), gap=110)
-s.route_under(steps[4], steps[2], label="no -> fix the layout, run again", drop=60)
+s.route_under(steps[4], steps[2], label="no -> fix the layout, run again", drop=50)
 s.label("The model never writes Excalidraw JSON. It writes a short Python script; the builder "
         "owns the format's invariants (arrow bindings, seeds, z-order) and refuses to save an "
         "unreadable scene: overlaps, crossings, unlegended colours, text overflow.",
-        (120, flow_y + 175), font=Font(12, align="left"))
+        (120, flow_y + 190), font=Font(14, align="left"))
 
 # ═══════════════════════ 3 · WHAT KEEPS IT HONEST ═══════════════════════
 y = s.section("3 - WHAT KEEPS IT HONEST   every push, every pull request")
@@ -91,23 +91,23 @@ checks = s.row([
     ("gate\nrequirements vs code:\n0 errors", "gate"),
     ("versions\nfive copies\nmust agree", "gate"),
     ("changelog\na bump needs\nits entry", "gate"),
-], (80, ci_y), gap=24, cell={"size": (190, 84), "font": 12})
+], (80, ci_y), gap=24, cell={"size": (190, 84), "font": 14})
 ci = s.enclose(checks, label="GitHub Actions  -  five jobs, all must pass")
 
 rel_y = ci_y + 210
 pr = s.box("pull request\n(main is push-protected)", (80, rel_y, 230, 70),
-           paint="you", font=12)
-mkt = s.box("marketplace.json\nlists the version", (560, rel_y, 230, 70),
-            paint="you", font=12)
-inst = s.box("/plugin install\nexcalidraw-diagram", (1040, rel_y, 230, 70),
-             paint="you", font=12)
+           paint="you", font=14)
+mkt = s.box("marketplace.json\nlists the version", (590, rel_y, 230, 70),
+            paint="you", font=14)
+inst = s.box("/plugin install\nexcalidraw-diagram", (1100, rel_y, 230, 70),
+             paint="you", font=14)
 s.arrow(pr, ci, label="triggers", paint=DASHED, elbow=True)
 s.arrow(pr, mkt, label="merge + version bump")
 s.arrow(mkt, inst, label="consumers receive it")
 s.label("The requirement corpus is the promise, the tests are the proof, the version bump is "
         "how the promise reaches anyone. Miss the bump and nothing errors: the plugin simply "
         "never updates.",
-        (80, rel_y + 100), font=Font(12, align="left"))
+        (80, rel_y + 100), font=Font(14, align="left"))
 
 # ═══════════════════════ legend + glossary ═══════════════════════════════
 _, _, _, bottom = s.bounds()
@@ -126,7 +126,7 @@ s.glossary([
     ("gate", "a check at save() time; 'error' mode refuses to write an unreadable diagram"),
     ("requirement", "one markdown file per promise; code points back at it with a tag"),
     ("marketplace", "the JSON index /plugin install reads; it repeats the version of each edition"),
-], (520, ly))
+], (640, ly))
 
 out_dir = sys.argv[1] if len(sys.argv) > 1 else "out"
 s.save("repo_map", out_dir=out_dir, gates=Gates.strict())
