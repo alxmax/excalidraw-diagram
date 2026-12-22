@@ -32,7 +32,7 @@ The data-model command, SQL or dbt -> tables -> the graph `spec` draws:
     miniyaml    the YAML subset dbt's schema files and a roles file need
     classify    each table's role: fact, dimension, bridge or unknown
     roles       a roles file that overrides the classifier
-    review      the modelling rules behind the amber notes
+    review      the modelling rules behind the "review:" lines
     explain     the words: legend, glossary, subtitle
     sides       which facts go on the far side of the dimensions
     stars       one more scene per fact when the schema is large

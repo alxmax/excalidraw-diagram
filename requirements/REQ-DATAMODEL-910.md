@@ -11,8 +11,8 @@ satisfies: [ARCH-DATAMODEL-036]
 
 ## Description
 > On a real dbt project the `ref()` lines outnumber the foreign keys and run round the whole
-> diagram, burying the model the picture is for. And a dashed lineage line looks exactly
-> like the dashed line to a review note. So lineage is off until asked for, and when it is
+> diagram, burying the model the picture is for. And a dashed line
+> does not say what it stands for. So lineage is off until asked for, and when it is
 > drawn each line says what it is.
 
 Every bullet below is binding.
@@ -44,7 +44,7 @@ CASE-4 — the mapping does not depend on the flag
 
 ## Context
 **Notes**
-- A label on a dashed line is the only thing that tells lineage from a review note, since
+- A label on a dashed line is the only thing that says it is lineage, since
   edges carry no colour of their own.
 
 **Current implementation**

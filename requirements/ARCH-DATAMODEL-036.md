@@ -24,7 +24,7 @@ Every bullet below is binding.
 - The review runs five rules over the classified tables. [[REQ-DATAMODEL-903]]
 - Five more rules look at key types, dimensions, shared dimensions and lists of keys. [[REQ-DATAMODEL-915]]
 - A keys-only table joining two tables is told apart as a bridge or a factless fact by its name and by what it joins. [[REQ-DATAMODEL-916]]
-- Each finding is explained in a sentence and drawn as an amber note joined to its table. [[REQ-DATAMODEL-904]]
+- Each finding is named in the box of its table and explained in the glossary. [[REQ-DATAMODEL-904]]
 - A table can list its columns on request. [[REQ-DATAMODEL-905]]
 - A roles file overrides the classifier, and the diagram says which roles were set by hand. [[REQ-DATAMODEL-906]]
 - The command also draws a dbt project: models, `relationships` tests as foreign keys and `ref()` as lineage. [[REQ-DATAMODEL-907]]
@@ -34,24 +34,25 @@ Every bullet below is binding.
 - dbt lineage is drawn only on request and labelled, so it cannot bury the foreign keys. [[REQ-DATAMODEL-910]]
 - The diagram explains itself in plain words, so a stranger can read it. [[REQ-DATAMODEL-911]]
 - Facts that share dimensions are drawn on opposite sides of them, so their arrows do not cross. [[REQ-DATAMODEL-913]]
-- Tables the rules could not place and nothing joins are framed as outside the star, and a routed line is not drawn like a review link. [[REQ-DATAMODEL-914]]
+- Tables the rules could not place and nothing joins are framed as outside the star, and a routed line is not drawn like a dashed relation. [[REQ-DATAMODEL-914]]
 - Tables changed after they are created, and SQL Server's own script format, are read too. [[REQ-DATAMODEL-917]]
 - A large schema is drawn whole and once more per fact, and no label is allowed to stop it. [[REQ-DATAMODEL-918]]
 - One fact with many dimensions has them on both sides, so its arrows stay straight. [[REQ-DATAMODEL-919]]
 - Names written in CamelCase are recognised like snake_case ones. [[REQ-DATAMODEL-920]]
 - The partitions of a table are drawn as that one table. [[REQ-DATAMODEL-921]]
 - Advice meant for a data warehouse is given only to a schema that looks like one. [[REQ-DATAMODEL-922]]
+- The review does not change which boxes and arrows are laid out. [[REQ-DATAMODEL-923]]
 
 ## Cases
 CASE-1
   Given  the demo shop schema with six tables and four planted problems
   When   `data-model --from-ddl` is run on it
-  Then   a `.excalidraw` scene and an `.html` viewer are written, with four amber notes
+  Then   a `.excalidraw` scene and an `.html` viewer are written, naming the four problems
 
 CASE-2
   Given  the same schema with every planted problem fixed
   When   `data-model --from-ddl` is run on it
-  Then   the diagram shows no amber note and no review-note entry in its legend
+  Then   the diagram names no problem in a box or in the glossary
 
 CASE-3
   Given  a DDL script the parser cannot read

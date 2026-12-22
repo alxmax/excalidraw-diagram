@@ -37,13 +37,13 @@ CASE-2 — one fact, nothing flipped
 
 CASE-3 — many facts, measured
   Given  an order process of five fact-like tables and eight dimensions, one dimension reached only by a flipped bridge
-  When   it is drawn
-  Then   at most one edge is routed and at most nine pairs of arrows cross, and that dimension shares its column with the others
+  When   it is drawn with its columns listed
+  Then   at most one edge is routed and at most five pairs of arrows cross, and that dimension shares its column with the others
 
 CASE-4 — the search beats alternating
-  Given  two fact-like tables for which alternating sides routes an edge round the diagram
+  Given  five fact-like tables for which alternating sides routes an edge round the diagram
   When   the graph is built and drawn
-  Then   neither table is flipped, and the drawing has no routed edge and one crossing pair
+  Then   one table is flipped instead of two, and the drawing has no routed edge and two crossing pairs
 
 CASE-5 — too many to search
   Given  more than eight fact-like tables
@@ -61,7 +61,9 @@ CASE-6 — a large schema stays inside the work limit
   then 10 to 9 by the search. With many facts crossings are a property of the graph, so the
   layout reduces them and does not remove them. The two-fact case goes from one crossing pair
   to none.
-- On the no-prefix shop, two fact-like tables, alternating gave one routed edge and three
+- Those figures date from when review findings were boxes of their own. Without the boxes the
+  order process has no routed edge and two crossing pairs, or one and five with columns listed.
+- On the no-prefix shop of that time, two fact-like tables, alternating gave one routed edge and three
   crossing pairs, and the search gives none and one.
 - A hundred tables with five facts took 49 seconds when only the number of facts was limited,
   because one layout of them takes about two seconds.

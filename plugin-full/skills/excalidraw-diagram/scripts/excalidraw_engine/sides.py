@@ -112,7 +112,7 @@ def spread_star(spec, fact):
 
 def _halved(spec, fact):
     """`spec` with about half of what `fact` points at laid out on its other side. Tables
-    joined to each other, and a table and its review notes, stay on one side."""
+    joined to each other stay on one side."""
     joined = {}
     for edge in spec["edges"]:
         if fact not in (edge["src"], edge["dst"]):

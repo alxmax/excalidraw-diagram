@@ -1,7 +1,7 @@
 ---
 generated: 2026-12-22
 engine: 2026-11-02.2
-nodes: 51
+nodes: 52
 edges: 6
 design pass-rate: 77% (27/35 source files without a design candidate)
 ---
@@ -45,7 +45,7 @@ graph LR
     REQ_DATAMODEL_901["Tables as the graph the builder already draws<br><small>REQ-DATAMODEL-901</small>"]
     REQ_DATAMODEL_902["A role, a confidence and a reason for every table<br><small>REQ-DATAMODEL-902</small>"]
     REQ_DATAMODEL_903["Five review rules over the classified tables<br><small>REQ-DATAMODEL-903</small>"]
-    REQ_DATAMODEL_904["Review findings explained and drawn as amber notes<br><small>REQ-DATAMODEL-904</small>"]
+    REQ_DATAMODEL_904["Review findings named in the table's box and explained<br><small>REQ-DATAMODEL-904</small>"]
     REQ_DATAMODEL_905["Columns inside the table nodes, on request<br><small>REQ-DATAMODEL-905</small>"]
     REQ_DATAMODEL_906["A roles file that corrects the classifier<br><small>REQ-DATAMODEL-906</small>"]
     REQ_DATAMODEL_907["A dbt project read as tables, foreign keys and lineage<br><small>REQ-DATAMODEL-907</small>"]
@@ -64,6 +64,7 @@ graph LR
     REQ_DATAMODEL_920["CamelCase names mean the same as snake_case ones<br><small>REQ-DATAMODEL-920</small>"]
     REQ_DATAMODEL_921["Partitions are drawn as the one table they belong to<br><small>REQ-DATAMODEL-921</small>"]
     REQ_DATAMODEL_922["Warehouse advice is given to a warehouse only<br><small>REQ-DATAMODEL-922</small>"]
+    REQ_DATAMODEL_923["The review leaves the layout of the tables alone<br><small>REQ-DATAMODEL-923</small>"]
     REQ_EXCALIDRAW_849["Colour and term keys: legend() and glossary()<br><small>REQ-EXCALIDRAW-849</small>"]
     REQ_EXCALIDRAW_859["Flipped edges: a source laid out beyond its target<br><small>REQ-EXCALIDRAW-859</small>"]
     REQ_EXCALIDRAW_863["pack(): nothing asked for is missing from the drawing<br><small>REQ-EXCALIDRAW-863</small>"]
@@ -135,7 +136,7 @@ _Area-level coupling: one box per area (N caps), arrow A->B = some capability in
 ```mermaid
 graph LR
   a_ARCH["ARCH<br><small>7 caps</small>"]
-  a_REQ["REQ<br><small>43 caps</small>"]
+  a_REQ["REQ<br><small>44 caps</small>"]
   a_misc["misc<br><small>1 caps</small>"]
 ```
 
@@ -152,6 +153,7 @@ graph LR
     REQ_DATAMODEL_920["CamelCase names mean the same as snake_case ones<br><small>REQ-DATAMODEL-920</small><br>untested"]
     REQ_DATAMODEL_921["Partitions are drawn as the one table they belong to<br><small>REQ-DATAMODEL-921</small><br>untested"]
     REQ_DATAMODEL_922["Warehouse advice is given to a warehouse only<br><small>REQ-DATAMODEL-922</small><br>untested"]
+    REQ_DATAMODEL_923["The review leaves the layout of the tables alone<br><small>REQ-DATAMODEL-923</small><br>untested"]
   end
   style REQ_DATAMODEL_914 fill:#fff9c4,stroke:#aa0,color:#550
   style REQ_DATAMODEL_915 fill:#fff9c4,stroke:#aa0,color:#550
@@ -159,6 +161,7 @@ graph LR
   style REQ_DATAMODEL_920 fill:#fff9c4,stroke:#aa0,color:#550
   style REQ_DATAMODEL_921 fill:#fff9c4,stroke:#aa0,color:#550
   style REQ_DATAMODEL_922 fill:#fff9c4,stroke:#aa0,color:#550
+  style REQ_DATAMODEL_923 fill:#fff9c4,stroke:#aa0,color:#550
 ```
 
 ### Risk Table
@@ -171,3 +174,4 @@ graph LR
 | REQ-DATAMODEL-920 | confirmed | 1 | 0 | untested | Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal. |
 | REQ-DATAMODEL-921 | confirmed | 1 | 0 | untested | Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal. |
 | REQ-DATAMODEL-922 | confirmed | 1 | 0 | untested | Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal. |
+| REQ-DATAMODEL-923 | confirmed | 1 | 0 | untested | Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal. |

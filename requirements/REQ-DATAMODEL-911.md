@@ -15,19 +15,19 @@ satisfies: [ARCH-DATAMODEL-036]
 > picture is defined in everyday words, and every table says why it has its role.
 
 Every bullet below is binding.
-- The legend gives each role in use a colour and a plain meaning, and the review note gets the same.
+- The legend gives each role in use a colour and a plain meaning.
 - The subtitle says how to read the picture: a box is a table, an arrow from A to B means A holds a key that points at B.
 - The glossary defines the terms the diagram uses in everyday words, and defines no term the diagram does not use.
 - The glossary ends with one "Why" row per table, giving the evidence for its role.
 - A key column in a node starts with the word `PK` or `FK`.
-- A review note starts with the name of its rule.
+- A review line names the rules its table breaks.
 - An arrow carries its key column's name only when no two labels can meet: one fact table, and columns not listed.
 - Without those labels the subtitle says to add `--columns`, unless the columns are already listed.
 - The glossary starts to the right of the legend, whatever the legend's width.
 
 ## Cases
 CASE-1 — legend with a plain meaning
-  Given  a schema with facts, dimensions, unknown tables and review notes
+  Given  a schema with facts, dimensions and unknown tables
   When   `graph_from_tables()` is called
   Then   each role in use has a legend entry starting with its name and holding its plain meaning
 
@@ -37,7 +37,7 @@ CASE-2 — how to read it
   Then   the subtitle says what a box is and what an arrow from A to B means
 
 CASE-3 — only the terms in use
-  Given  a schema with notes, a clean one, one with columns listed and one with a role set by hand
+  Given  a schema with findings, a clean one, one with columns listed and one with a role set by hand
   When   the glossary terms of each are read
   Then   each defines what it shows, and none defines SCD, PK or the like where the diagram has no use for them
 
@@ -46,12 +46,12 @@ CASE-4 — why each table has its role
   When   the glossary is read
   Then   it ends with one "Why" row per table, each holding the evidence in words
 
-CASE-5 — PK and FK words, and rule names on notes
-  Given  a primary key, a foreign key, a plain column and a review note
+CASE-5 — PK and FK words, and rule names in the box
+  Given  a primary key, a foreign key, a plain column and a broken rule
   When   their text is built
   Then   the keys start with `PK` or `FK`
   And    the plain column is bare
-  And    the note starts with its rule's name
+  And    the review line names the rule
 
 CASE-6 — labels only where they cannot collide
   Given  a one-fact schema, a two-fact schema, and the two-fact schema with columns listed

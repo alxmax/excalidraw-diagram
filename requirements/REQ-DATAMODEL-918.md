@@ -17,8 +17,8 @@ satisfies: [ARCH-DATAMODEL-036]
 Every bullet below is binding.
 - `graph_from_tables()` leaves the key names off every arrow when a trial layout shows one of them on top of something, and the subtitle then points at `--columns`.
 - The `data-model` command also draws one scene per fact-like table when the schema has more than 25 tables and at least two such tables. Each is called `<name>-<table>`.
-- Such a scene holds the table, every table its foreign keys reach, and their review notes, with the roles the whole schema gave them.
-- Its legend and its "Why" rows name only what it draws.
+- Such a scene holds the table, every table its foreign keys reach, and what the review found on them, with the roles the whole schema gave them.
+- Its legend, its "Why" rows and its "Review of" rows name only what it draws.
 - The command prints a warning naming the table when its own scene fails a gate, and keeps the other scenes.
 
 ## Cases
@@ -32,10 +32,10 @@ CASE-2 — one scene per fact above the limit
   When   the `data-model` command draws each
   Then   the first writes the whole and three stars, each holding its fact and that fact's dimensions. The second writes one scene
 
-CASE-3 — a star keeps its own notes and reasons
-  Given  a large schema with one review note, on a dimension only the second fact uses
+CASE-3 — a star keeps its own findings and reasons
+  Given  a large schema with one finding, on a dimension only the second fact uses
   When   the stars are cut
-  Then   only the second star has the note, and the first explains no table it does not draw
+  Then   only the second star shows the finding, and the first explains no table it does not draw
 
 CASE-4 — a star that cannot be drawn
   Given  a large schema with one star that fails a gate
