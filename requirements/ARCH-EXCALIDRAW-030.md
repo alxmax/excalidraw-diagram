@@ -289,6 +289,8 @@ Every bullet below is binding.
 - A vendored runtime that is incomplete makes the builder warn and emit the CDN page.
 - The runtime is vendored, never downloaded: the builder still imports no HTTP client.
 - The embedded scene carries no literal `<`, so a label that spells `</script>` stays text.
+- The page escapes its title, whatever characters the file name holds.
+- A scene file with no `appState` opens on the default background.
 
 ## Cases
 CASE-1 — the default page loads nothing remote
@@ -317,6 +319,16 @@ CASE-5 — a label cannot end the script
   Given  a scene with a label that spells `</script>`
   When   the page is built
   Then   the embedded scene holds no literal `<`, and parses back to the same scene
+
+CASE-6 — a title cannot break the page
+  Given  a file name that holds a double quote and a `<`
+  When   the page is built
+  Then   both are escaped in the markup, and the script reads the name from there
+
+CASE-7 — a scene without appState opens
+  Given  a valid scene file that has no `appState`
+  When   its page is opened
+  Then   the diagram is shown, not the renderer-failed message
 
 ## Context
 **Notes**

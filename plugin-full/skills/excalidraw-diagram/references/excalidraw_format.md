@@ -105,9 +105,8 @@ cannot disagree. This file stays about the format those calls produce.
 ## HTML viewer notes
 
 `save()` also writes a `<basename>.html` that renders the scene via the official
-Excalidraw UMD build pinned to `@excalidraw/excalidraw@0.17.6` + React 18.2 from
-unpkg. It needs a network connection on first load (to fetch the CDN bundle and
-fonts); if the CDN is unreachable it shows a fallback with a download button.
-The embedded scene and the standalone `.excalidraw` file are always offline-safe.
-To change the pinned version, edit `_EXCALIDRAW_CDN` in `excalidraw_engine/viewer.py`
+Excalidraw UMD build pinned to `@excalidraw/excalidraw@0.17.6` + React 18.2. The build
+and its fonts are inlined, so the page opens with no network; `--cdn` links them from
+unpkg instead. If the renderer does not load, the page shows a download button.
+To change the pinned version, edit `VERSION` in `excalidraw_engine/assets.py`
 (note: 0.18+ is ESM-only and won't work with the UMD `<script>` approach).

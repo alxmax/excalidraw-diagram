@@ -1674,6 +1674,15 @@ class CasesOfflineViewer(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-854
         self.assertIn(assets.CDN, page)
         self.assertIn("WARNING [viewer]", err.getvalue())
 
+    def test_a_title_cannot_break_the_page(self):  # verifies: REQ-EXCALIDRAW-854#CASE-6
+        page = html_page('a "b" <i>', self.SCENE, offline=False)
+        self.assertIn('<b id="name">a &quot;b&quot; &lt;i&gt;</b>', page)
+        self.assertNotIn('a "b"', page)                 # never pasted into the script raw
+
+    def test_a_scene_without_app_state_still_opens(self):  # verifies: REQ-EXCALIDRAW-854#CASE-7
+        self.assertIn("(SCENE.appState || {}).viewBackgroundColor",
+                      html_page("demo", {"elements": []}, offline=False))
+
     def test_a_label_cannot_end_the_script(self):  # verifies: REQ-EXCALIDRAW-854#CASE-5
         scene = dict(self.SCENE, elements=[{"type": "text", "text": "</script><!--<script>"}])
         page = html_page("demo", scene, offline=False)

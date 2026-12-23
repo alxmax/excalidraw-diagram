@@ -375,7 +375,9 @@
         "`offline=False`, the CLI's `--cdn`, writes the page that loads that runtime from the pinned CDN path instead.",
         "A vendored runtime that is incomplete makes the builder warn and emit the CDN page.",
         "The runtime is vendored, never downloaded: the builder still imports no HTTP client.",
-        "The embedded scene carries no literal `<`, so a label that spells `</script>` stays text."
+        "The embedded scene carries no literal `<`, so a label that spells `</script>` stays text.",
+        "The page escapes its title, whatever characters the file name holds.",
+        "A scene file with no `appState` opens on the default background."
       ],
       "verify": [],
       "notes": [
@@ -386,7 +388,7 @@
         "`CasesOfflineViewer` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.",
         "-------------------"
       ],
-      "accept": "CASE-1 — the default page loads nothing remote\n  Given  a scene saved with no viewer options\n  When   the written `.html` is inspected\n  Then   no `script` or `link` tag in its markup carries an `http` source, and the\n         fonts are present as `data:` URIs\n\nCASE-2 — the CDN page stays available on request\n  Given  the same scene\n  When   it is saved with `offline=False` or rendered with `--cdn`\n  Then   the page links the pinned unpkg build and is an order of magnitude smaller\n\nCASE-3 — a missing runtime degrades loudly\n  Given  a vendored runtime whose files are absent\n  When   a viewer page is built with the default options\n  Then   the CDN page is written and a `WARNING [viewer]` line names the fallback\n\nCASE-4 — the asset path never falls back to the CDN\n  Given  an offline page\n  When   `window.EXCALIDRAW_ASSET_PATH` is read\n  Then   it is a truthy local path, because the bundle reads it as\n         `EXCALIDRAW_ASSET_PATH || <unpkg>` and an empty string would fetch\n\nCASE-5 — a label cannot end the script\n  Given  a scene with a label that spells `</script>`\n  When   the page is built\n  Then   the embedded scene holds no literal `<`, and parses back to the same scene",
+      "accept": "CASE-1 — the default page loads nothing remote\n  Given  a scene saved with no viewer options\n  When   the written `.html` is inspected\n  Then   no `script` or `link` tag in its markup carries an `http` source, and the\n         fonts are present as `data:` URIs\n\nCASE-2 — the CDN page stays available on request\n  Given  the same scene\n  When   it is saved with `offline=False` or rendered with `--cdn`\n  Then   the page links the pinned unpkg build and is an order of magnitude smaller\n\nCASE-3 — a missing runtime degrades loudly\n  Given  a vendored runtime whose files are absent\n  When   a viewer page is built with the default options\n  Then   the CDN page is written and a `WARNING [viewer]` line names the fallback\n\nCASE-4 — the asset path never falls back to the CDN\n  Given  an offline page\n  When   `window.EXCALIDRAW_ASSET_PATH` is read\n  Then   it is a truthy local path, because the bundle reads it as\n         `EXCALIDRAW_ASSET_PATH || <unpkg>` and an empty string would fetch\n\nCASE-5 — a label cannot end the script\n  Given  a scene with a label that spells `</script>`\n  When   the page is built\n  Then   the embedded scene holds no literal `<`, and parses back to the same scene\n\nCASE-6 — a title cannot break the page\n  Given  a file name that holds a double quote and a `<`\n  When   the page is built\n  Then   both are escaped in the markup, and the script reads the name from there\n\nCASE-7 — a scene without appState opens\n  Given  a valid scene file that has no `appState`\n  When   its page is opened\n  Then   the diagram is shown, not the renderer-failed message",
       "input": "",
       "output": "",
       "desc": "",
@@ -407,15 +409,15 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py:264"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py:269"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
       "risks": [],
-      "clauses": 5,
-      "covered": 5,
+      "clauses": 7,
+      "covered": 7,
       "clarify": []
     },
     {
@@ -458,11 +460,11 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1720"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1729"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py:265"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py:270"
         }
       ],
       "test_exempt": null,
@@ -736,7 +738,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1885"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1894"
         },
         {
           "role": "implements",
@@ -816,7 +818,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1983"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1992"
         },
         {
           "role": "implements",
@@ -967,7 +969,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py:302"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py:307"
         }
       ],
       "test_exempt": null,
@@ -1131,7 +1133,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1784"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1793"
         },
         {
           "role": "implements",
@@ -1257,7 +1259,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2045"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2054"
         },
         {
           "role": "implements",
