@@ -1,5 +1,18 @@
 # Changelog
 
+## plugin `v2.29.0` — 2026-12-23
+
+**The HTML viewer has a button per region and can save itself.**
+
+Full edition:
+- One button per `section()` heading shows that region at full width, and `Whole scene` shows all of
+  it. Scenes written before this version have no marked headings, so regenerate them to get buttons.
+- `Save HTML` writes the page back with your edits in it, beside `Download .excalidraw`.
+
+Directory edition:
+- The skill now tells the reader, on delivery, that the page is only for looking and that changes
+  go in the `.excalidraw` file.
+
 ## plugin `v2.28.0` — 2026-12-23
 
 **The HTML viewer opens for looking, and edits when you press `Edit`.** Full edition only; the

@@ -189,3 +189,4 @@ containing `</script>` ends the script early. The page is a read-only view; the
 Then deliver **both** files and say three things: **what it shows** (one sentence),
 **how to read it** (the direction, how regions stack), and the **colour legend**.
 `<name>.excalidraw` opens in the Excalidraw editor to edit; `<name>.html` opens by double-click.
+**Say plainly that the page is only for looking**, and that changes go in the `.excalidraw` file.

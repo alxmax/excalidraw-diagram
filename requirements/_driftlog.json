@@ -137,6 +137,10 @@
       "hash": "82153559d878",
       "reason": "text sizes raised and small_text judged on the whole region"
     },
+    "REQ-EXCALIDRAW-864": {
+      "hash": "4ff2956c73bb",
+      "reason": "viewer: region buttons and Save HTML"
+    },
     "REQ-RELEASE-855": {
       "hash": "855043555a8a",
       "reason": "plugin/ -> plugin-full/ folder move for the directory submission"
