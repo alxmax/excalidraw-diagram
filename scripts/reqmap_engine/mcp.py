@@ -25,17 +25,19 @@ CALL_TIMEOUT = 600         # seconds; a full `sync` on a large repo stays
 _JSON = ("--json",)
 
 
-def _param(name, kind, help_text, flag=None, required=False, bare=False,
-           check=None, expects=""):
+def _param(name, kind, help_text, flag=None, **opts):
     # implements: REQ-MCPTOOLS-1028
     """One tool parameter. `flag` is the CLI flag it becomes; None makes it
-    the positional argument that follows the verb. `bare` passes the flag
-    alone when the value is omitted, for a flag whose value is optional
-    (`--release [VERSION]`). `check` is a predicate a value must satisfy,
-    and `expects` says in words what it asks for."""
+    the positional argument that follows the verb. The options: `required`;
+    `bare` passes the flag alone when the value is omitted, for a flag whose
+    value is optional (`--release [VERSION]`); `check` is a predicate a value
+    must satisfy, and `expects` says in words what it asks for."""
+    unknown = set(opts) - {"required", "bare", "check", "expects"}
+    if unknown:
+        raise TypeError("unknown _param option(s): " + ", ".join(sorted(unknown)))
     return {"name": name, "type": kind, "help": help_text, "flag": flag,
-            "required": required, "bare": bare, "check": check,
-            "expects": expects}
+            "required": opts.get("required", False), "bare": opts.get("bare", False),
+            "check": opts.get("check"), "expects": opts.get("expects", "")}
 
 
 _ID = "A requirement id, e.g. ARCH-PARSE-001."
@@ -74,7 +76,11 @@ MCP_TOOLS = (
                     "code members, open questions and risk signals, as "
                     "JSON with the requirement's frontmatter and body.",
      "params": [_param("id", "str", _ID, "--show", required=True,
-                       **_ID_ARGS)]},
+                       **_ID_ARGS),
+                _param("history", "bool",
+                       "Add the contract revisions read from git, each "
+                       "with the clauses it added and removed.",
+                       "--history")]},
     {"name": "reqmap_search", "argv": ["ask", *_JSON], "writes": False,
      "description": "Requirements ranked by relevance to a free-text "
                     "query, as JSON; an id in the query is matched first.",
@@ -124,9 +130,9 @@ MCP_TOOLS = (
                        "--release", bare=True, **_VERSION_ARGS)]},
     {"name": "reqmap_sync", "argv": ["sync"], "writes": True,
      "description": "Rebuild everything derived: the drift lock, the "
-                    "map, the findings and the site regions. Refuses "
-                    "when a confirmed contract changed, unless "
-                    "`accept_drift` gives the reason.",
+                    "map, the findings and the site regions. A "
+                    "confirmed contract that changed is demoted to "
+                    "draft, unless `accept_drift` gives the reason.",
      "params": [_param("accept_drift", "str",
                        "Why the changed contracts are accepted.",
                        "--accept-drift")]},

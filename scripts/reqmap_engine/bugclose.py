@@ -8,8 +8,8 @@ import shutil
 import tempfile
 
 from . import config as cfg
-from .bugs import (_cells, _escape, _is_separator, iso_date, load_bugs,
-                   named_columns, register_name)
+from .bugs import (_PRIO_RE, _cells, _escape, _is_row, _is_separator,
+                   iso_date, load_bugs, named_columns, register_name, write_text)
 from .git import _git, _git_remote_web_url
 from .versions import read_version_file, version_files
 
@@ -18,6 +18,8 @@ COLUMNS = ("ID", "Bug", "Module", "Priority", "Found", "Fixed", "Version",
 _KEYS = ("id", "title", "module", "prio", "date", "fixed", "version", "commit",
          "note")
 NOT_A_BUG = "not a bug"
+DUPLICATE = "duplicate"
+_DUP_RE = re.compile(r"duplicate of (\S+)")
 _NOTHING = "—"
 _ID_RE = re.compile(r"(.+)[:\s]\s*(\S+)")
 
@@ -30,6 +32,13 @@ def bug_id(text):
             if m else "")
 
 
+def _known_id(text, ids):
+    # implements: REQ-BUGS-1127
+    """`text` as it is when `ids` lists it, a space and all, else `bug_id`."""
+    raw = (text or "").strip()
+    return raw if raw in ids else bug_id(raw)
+
+
 def _register_path(reqs_dir):
     # implements: REQ-BUGS-1127
     return os.path.join(reqs_dir, cfg.BUGS_DIR, register_name())
@@ -40,12 +49,12 @@ def _table(lines):
     """(header line, one past the last row, {key: column}) of the register's
     table, or None."""
     for n, line in enumerate(lines[:-1]):
-        if line.startswith("|") and _is_separator(lines[n + 1]):
+        if _is_row(line) and _is_separator(lines[n + 1]):
             index = named_columns(_cells(line), _KEYS, COLUMNS,
                                   cfg.BUG_REGISTER_COLUMNS)
             if {"id", "title", "fixed"} <= set(index):
                 end = n + 2
-                while end < len(lines) and lines[end].startswith("|"):
+                while end < len(lines) and _is_row(lines[end]):
                     end += 1
                 return n, end, index
     return None
@@ -67,7 +76,7 @@ def parse_fixed(text):
     return rows
 
 
-def _read(path):
+def _read(path):  # implements: REQ-BUGS-1150
     # implements: REQ-BUGS-1127
     if not os.path.isfile(path):
         return ""
@@ -87,18 +96,19 @@ def fixed_rows(reqs_dir):
 
 def highest_closed(reqs_dir, stem):
     # implements: REQ-BUGS-1127
-    """The highest `B<n>` a closed bug of file `stem` held, so a number is
-    never given twice."""
+    """The highest `B<n>` of file `stem` in the register or in a commit's fix
+    trailer, which `sync` reads again, so a number is never given twice."""
     numbers = [0]
-    for row in fixed_rows(reqs_dir):
-        file_stem, _, ref = bug_id(row["id"]).rpartition(":")
+    named = [t[3] for t in fix_trailers(reqs_dir)]
+    for text in [row["id"] for row in fixed_rows(reqs_dir)] + named:
+        file_stem, _, ref = bug_id(text).rpartition(":")
         m = re.fullmatch(r"B(\d+)", ref)
         if m and file_stem == stem:
             numbers.append(int(m.group(1)))
     return max(numbers)
 
 
-def close_bug(module_text, register_text, bug, meta):
+def close_bug(module_text, register_text, bug, meta):  # implements: REQ-BUGS-1150
     # implements: REQ-BUGS-1127
     """(module text, register text): the row on `bug["line"]` moved to the
     register, whose own columns decide the row's shape. Pure. A file that
@@ -110,7 +120,13 @@ def close_bug(module_text, register_text, bug, meta):
         raise ValueError("{} is not on line {} of {}".format(
             bug["ref"], bug["line"], bug["file"]))
     del kept[at]
-    values = dict(bug, **meta)
+    return "".join(kept), register_row(register_text, dict(bug, **meta))
+
+
+def register_row(register_text, values):
+    # implements: REQ-BUGS-1127  # implements: REQ-BUGS-1156
+    """The register text with one more row, `values` in its own columns,
+    creating the table when there is none. Pure."""
     text = register_text.lstrip("\ufeff").replace("\r\n", "\n")
     lines = text.rstrip("\n").split("\n") if text.strip() else ["# Fixed bugs"]
     table = _table(lines)
@@ -123,7 +139,7 @@ def close_bug(module_text, register_text, bug, meta):
     for key, column in index.items():
         cells[column] = _escape(values.get(key))
     lines.insert(end, "| " + " | ".join(cells) + " |")
-    return "".join(kept), "\n".join(lines) + "\n"
+    return "\n".join(lines) + "\n"
 
 
 def version_at(root, reqs_dir, sha=None):
@@ -147,7 +163,7 @@ def version_at(root, reqs_dir, sha=None):
         shutil.rmtree(folder, ignore_errors=True)
 
 
-def _writable(root, reqs_dir, bug):
+def _writable(root, reqs_dir, bug):  # implements: REQ-BUGS-1150
     # implements: REQ-BUGS-1127
     """Whether `bug` lives in the bugs folder: `BUG_SOURCES` files stay the
     repository's own, read and never written."""
@@ -163,23 +179,124 @@ def _close(root, reqs_dir, bug, meta):
     path = os.path.join(root, bug["file"])
     module_text, register = close_bug(
         _read(path), _read(_register_path(reqs_dir)), bug, meta)
-    with open(_register_path(reqs_dir), "w", encoding="utf-8",
-              newline="\n") as f:
-        f.write(register)
+    with open(path, "r+b"):
+        pass  # a module file that cannot be written leaves the register alone
+    write_text(_register_path(reqs_dir), register)
     with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(module_text)
 
 
-def cmd_bug_fix(root, reqs_dir, target, a):
+def duplicates_of(reqs_dir):
+    # implements: REQ-BUGS-1156
+    """{kept id: [ids closed as its duplicate]}, read from the register."""
+    out = {}
+    for row in fixed_rows(reqs_dir):
+        m = _DUP_RE.search(row["note"] or "")
+        if row["version"] == DUPLICATE and m:
+            out.setdefault(bug_id(m.group(1)), []).append(bug_id(row["id"]))
+    return out
+
+
+def _found_on(root, a):
+    # implements: REQ-BUGS-1156
+    """The day a bug never listed was found: `--date`, else the day of the
+    commit `--commit` names, else today."""
+    if a.date:
+        return iso_date(a.date)
+    day = a.commit and _git(["-C", root, "log", "-1", "--format=%cs", a.commit])
+    return (day or "").strip() or datetime.date.today().isoformat()
+
+
+def _next_ref(root, reqs_dir, files, name):
+    # implements: REQ-BUGS-1156
+    """The next `B<n>` of module file `name`: past every open row and every
+    row the register holds for it, so a number is never given twice."""
+    from .bugs import ref_numbers
+    listed = ref_numbers(dict(files).get(name, ""))
+    listed += [int(b["ref"][1:]) for b in load_bugs(root, reqs_dir)[0]
+               if os.path.basename(b["file"]) == name
+               and re.fullmatch(r"B\d+", b["ref"])]
+    return "B{}".format(1 + max(
+        listed + [highest_closed(reqs_dir, name[:-len(".md")])]))
+
+
+def _fix_new(root, reqs_dir, title, a):
+    # implements: REQ-BUGS-1156
+    """`sync --fix TITLE --new --module M`: a fix that never had a row goes
+    straight to the register under the module's next free number, so the
+    register counts it. The module's file is not written."""
+    from .bugs import _folder_files, bug_file, module_file
+    if not " ".join((title or "").split()) or not module_file(a.module):
+        print("usage: reqmap sync --fix \"TITLE\" --new --module MODULE "
+              "[--prio P0-P4] [--date FOUND] [--commit SHA] [--version V] "
+              "[--note TEXT]")
+        return 2
+    prio = (a.prio or "P2").upper()
+    found = _found_on(root, a)
+    if not re.fullmatch(r"P[0-4]\*?", prio) or not found:
+        print("sync --fix --new: --prio is P0 to P4 and --date YYYY-MM-DD")
+        return 2
+    folder = os.path.join(reqs_dir, cfg.BUGS_DIR)
+    try:
+        files = _folder_files(folder)
+    except (OSError, UnicodeDecodeError) as exc:
+        print("sync --fix --new: a file in {} cannot be read: {}".format(
+            folder, exc))
+        return 2
+    name = bug_file(files, a.module)
+    head = _git(["-C", root, "rev-parse", "--short", "HEAD"])
+    values = {"id": "{}:{}".format(name[:-len(".md")],
+                                   _next_ref(root, reqs_dir, files, name)),
+              "title": title, "module": a.module, "prio": prio, "date": found,
+              "fixed": datetime.date.today().isoformat(),
+              "version": a.bug_version or version_at(root, reqs_dir) or _NOTHING,
+              "commit": a.commit or (head or "").strip() or _NOTHING,
+              "note": a.note or "fixed before it was listed"}
+    try:
+        register = register_row(_read(_register_path(reqs_dir)), values)
+        os.makedirs(folder, exist_ok=True)
+        write_text(_register_path(reqs_dir), register)
+    except (OSError, UnicodeDecodeError) as exc:
+        print("sync --fix --new: nothing written: {}".format(exc))
+        return 2
+    print("bug {} recorded as fixed in {}. Run `sync` to update the map."
+          .format(values["id"], os.path.relpath(
+              _register_path(reqs_dir)).replace(os.sep, "/")))
+    return 0
+
+
+def _duplicate_meta(known, wanted, a):
+    # implements: REQ-BUGS-1156
+    """(meta, None) closing `wanted` as a duplicate of `--duplicate-of`, or
+    (None, why) when that names none of the `known` ids, open or closed."""
+    kept = bug_id(a.duplicate_of)
+    if not kept or kept == wanted or kept not in known:
+        return None, "--duplicate-of {!r} names no other known bug".format(
+            a.duplicate_of)
+    note = "duplicate of {}".format(kept) + (
+        " — {}".format(a.note) if a.note else "")
+    return {"version": DUPLICATE, "commit": _NOTHING, "note": note}, None
+
+
+def cmd_bug_fix(root, reqs_dir, target, a):  # implements: REQ-BUGS-1150
     # implements: ARCH-BUGS-078  # implements: REQ-BUGS-1127
     """`sync --fix ID`: one row to the register. Exit 2, writing nothing, for
-    an id that is unknown, closed already, or in a file this never writes."""
-    wanted = bug_id(target)
-    if wanted in {bug_id(r["id"]) for r in fixed_rows(reqs_dir)}:
+    an id that is unknown, closed already, or in a file this never writes.
+    `--new` records a fix that never had a row; `--duplicate-of` closes a
+    row as another's duplicate."""
+    if getattr(a, "fix_new", False):  # implements: REQ-BUGS-1156
+        if getattr(a, "duplicate_of", None):
+            print("sync --fix: --new and --duplicate-of do not go together")
+            return 2
+        return _fix_new(root, reqs_dir, target, a)
+    listed = load_bugs(root, reqs_dir)[0]
+    rows = [r["id"] for r in fixed_rows(reqs_dir)]
+    closed = {bug_id(r) for r in rows} | set(rows)
+    wanted = _known_id(target, closed | {b["id"] for b in listed})
+    if wanted in closed:
         print("sync --fix: {} is already in the register".format(wanted))
         return 2
-    bug = next((b for b in load_bugs(root, reqs_dir)[0]
-                if b["id"] == wanted), None)
+    bug = next((b for b in listed if b["id"] == wanted), None)
     if bug is None:
         print("sync --fix: no open bug {!r}; `ask --bugs --json` lists the "
               "ids".format(target))
@@ -192,7 +309,13 @@ def cmd_bug_fix(root, reqs_dir, target, a):
     meta = {"id": wanted, "fixed": datetime.date.today().isoformat(),
             "version": a.bug_version or version_at(root, reqs_dir) or _NOTHING,
             "commit": a.commit or (head or "").strip() or _NOTHING}
-    if a.note:
+    if getattr(a, "duplicate_of", None):  # implements: REQ-BUGS-1156
+        dup, why = _duplicate_meta({b["id"] for b in listed} | closed, wanted, a)
+        if why:
+            print("sync --fix: nothing written: " + why)
+            return 2
+        meta.update(dup)
+    elif a.note:
         meta.update(version=NOT_A_BUG, commit=_NOTHING, note=a.note)
     try:
         _close(root, reqs_dir, bug, meta)
@@ -220,7 +343,7 @@ def fix_trailers(root):
     for record in (out or "").split("\x1e"):
         parts = record.strip().split("\x1f")
         if len(parts) == 4:
-            found += [(parts[0], parts[1], parts[2], bug_id(m))
+            found += [(parts[0], parts[1], parts[2], m)
                       for m in line_re.findall(parts[3])]
     return found
 
@@ -235,13 +358,15 @@ def close_from_commits(root, reqs_dir):
     trailers = fix_trailers(root)
     if not trailers:
         return 0
-    closed = {bug_id(r["id"]) for r in fixed_rows(reqs_dir)}
+    rows = [r["id"] for r in fixed_rows(reqs_dir)]
+    closed = {bug_id(r) for r in rows} | set(rows)
     count = 0
-    for sha, short, date, wanted in trailers:
+    for sha, short, date, named in trailers:
+        listed = load_bugs(root, reqs_dir)[0]
+        wanted = _known_id(named, closed | {b["id"] for b in listed})
         if wanted in closed:
             continue
-        bug = next((b for b in load_bugs(root, reqs_dir)[0]
-                    if b["id"] == wanted), None)
+        bug = next((b for b in listed if b["id"] == wanted), None)
         if bug is None or not _writable(root, reqs_dir, bug):
             print("! INPUT:bugs commit {} names {}, {}".format(
                 short, wanted or "no id",
@@ -263,10 +388,15 @@ def close_from_commits(root, reqs_dir):
 
 def fixed_block(reqs_dir):
     # implements: REQ-BUGS-1129
-    """The `bugs_fixed` list `_map.json` carries."""
+    """The `bugs_fixed` list `_map.json` carries. A priority is split as an
+    open bug's is, `P4*` into `P4` and `estimated`, so a filter on P0-P4
+    keeps the estimated rows."""
     rows = []
     for row in fixed_rows(reqs_dir):
         row.update(date=iso_date(row["date"]), fixed=iso_date(row["fixed"]))
+        prio = _PRIO_RE.search(row["prio"])
+        if prio:
+            row.update(prio="P" + prio.group(1), estimated="*" in row["prio"])
         rows.append({k: v for k, v in row.items() if v and v != _NOTHING})
     return rows
 

@@ -5,7 +5,7 @@ groups.
 import calendar, itertools, os, re
 
 from .sections import (
-    CONTRACT_LABELS, _BLOCK_SEP_RE, _atomic_spans, _body_lines,
+    CONTRACT_LABELS, _atomic_spans, _body_lines,
     _from_any, _heading_label_is,
     _section_lines
 )
@@ -153,8 +153,6 @@ def _bullets(body, name):
         if s.startswith("<!--"):
             in_comment = "-->" not in s
             continue
-        if _BLOCK_SEP_RE.match(s):
-            continue          # a `---` rule separates; it is not prose
         if s == "-" or s.startswith("- "):
             # `- ` opens a clause; a bare `-flag` continuation does
             # not (the same test

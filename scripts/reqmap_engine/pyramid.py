@@ -134,12 +134,18 @@ def plan_edges(reqs, proposals):  # implements: REQ-LEVELRETROFIT-987
     already declares `satisfies:` keeps it and is not listed; a `draft`
     stub is skipped; an `ARCH-*`/`SYS-*` id names a rung and is never
     treated as a family."""
-    by_family, small, arch_members = {}, [], []
+    by_family, small, arch_members, placed = {}, [], [], {}
     for rid, r in sorted(reqs.items()):
         meta = r["meta"]
-        if meta.get("status") == "draft" or _as_list(meta.get("satisfies")):
+        if meta.get("status") == "draft":
             continue
         rung = _rung_of(rid, r, proposals)
+        if rung == "code" and _as_list(meta.get("satisfies")):
+            # already placed: it still counts toward its family's size
+            placed[_family_of(rid)] = placed.get(_family_of(rid), 0) + 1
+            continue
+        if _as_list(meta.get("satisfies")):
+            continue
         if rung == "code":
             family = _family_of(rid)
             (small if family in _RESERVED
@@ -149,7 +155,8 @@ def plan_edges(reqs, proposals):  # implements: REQ-LEVELRETROFIT-987
     arch = OrderedDict()
     for family, members in sorted(by_family.items(),
                                    key=lambda kv: (-len(kv[1]), kv[0])):
-        if len(members) >= cfg.LEVEL_FAMILY_MIN:
+        if (len(members) + placed.get(family, 0) >= cfg.LEVEL_FAMILY_MIN
+                or _arch_id(family) in reqs):
             aid = _arch_id(family)
             arch[aid] = {"family": family, "members": members,
                           "exists": aid in reqs}

@@ -12,16 +12,27 @@ PLANNING_FILES = ("_planning.json", "_targets.json")
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
+def _is_date(x):
+    """True for a string that is a real calendar date written YYYY-MM-DD."""
+    if not isinstance(x, str) or not _DATE_RE.match(x.strip()):
+        return False
+    try:
+        datetime.date.fromisoformat(x.strip())
+    except ValueError:
+        return False
+    return True
+
+
 def _parse_milestone_entry(raw):
     if raw is None:
         return None
     if isinstance(raw, str):
-        return {"due": raw} if _DATE_RE.match(raw.strip()) else None
+        return {"due": raw} if _is_date(raw) else None
     if not isinstance(raw, dict):
         return None
     out = {}
     due = raw.get("due")
-    if isinstance(due, str) and _DATE_RE.match(due.strip()):
+    if _is_date(due):
         out["due"] = due.strip()
     label = raw.get("label") or raw.get("note")
     if isinstance(label, str) and label.strip():
@@ -37,9 +48,9 @@ def _parse_bar(raw):
     end = raw.get("end") or raw.get("due")
     if not isinstance(title, str) or not title.strip():
         return None
-    if not isinstance(start, str) or not _DATE_RE.match(start.strip()):
+    if not _is_date(start):
         return None
-    if not isinstance(end, str) or not _DATE_RE.match(end.strip()):
+    if not _is_date(end):
         end = start
     out = {"title": title.strip(), "start": start.strip(), "end": end.strip()}
     for key in ("lane", "milestone", "roadmap"):
@@ -127,7 +138,7 @@ def _parse_cadence(raw):
         out["lane"] = lane.strip()
     for key in ("from", "until"):
         val = raw.get(key)
-        if isinstance(val, str) and _DATE_RE.match(val.strip()):
+        if _is_date(val):
             out[key] = val.strip()
     return out
 

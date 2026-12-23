@@ -295,7 +295,7 @@ def _parse_roadmap_from_text(text):
 def _read_roadmap(root):
     # implements: ARCH-ROADMAP-038  # implements: REQ-ROADMAP-998
     """Parsed ROADMAP.md items, or None when the file is absent in
-    either the root or its parent (the `plugin/` dogfood layout
+    either the root or its parent (the `plugin-full/` dogfood layout
     `_roadmap_signals` already handles)."""
     for base in dict.fromkeys([root, os.path.dirname(os.path.abspath(root))]):
         path = os.path.join(base, "ROADMAP.md")

@@ -2,10 +2,12 @@
 import json
 
 from . import MAP_ENGINE_VERSION
+from .acceptance import _acc_items
 from .auditrun import review_context
+from .clarify import _own_clauses
 from .lintrules import _count_ac
-from .sections import ACCEPTANCE_LABELS, CONTRACT_LABELS, _from_any
-from .text import _bullets, _first_quote, _title
+from .sections import CONTRACT_LABELS, _from_any
+from .text import _bullets, _first_quote, _title, _verify_bullets
 
 
 def cmd_review(reqs, one_id=None, reqs_dir=None):
@@ -42,8 +44,9 @@ def cmd_review(reqs, one_id=None, reqs_dir=None):
             "status": r["meta"].get("status", "draft"),
             "intent": intent,
             "contract": contract,
-            "acceptance": _from_any(_bullets, body, ACCEPTANCE_LABELS),
-            "verify_intent": _bullets(body, "verify"),
+            # the readers every other surface uses (REQ-REVIEW-906)
+            "acceptance": _acc_items(body),
+            "verify_intent": _verify_bullets(body),
             # cheap STRUCTURAL anchors (deterministic facts, NOT judgments)
             # the AI examines:
             "anchors": {
@@ -52,8 +55,10 @@ def cmd_review(reqs, one_id=None, reqs_dir=None):
                 "intent_words": intent_words,
                 # WHY may merely restate the title
                 "intent_terse": intent_words < 12,
-                # a clause may be uncovered
-                "more_contract_than_acceptance": len(contract) > ac_n,
+                # a clause may be uncovered; one handing its cases to
+                # another requirement is proved there
+                "more_contract_than_acceptance":
+                    len(_own_clauses(contract)) > ac_n,
             },
         })
         if audit:

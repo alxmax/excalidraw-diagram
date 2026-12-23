@@ -4,8 +4,8 @@ import json
 
 from .i18n import _load_translations
 from .sections import ACCEPTANCE_LABELS, CONTRACT_LABELS, _from_any
-from .similar import _cosine, _sim_text, _sim_tokens, _tfidf
-from .text import _req_title, _section_raw
+from .similar import _cosine, _sim_tokens, _tfidf
+from .text import _bullets, _distinct_intent, _req_title, _section_raw
 
 # ---------- search (free-text requirement lookup) ----------
 # Ranks requirements against a free-text query with the SAME lexical
@@ -81,6 +81,14 @@ def _text_matches(reqs, query, translations=None, skip=()):
     return out
 
 
+def _search_text(body):
+    # implements: ARCH-SEARCH-036  # implements: REQ-SEARCH-912
+    """The text a requirement is ranked on: title, the whole intent quote and
+    the Contract bullets, as the map carries them to the viewer's port."""
+    return " ".join([_req_title(body, ""), _distinct_intent(body)]
+                    + _from_any(_bullets, body, CONTRACT_LABELS))
+
+
 def search_record(reqs, query, top=SEARCH_TOP, floor=SEARCH_FLOOR,
                   reqs_dir=None):
     # implements: ARCH-SEARCH-036
@@ -101,7 +109,7 @@ def search_record(reqs, query, top=SEARCH_TOP, floor=SEARCH_FLOOR,
             "that is not a stopword). Nothing to rank."
             .format(query or ""))
         return rec
-    docs = {rid: _sim_tokens(_sim_text(r["body"])) for rid, r in reqs.items()}
+    docs = {rid: _sim_tokens(_search_text(r["body"])) for rid, r in reqs.items()}
     docs = {rid: toks for rid, toks in docs.items() if toks}
     # skip empty contracts
     if not docs:
@@ -149,12 +157,11 @@ def cmd_search(reqs, query, top=SEARCH_TOP, floor=SEARCH_FLOOR,
     # implements: ARCH-SEARCH-036  # implements: REQ-SEARCH-913
     # implements: REQ-SEARCH-915
     """Rank requirements by lexical relevance to `query` (cosine over
-    TF-IDF of the same title + intent + Contract text `dupes`
-    compares on). Read-only, always exit zero. Prints each hit's
-    cosine score so a weak match is visible as weak, and emits an
-    explicit no-strong-match line when the best score is below
-    `floor` — so a lexical near-miss is never dressed up as an
-    answer. `as_json` prints the record."""
+    TF-IDF of title + intent quote + Contract, scored as `dupes` scores).
+    Read-only, always exit zero. Prints each hit's cosine score so a weak
+    match is visible as weak, and emits an explicit no-strong-match line
+    when the best score is below `floor` — so a lexical near-miss is never
+    dressed up as an answer. `as_json` prints the record."""
     rec = search_record(reqs, query, top, floor, reqs_dir)
     if as_json:
         print(json.dumps(rec, indent=2, ensure_ascii=False))

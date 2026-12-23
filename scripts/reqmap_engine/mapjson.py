@@ -3,7 +3,7 @@ import json, os
 from datetime import datetime
 
 from . import MAP_ENGINE_VERSION, config as cfg
-from .git import _git, _git_root
+from .git import _git
 from .registry import commands_manifest
 
 
@@ -28,34 +28,57 @@ def _path_key(path):  # implements: ARCH-CHECK-006
     return os.path.normcase(os.path.realpath(path))
 
 
-def _since_changed_files(ref, code_root):
-    """Return set of absolute paths changed since `ref`, or None on failure.
-
-    Returns None as the fail-open signal: caller must fall back to full scan.
-    """
-    try:
-        # core.quotepath=off: emit non-ASCII paths verbatim, not
-        # octal-escaped & double-quoted — otherwise those files silently
-        # drop out of the since-set and the gate falsely reports clean.
-        diff = _git(["-c", "core.quotepath=off", "diff", "--name-only",
-                     "{}...HEAD".format(ref)], cwd=code_root, timeout=10)
-        if diff is None:
-            return None
-        # `git diff` emits paths relative to the repo ROOT, not to cwd.
-        # Resolve the toplevel so these abspaths line up with member
-        # abspaths (which are relative to code_root) even when code_root is
-        # a subdirectory of the git root — otherwise the since-set and
-        # member-set never intersect and the gate silently checks zero
-        # requirements. Falls back to code_root.
-        root = _git_root(code_root)
-        files = set()
-        for line in diff.splitlines():
-            line = line.strip()
-            if line:
-                files.add(_path_key(os.path.join(root, line)))
-        return files
-    except Exception:
+def _since_changed_files(ref, code_root, previous=None, reqs_dir=None):
+    # implements: REQ-CHECK-828
+    """Paths on both sides of the diff. Scan the old blobs in batches
+    to keep a removed file's requirements in scope even after its last
+    tag disappears. None asks the caller for a genuine full scan."""
+    import fnmatch
+    from .watch import _commit
+    from .scan import load_ignore
+    from .revisions import _blob_texts
+    from .tags import _is_code_file, _scan_file_tags
+    target = _commit(code_root, ref)
+    base = _git(["merge-base", target, "HEAD"], cwd=code_root) if target else None
+    if not base:
         return None
+    base = base.strip()
+    diff = _git(["diff", "--relative", "--no-renames", "--name-status", "-z",
+                 base, "HEAD", "--", "."], cwd=code_root)
+    if diff is None:
+        return None
+    fields = diff.split("\0")
+    if len(fields) % 2 != 1 or fields[-1]:
+        return None
+    ignore = load_ignore(code_root, reqs_dir)
+    excluded = _path_key(reqs_dir) + os.sep if reqs_dir else None
+    paths, old = set(), {}
+    for status, rel in zip(fields[::2], fields[1::2]):
+        path = _path_key(os.path.join(code_root, rel))
+        paths.add(path)
+        if previous is None or status == "A" or not _is_code_file(os.path.basename(rel)):
+            continue
+        if excluded and path.startswith(excluded):
+            continue
+        if set(rel.split("/")[:-1]).intersection((".git", "node_modules", "__pycache__")):
+            continue
+        if any(fnmatch.fnmatch(rel, pattern) for pattern in ignore):
+            continue
+        if "\n" in rel or "\r" in rel:
+            return None
+        old[base + ":./" + rel] = rel
+    # Bound batch size on large changes without narrowing the review.
+    specs = list(old)
+    for start in range(0, len(specs), 64):
+        batch = specs[start:start + 64]
+        blobs = _blob_texts(code_root, batch)
+        if len(blobs) != len(batch):
+            return None
+        for spec in batch:
+            rel = old[spec]
+            hits = _scan_file_tags(rel, blobs[spec].splitlines(True), rel)
+            previous.update(rid for _, rid, _ in hits)
+    return paths
 
 
 def _utf8_safe(text):  # implements: ARCH-MAP-007  # implements: REQ-MAP-870
@@ -114,6 +137,8 @@ def _build_json_text(data, compact=None, stamped=False):
         payload["health"] = data["health"]
     if data.get("planning"):
         payload["planning"] = data["planning"]
+    if data.get("trace"):                       # implements: REQ-MAP-1144
+        payload["trace"] = data["trace"]
     if data.get("audit"):                       # implements: REQ-AUDITRUN-1108
         payload["audit"] = data["audit"]
     if data.get("bugs"):                        # implements: REQ-BUGS-1117
@@ -121,6 +146,7 @@ def _build_json_text(data, compact=None, stamped=False):
     for key in ("bugs_fixed", "bug_format"):    # implements: REQ-BUGS-1129
         if data.get(key):
             payload[key] = data[key]
+    # implements: ARCH-MAPSTAMP-079 - the language it opens in and the build it is
     if cfg.MAP_LANGUAGE != "en":                # implements: REQ-MAPSTAMP-1125
         payload["language"] = cfg.MAP_LANGUAGE
     if stamped:                                 # implements: REQ-MAPSTAMP-1124
@@ -129,6 +155,8 @@ def _build_json_text(data, compact=None, stamped=False):
             payload["branch"] = data["branch"]
         if data.get("forge"):                   # implements: REQ-BUGS-1129
             payload["forge"] = data["forge"]
+        if data.get("revisions"):               # implements: REQ-REVISION-1159
+            payload["revisions"] = data["revisions"]
     compact =cfg.MAP_PROFILE == "compact" if compact is None else compact
     return _utf8_safe(json.dumps(
         payload, indent=None if compact else 2, ensure_ascii=False,
@@ -141,6 +169,6 @@ def render_json(data, reqs_dir):
     front-end read."""
     out = os.path.join(reqs_dir, "_map.json")
     os.makedirs(reqs_dir, exist_ok=True)
-    with open(out, "w", encoding="utf-8") as f:
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write(_build_json_text(data))
     return out

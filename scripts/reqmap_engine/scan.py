@@ -1,8 +1,10 @@
 """The code walk: .reqmapignore, pruning, the cached scan of every tag,
 `verifies:` coverage and test levels.
 """
-import fnmatch, io, json, os
+import fnmatch, hashlib, io, json, os
 
+from . import MAP_ENGINE_VERSION
+from . import config as cfg
 from .tags import (
     AC_VERIFY_RE, TEST_LEVEL_RE, _BACKTICK_RE, _ID_RE, _is_code_file,
     _scan_file_tags, _visible_lines
@@ -10,6 +12,14 @@ from .tags import (
 
 
 _REQS_REAL_CACHE = {}   # reqs_dir -> realpath, resolved once per process
+
+
+def _is_source_repo(code_root):
+    """True in the repository that dogfoods the engine, never in a consumer."""
+    return (os.path.exists(os.path.join(
+                code_root, "plugin-full", ".claude-plugin", "plugin.json"))
+            and os.path.exists(os.path.join(
+                code_root, "app", "src", "lib", "data.js")))
 
 
 def _prune_dirs(dirpath, dirs, reqs_dir, code_root=None, ignore=()):
@@ -144,6 +154,12 @@ def _walk_files(code_root, reqs_dir=None, accept=None):
     ignore = load_ignore(code_root, reqs_dir)
     for dirpath, dirs, files in os.walk(code_root):
         _prune_dirs(dirpath, dirs, reqs_dir, code_root, ignore)
+        if ("reqmap.py" in files and "reqmap_engine" in dirs
+                and not _is_source_repo(code_root)):
+            # implements: REQ-SCAN-1136 — a copied engine carries tags naming
+            # requirements only its source repository has
+            dirs.remove("reqmap_engine")
+            files = [f for f in files if f not in ("reqmap.py", "_map_viewer.html")]
         # deterministic descent — raw os.walk order is OS-dependent
         dirs.sort()
         # deterministic file order — the map must not depend on the filesystem
@@ -173,7 +189,7 @@ _UTF16_BOMS = (b"\xff\xfe", b"\xfe\xff")
 _NUL_DENSITY_REFUSE = 0.10
 
 
-def read_source_text(path):
+def read_source_text(path, exact=False):
     # implements: ARCH-UNREADABLE-070  # implements: REQ-UNREADABLE-1004
     """`(text, problem)`: the text the scan should read for one source
     file, and a short reason when it is not readable as text at all.
@@ -184,12 +200,24 @@ def read_source_text(path):
     decoding is worse than none — so it yields `("", reason)` and RM033
     names it, rather than a caller reading a broken tag or a doubled line
     count out of it. `(None, None)` is the unreadable file every call
-    site already skipped."""
+    site already skipped.
+
+    `exact=True` is for a caller that will WRITE the file back: bytes that are
+    not UTF-8 come back as surrogate escapes (round-tripped by
+    `errors="surrogateescape"`) instead of being dropped, and a UTF-16 file is
+    refused, because the writer emits UTF-8."""
     try:
         with open(path, "rb") as f:
             data = f.read()
     except OSError:
         return None, None
+    if exact:
+        if data[:2] in _UTF16_BOMS:
+            return "", "UTF-16 is not rewritten"
+        text = data.decode("utf-8", "surrogateescape")
+        if text and text.count("\x00") >= _NUL_DENSITY_REFUSE * len(text):
+            return "", "not UTF-8 (UTF-16 without BOM?)"
+        return text, None
     if data[:2] in _UTF16_BOMS:
         try:
             return data.decode("utf-16"), None
@@ -222,7 +250,7 @@ def _walk_code(code_root, reqs_dir=None):  # implements: ARCH-SCAN-002
     return _walk_files(code_root, reqs_dir, lambda fn, _rel: _is_code_file(fn))
 
 
-def _extract_coverage(fp, rel, lines, ac_out, level_out):
+def _extract_coverage(fp, rel, lines, ac_out, level_out, visible=None):
     # implements: ARCH-ACVERIFY-019  # implements: REQ-SCAN-992
     """Accumulate `verifies:` and levelled `tested-by:` hits from one
     file's lines.
@@ -234,8 +262,11 @@ def _extract_coverage(fp, rel, lines, ac_out, level_out):
     tag does not register as real coverage, while `verifies:` keeps its
     raw scan. Both now see prose fences, which they did not before — an
     example inside a ``` block is an example in either spelling.
+    `visible` is `_visible_lines`' output when the caller has it already.
     """
-    for i, s in _visible_lines(fp, lines):
+    if visible is None:
+        visible = _visible_lines(fp, lines)
+    for i, s in visible:
         for cap, ac in AC_VERIFY_RE.findall(s):
             ac_out.setdefault(cap, {}).setdefault(ac, []).append((rel, i))
         for idlist, level in TEST_LEVEL_RE.findall(_BACKTICK_RE.sub("", s)):
@@ -269,6 +300,8 @@ def scan_all(code_root, reqs_dir=None, cache=False):
     use_cache = bool(cache and reqs_dir)
     old = _load_scancache(reqs_dir) if use_cache else {}
     new = {}
+    sig = hashlib.sha256(json.dumps(
+        [MAP_ENGINE_VERSION, cfg.TRACE_TAGS, cfg.TEST_FILE_PATTERNS]).encode()).hexdigest()
     for fp, rel in _walk_code(code_root, reqs_dir):
         ent, st = None, None
         if use_cache:
@@ -279,20 +312,26 @@ def scan_all(code_root, reqs_dir=None, cache=False):
             e = old.get(rel)
             if (e and e.get("mtime_ns") == st.st_mtime_ns
                     and e.get("size") == st.st_size
-                    and "ac" in e and "lv" in e):
+                    and "ac" in e and "lv" in e and e.get("sig") == sig):
                 ent = e
         if ent is None:
             lines, _problem = read_source_lines(fp)
             if lines is None:
                 continue          # unreadable file is skipped, never fatal
             ac, lv = {}, {}
-            _extract_coverage(fp, rel, lines, ac, lv)
-            ent = {"tags": _scan_file_tags(fp, lines) or [],
+            # Mask the file once for both scans. Every built-in tag has a colon,
+            # so a line without one is dropped; a custom TRACE_TAGS pattern may
+            # have none, and then every visible line is kept.
+            custom = bool(cfg.TRACE_TAGS)
+            visible = [(i, s) for i, s in _visible_lines(fp, lines) if custom or ":" in s]
+            _extract_coverage(fp, rel, lines, ac, lv, visible)
+            ent = {"tags": _scan_file_tags(fp, lines, rel, visible) or [],
                    "ac": [[cap, a, ln] for cap, d in ac.items()
                           for a, locs in d.items() for (_r, ln) in locs],
                    "lv": [[cap, l, ln] for cap, d in lv.items()
                           for l, locs in d.items() for (_r, ln) in locs]}
             if use_cache:
+                ent["sig"] = sig
                 ent["mtime_ns"], ent["size"] = st.st_mtime_ns, st.st_size
         if use_cache:
             new[rel] = ent

@@ -84,12 +84,32 @@ def plan_input_problems(reqs_dir):
     return out
 
 
+_CONTAINERS = (("lanes", list, "a list"), ("bars", list, "a list"),
+               ("milestones", dict, "an object"))
+
+
+def _shape_problems(name, raw):
+    # implements: REQ-PLANINPUT-1086
+    """One line per top-level container that has the wrong type. The loader
+    drops such a container whole, so the line says so."""
+    return ["{}: `{}` is not {} - ignored".format(name, key, want)
+            for key, kind, want in _CONTAINERS
+            if raw.get(key) is not None and not isinstance(raw[key], kind)]
+
+
+def _rows(raw, key):
+    # implements: REQ-PLANINPUT-1086
+    """The entries of a list container, or [] when it is not a list."""
+    value = raw.get(key)
+    return value if isinstance(value, list) else []
+
+
 def _raw_plan_problems(name, raw):
     # implements: REQ-PLANINPUT-1086
-    lanes = [s.strip() for s in raw.get("lanes") or []
+    out = _shape_problems(name, raw)
+    lanes = [s.strip() for s in _rows(raw, "lanes")
              if isinstance(s, str) and s.strip()]
-    out = []
-    for i, bar in enumerate(raw.get("bars") or []):
+    for i, bar in enumerate(_rows(raw, "bars")):
         out.extend("{}: bars[{}]{}".format(name, i, msg)
                    for msg in _bar_problems(bar, lanes))
     # A milestone NAME that is not a version is not reported: a repo that
@@ -148,7 +168,7 @@ def plan_ignored_key_lines(reqs_dir):
     found = {}
     where = [("top", "", raw)]
     where += [("bar", "bars[{}]".format(i), b)
-              for i, b in enumerate(raw.get("bars") or [])]
+              for i, b in enumerate(_rows(raw, "bars"))]
     milestones = raw.get("milestones")
     where += [("milestone", str(k), v) for k, v in (
         milestones.items() if isinstance(milestones, dict) else ())]

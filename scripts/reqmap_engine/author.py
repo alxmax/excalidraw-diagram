@@ -152,6 +152,16 @@ def _set_frontmatter_status(text, value):
     return new_head + rest, n
 
 
+def _keep_eols(raw, new_text):  # implements: REQ-PROMOTE-894
+    """`new_text` (LF only) with each line ending as it has it in `raw`. Lines
+    end on `\n` alone: `str.splitlines` would also delete U+2028, U+0085, \x0b
+    and \x0c."""
+    old, new = raw.split("\n"), new_text.split("\n")
+    if len(old) == len(new):
+        return "\n".join(n + "\r" * o.endswith("\r") for o, n in zip(old, new))
+    return new_text.replace("\n", "\r\n") if "\r\n" in raw else new_text
+
+
 def _write_frontmatter_status(r, new_status):  # implements: ARCH-PROMOTE-011
     """Set one requirement's `status:` in its own file, in place. Returns
     True on a write, False when the block has no `status:` line to change.
@@ -164,10 +174,7 @@ def _write_frontmatter_status(r, new_status):  # implements: ARCH-PROMOTE-011
     only the substituted VALUE changes."""
     with open(r["path"], encoding="utf-8-sig", newline="") as f:
         raw = f.read()
-    orig_lines = raw.splitlines(keepends=True)
-    line_eols = [ln[len(ln.rstrip("\r\n")):] for ln in orig_lines]
-    eol = "\r\n" if "\r\n" in raw else "\n"
-    text = raw.replace("\r\n", "\n") if eol == "\r\n" else raw
+    text = raw.replace("\r\n", "\n")
     # A module file holds several requirements; flip the status of THIS
     # one, not of the first block in the file.
     # implements: REQ-MODULEFILE-056
@@ -180,13 +187,8 @@ def _write_frontmatter_status(r, new_status):  # implements: ARCH-PROMOTE-011
         new_text, n = _set_frontmatter_status(text, new_status)
     if n == 0:
         return False
-    new_lines = new_text.splitlines()
-    if len(new_lines) == len(line_eols):
-        new_text = "".join(nl + le for nl, le in zip(new_lines, line_eols))
-    elif eol == "\r\n":
-        new_text = new_text.replace("\n", "\r\n")
     with open(r["path"], "w", encoding="utf-8", newline="") as f:
-        f.write(new_text)
+        f.write(_keep_eols(raw, new_text))
     return True
 
 
@@ -205,7 +207,7 @@ def _parse_todos_from_text(text):  # implements: REQ-ROADMAP-907
 
 
 def _parse_todos(root):  # implements: REQ-MAP-871
-    """Read TODO.md; tries root first, then one level up (covers plugin/
+    """Read TODO.md; tries root first, then one level up (covers plugin-full/
     dogfood layout).
     Returns list of todo dicts; empty list if absent in both locations."""
     for base in dict.fromkeys([root, os.path.dirname(os.path.abspath(root))]):

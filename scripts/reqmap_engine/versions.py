@@ -102,16 +102,21 @@ def write_version_file(path, new):  # implements: REQ-RELEASECMD-1018
         # A marketplace states the version twice, at the top and on
         # its plugin's entry; every field still holding the old
         # version moves, another plugin's version does not.
-        old = _JSON_VERSION_RE.search(text)
-        out, count = _JSON_VERSION_RE.subn(
+        old = json.loads(text).get("version")
+        out = _JSON_VERSION_RE.sub(
             lambda m: m.group(1)
-            + (new if m.group(2) == old.group(2) else m.group(2))
-            + m.group(3), text) if old else (text, 0)
-        changed = count > 0
+            + (new if m.group(2) == old else m.group(2))
+            + m.group(3), text)
+        changed = out != text
     elif name.endswith(".json"):
-        out, count = _JSON_VERSION_RE.subn(
-            lambda m: m.group(1) + new + m.group(3), text, count=1)
-        changed = count == 1
+        # The match that moves the version the reader reads, not a nested one.
+        out = text
+        if json.loads(text).get("version") != new:
+            tried = (text[:m.start(2)] + new + text[m.end(2):]
+                     for m in _JSON_VERSION_RE.finditer(text))
+            out = next((t for t in tried
+                        if json.loads(t).get("version") == new), text)
+        changed = out != text
     elif name.endswith(".toml"):
         lines = text.split("\n")
         found = _toml_version(lines)
@@ -120,7 +125,8 @@ def write_version_file(path, new):  # implements: REQ-RELEASECMD-1018
             lines[found[0]] = m.group(1) + new + m.group(3)
         out, changed = "\n".join(lines), bool(found)
     else:
-        out, changed = new + "\n", True
+        # Only the number on the version's line: a `v`, endings, notes stay.
+        out, changed = re.subn(r"\d\S*", new, text, count=1)
     if changed and out != text:
         with open(path, "w", encoding="utf-8", newline="") as f:
             f.write(out)

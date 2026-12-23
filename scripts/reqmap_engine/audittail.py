@@ -118,11 +118,18 @@ def _auto_level_line(shape):
            .format(shape["auto"], shape["levelled"]))
 
 
-def _design_candidate_line(code_root, reqs_dir):
+_UNSET = object()
+
+
+def _design_candidate_line(code_root, reqs_dir, design=_UNSET):
     # implements: ARCH-AUDIT-065  # implements: REQ-AUDIT-973
-    """One line naming source files that carry a design candidate, or None."""
-    from .design_report import _design_summary
-    design = _design_summary(code_root, reqs_dir) if code_root else None
+    """One line naming source files that carry a design candidate, or None.
+    `design`: the summary the caller already holds (a passing `sync` has it
+    in the map it just wrote), so the tree is not reviewed a second time;
+    None means the tree has no reviewable file. Omitted, it is computed."""
+    if design is _UNSET:
+        from .design_report import _design_summary
+        design = _design_summary(code_root, reqs_dir) if code_root else None
     if design is None or design["clean_files"] >= design["files"]:
         return None
     return ("design pass-rate {}% - {} of {} source files carry a "
@@ -219,7 +226,7 @@ def _roadmap_lag_lines(reqs, code_root):
     return lines
 
 
-def _audit_summary(reqs, members, reqs_dir, code_root):
+def _audit_summary(reqs, members, reqs_dir, code_root, design=_UNSET):
     # implements: ARCH-AUDIT-065  # implements: REQ-AUDIT-973
     """The one-line-per-signal tail `sync` prints: what `audit` would report,
     without running the passes that cost a second walk of the tree. Silent about
@@ -232,7 +239,7 @@ def _audit_summary(reqs, members, reqs_dir, code_root):
         _level_gap_line(shape),
         _decompose_candidates_line(reqs),
         _auto_level_line(shape),
-        _design_candidate_line(code_root, reqs_dir),
+        _design_candidate_line(code_root, reqs_dir, design),
         _untagged_files_line(code_root, reqs_dir),
     ) if text]
     lines.extend(_version_lines(code_root, reqs_dir))

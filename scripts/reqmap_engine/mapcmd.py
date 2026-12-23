@@ -22,7 +22,7 @@ from .targets import load_targets
 from .viewer import render_html
 
 
-def cmd_map(ws, root=".", check=False, findings=None):
+def cmd_map(ws, root=".", check=False, findings=None, history=False):
     # implements: ARCH-MAP-007  # implements: REQ-FINDINGS-856
     # implements: REQ-MAP-870
     """Regenerate every derived view of the corpus — `_map.md`,
@@ -40,6 +40,9 @@ def cmd_map(ws, root=".", check=False, findings=None):
     if check:
         return _map_check(data, ws, root, findings)
 
+    if history:  # implements: REQ-REVISION-1159 - _map.html only, on request
+        from .revisions import corpus_history
+        data["revisions"] = corpus_history(reqs)
     md_out   = render_md(data, reqs_dir)
     json_out = render_json(data, reqs_dir)
     html_out = render_html(data, reqs_dir)
@@ -121,10 +124,16 @@ def _assemble_map_data(reqs, members, reqs_dir, root=".", ac_cover=None,
     if cfg.bugs_declared(reqs_dir):  # implements: REQ-BUGS-1117
         from .bugs import format_block, map_block as bugs_block
         from .bugclose import fixed_block, forge_of  # implements: REQ-BUGS-1129
-        data["bugs"] = bugs_block(root, reqs_dir)
+        data["bugs"] = bugs_block(root, reqs_dir, reqs)  # implements: REQ-BUGS-1131
         data["bugs_fixed"] = fixed_block(reqs_dir)
         data["forge"] = forge_of(root)
         data["bug_format"] = format_block()
+    if with_design:
+        # implements: REQ-MAP-1144 - trace coverage, test suggestions and
+        # hygiene: advice like the design record, so the freshness check
+        # neither computes nor compares it
+        from .tracecover import trace_block
+        data["trace"] = trace_block(root, reqs_dir, reqs, members, ac_cover)
     _attach_translations(data, reqs, reqs_dir)
     return data
 
@@ -152,14 +161,27 @@ def _strip_generated(text):
     `line:`), so comparing them gave advice ERROR severity: the gate
     failed with zero requirement errors (issue #243).
     The committed rows may lag the code until the next `sync`; that is the
-    trade for advice nobody should be blocked by."""
+    trade for advice nobody should be blocked by.
+
+    A release's `first_commit` / `last_commit` go too. They are read from git
+    tags, and the release job pushes a tag with no commit, so a map committed
+    before the tag went stale on `main` after every release worked on for
+    more than a day. The published map is rebuilt with every tag pushed by then;
+    the newest release gets its span on the next push to `main`."""
     try:
         payload = json.loads(text)
     except ValueError:
         payload = None
     if isinstance(payload, dict) and "nodes" in payload:
-        for key in ("engine_version", "repo", "branch", "design"):
+        for key in ("engine_version", "repo", "branch", "design", "trace"):
             payload.pop(key, None)
+        months = payload.get("history")
+        for month in months if isinstance(months, list) else []:
+            entries = month.get("entries") if isinstance(month, dict) else None
+            for entry in entries if isinstance(entries, list) else []:
+                if isinstance(entry, dict):
+                    entry.pop("first_commit", None)
+                    entry.pop("last_commit", None)
         return json.dumps(payload, sort_keys=True, ensure_ascii=False)
     out, in_design = [], False
     for l in text.splitlines():

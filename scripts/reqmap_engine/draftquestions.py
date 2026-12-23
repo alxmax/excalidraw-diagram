@@ -32,7 +32,11 @@ _ASK = {
              "unit?",
     "dead": "can never run: it follows a return/raise. Delete it, or is "
             "the exit the bug?",
+    "duplicate-key": "overwrites an earlier literal key in this dictionary. "
+                     "Which value should the caller receive?",
+    "discard": "discards a return value. Intended, or an unchecked error?",
 }
+_C_EXTS = (".c", ".h", ".cc", ".cpp", ".cxx", ".hh", ".hpp", ".hxx", ".inl")
 # A scan that could not parse the file says so, rather than reading as clean.
 _PARTIAL = "\nIn `{}`, {} were not looked for, because {}.\n"
 _UNPARSED = "swallowed errors, unnamed numbers and dead code"
@@ -93,7 +97,7 @@ def _magic(node):
 
 def _py_signals(src):
     # implements: ARCH-EXTRACT-008  # implements: REQ-EXTRACT-1099
-    """(line, kind) for every swallowed error, magic number inside a
+    """(line, kind) for repeated literal keys, swallowed errors, magic numbers inside a
     function, and statement after an unconditional exit. None for an
     unparseable file: the regex signals still apply."""
     try:
@@ -102,6 +106,14 @@ def _py_signals(src):
         return None
     out = []
     for fn in ast.walk(tree):
+        if isinstance(fn, ast.Dict):  # implements: REQ-EXTRACT-1165
+            seen = set()
+            for key in fn.keys:
+                # A computed key or **mapping has no known value here.
+                if isinstance(key, ast.Constant):
+                    if key.value in seen:
+                        out.append((key.lineno, "duplicate-key"))
+                    seen.add(key.value)
         if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
         for node in ast.walk(fn):
@@ -110,14 +122,22 @@ def _py_signals(src):
             v = _magic(node)
             if v is not None:
                 out.append((v.lineno, "magic"))
-            for body in (getattr(node, f, None)
-                         for f in ("body", "orelse", "finalbody")):
-                if not isinstance(body, list):
-                    continue
-                for a, b in zip(body, body[1:]):
-                    if isinstance(a, _EXIT) and isinstance(b, ast.stmt):
-                        out.append((b.lineno, "dead"))
-                        break
+            out += [(line, "dead") for line in _dead_after_exit(node)]
+    return out
+
+
+def _dead_after_exit(node):
+    # implements: ARCH-EXTRACT-008  # implements: REQ-EXTRACT-1099
+    """The line of the first statement after an unconditional exit, per body
+    of `node` (its body, else and finally)."""
+    out = []
+    for body in (getattr(node, f, None) for f in ("body", "orelse", "finalbody")):
+        if not isinstance(body, list):
+            continue
+        dead = next((b for a, b in zip(body, body[1:])
+                     if isinstance(a, _EXIT) and isinstance(b, ast.stmt)), None)
+        if dead is not None:
+            out.append(dead.lineno)
     return out
 
 
@@ -133,6 +153,7 @@ def draft_questions(rel, src):
     too before looking for an empty `catch`."""
     lines = src.splitlines()
     is_py = rel.endswith(".py")
+    is_c = rel.lower().endswith(_C_EXTS)  # implements: REQ-EXTRACT-1142
     comments = _py_comments(src) if is_py else None
     found = []
     for n, line in enumerate(lines, 1):
@@ -144,15 +165,20 @@ def draft_questions(rel, src):
             found.append((n, "suppress"))
         if _EMPTY_CATCH_RE.search(_COMMENT_RE.sub("", bare)):
             found.append((n, "swallow"))
-    parsed = _py_signals(src) if is_py else None
+    if is_c:
+        from .csignals import c_signals
+    parsed = (_py_signals(src) if is_py else c_signals(src) if is_c
+              else None)
     found += parsed or []
     partial = "" if parsed is not None else (
+        (_UNPARSED, "its braces do not balance") if is_c else
         (_UNPARSED, "no parser reads this language") if not is_py else
         (_UNPARSED, "it does not parse as Python") if comments is not None
         else ("comment markers, suppressions, " + _UNPARSED,
               "it does not tokenize as Python"))
     seen, items = set(), []
-    for n, kind in sorted(set(found)):
+    ordered = sorted(set(found), key=lambda k: (k[0], k[1] != "duplicate-key", k[1]))
+    for n, kind in ordered:
         if n in seen or not 0 < n <= len(lines):
             continue                     # one question per line is enough
         seen.add(n)

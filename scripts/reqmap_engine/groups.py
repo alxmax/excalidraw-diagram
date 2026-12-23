@@ -5,6 +5,7 @@ import os, re
 
 from . import config as cfg
 from .acceptance import _AC_LABEL_RE, _acc_blocks
+from .decompose import _already_decomposed
 from .sections import ACCEPTANCE_LABELS, CONTRACT_LABELS, _section_lines
 from .text import _is_label_line
 
@@ -243,7 +244,12 @@ def _plan_group_split(rid, r, reqs, reqs_dir, code_root, members):
     raw_by_label = _case_raw_blocks(body)
     owner = _assign_cases(blocks, groups)
     used = set()
+    plan["skipped"] = []
     for g, (label, clauses) in enumerate(groups):
+        if _already_decomposed(reqs_dir, rid, "group:" + _group_slug(label),
+                               reqs):
+            plan["skipped"].append(label)   # scaffolded by an earlier run
+            continue
         cases = [
             {"label": blocks[i]["label"],
              "lines": raw_by_label.get(blocks[i]["label"], [blocks[i]["text"]])}

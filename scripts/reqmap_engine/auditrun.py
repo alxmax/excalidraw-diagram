@@ -129,7 +129,38 @@ def load(reqs_dir):
     if doc.get("schema") != AUDIT_SCHEMA:
         return None, ["{} has schema {!r}; this engine reads {}".format(
             AUDIT_FILE, doc.get("schema"), AUDIT_SCHEMA)]
+    bad = _shape_problem(doc)
+    if bad:
+        return None, ["{} {}".format(AUDIT_FILE, bad)]
     return doc, []
+
+
+def _shape_problem(doc):
+    # implements: REQ-AUDITRUN-1106
+    """Why the document's containers cannot be read, or None. One check for
+    the whole file (a person edits it by hand, ADR-0076), so the report and
+    the validator below may index what they find without a guard."""
+    plan = doc["plan"]
+    for key in ("ranked", "random"):
+        v = plan.get(key)
+        if v is not None and not (isinstance(v, list)
+                                  and all(isinstance(x, str) for x in v)):
+            return "plan.{} is not a list of requirement ids".format(key)
+    bands = plan.get("bands")
+    if bands is not None and not (isinstance(bands, dict) and all(
+            _num(x) for x in bands.values())):
+        return "plan.bands is not an object of numbers"
+    mp = plan.get("min_positives")
+    if mp is not None and not _num(mp):
+        return "plan.min_positives is not a number"
+    for key in ("findings", "decisions"):
+        if doc.get(key) is not None and not isinstance(doc[key], list):
+            return "{} is not a list".format(key)
+    return None
+
+
+def _num(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 
 def _count_ok(x):
@@ -149,7 +180,7 @@ def _check_finding(i, f, planned):
     missing = [k for k in ("id", "run", "label", "clause", "note") if k not in f]
     if missing:
         return "{} misses {}".format(where, ", ".join(missing))
-    if f["id"] not in planned:
+    if not isinstance(f["id"], str) or f["id"] not in planned:
         return "{} names {!r}, which is in neither set of the plan".format(
             where, f["id"])
     if not _count_ok(f["run"]):
@@ -175,7 +206,8 @@ def _check_decision(i, d, keys, decided):
     if d["counter"] not in COUNTERS:
         return "{} counter {!r} is not one of {}".format(
             where, d["counter"], ", ".join(COUNTERS))
-    key = (d["id"], d["clause"]) if _clause_ok(d["clause"]) else None
+    key = ((d["id"], d["clause"]) if isinstance(d["id"], str)
+           and _clause_ok(d["clause"]) else None)
     if key not in keys:
         return "{} names no recorded finding ({!r}, clause {!r})".format(
             where, d["id"], d["clause"])
@@ -237,7 +269,7 @@ def _rate(k, n, min_positives):
     return {"k": k, "n": n,
             "lo": round(ci[0], 3) if ci else None,
             "hi": round(ci[1], 3) if ci else None,
-            "judged": n >= min_positives}
+            "judged": n > 0 and n >= min_positives}
 
 
 def _tally(findings, decisions):

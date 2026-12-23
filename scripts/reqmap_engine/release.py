@@ -45,6 +45,8 @@ def _read(path):
             return f.read()
     except OSError:
         return ""
+    except UnicodeDecodeError:
+        return None         # there, but not UTF-8: never rewritten
 
 
 def _planning_path(reqs_dir):
@@ -61,7 +63,7 @@ def _released_work(reqs_dir, key):
     equal to `key`."""
     path = _planning_path(reqs_dir)
     try:
-        raw = json.loads(_read(path)) if path else {}
+        raw = json.loads((path and _read(path)) or "{}")
     except ValueError:
         raw = {}
     raw = raw if isinstance(raw, dict) else {}
@@ -132,7 +134,7 @@ def _declared(reqs_dir, code_root):
     exists = bool((_git(["-C", code_root, "tag", "-l", name],
                         timeout=5) or "").strip())
     return {"declared": name, "tag_exists": exists,
-            "notes": entry_body(_read(_changelog_path(code_root)), name)}
+            "notes": entry_body(_read(_changelog_path(code_root)) or "", name)}
 
 
 def _release_notices(code_root, files, problems):
@@ -187,15 +189,20 @@ def release_plan(ws, code_root, reqs_dir, version=True):
     plan.update({"target": tag_form(key) if key else None,
                  "problems": problems, "notices": notices,
                  "date": datetime.date.today().isoformat()})
+    text = _read(_changelog_path(code_root))
+    if text is None:
+        problems.append("CHANGELOG.md is not UTF-8 - convert it first")
     if key is None:
         return plan
     _, name, label, bars = _released_work(reqs_dir, key)
-    text = _read(_changelog_path(code_root))
+    # The aliases the plan reader accepts, on a copy the plan never sees
+    bars = [dict(b, title=b.get("title") or b.get("name") or "",
+                 req=b.get("req") or b.get("reqId")) for b in bars]
     items = _read_roadmap(code_root)
     plan["files"] = [{"path": p, "from": v, "to": tag_form(key).lstrip("v")}
                      for p, v in files]
     plan["changelog"] = _changelog_entry(
-        changelog_style(text), tag_form(key), plan["date"], label, bars,
+        changelog_style(text or ""), tag_form(key), plan["date"], label, bars,
         items)
     plan["plan"] = {"milestone": name,
                      "bars": [b.get("title") for b in bars]}
@@ -396,6 +403,10 @@ def seed_release_files(code_root, reqs_dir):
         created.append(CHANGELOG)
     workflow = os.path.join(code_root, *WORKFLOW_PATH.split("/"))
     if _uses_github(code_root) and not os.path.exists(workflow):
+        if (_git(["-C", code_root, "rev-parse", "--show-prefix"]) or "").strip():
+            notes.append("no release workflow: the code root is not the git "
+                         "root, so GitHub would never run one written here")
+            return created, notes
         text = release_workflow(code_root, reqs_dir)
         if text is None:
             notes.append(

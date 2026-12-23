@@ -1,11 +1,12 @@
 """The committed baselines: _reqlock, _memberlock, the drift log, the
 clarify lock, member hashes and the engine-staleness probe.
 """
-import ast, hashlib, json, os, re
+import hashlib, json, os, re
 
 from . import MAP_ENGINE_VERSION
 from .git import _git
 from .sections import binding_hash
+from .memberspans import _def_spans, _member_span_key, _span_sha  # noqa: F401
 
 
 def lock_path(reqs_dir):
@@ -26,7 +27,9 @@ def load_lock(reqs_dir):
             # a valid-JSON-but-non-object lock ([], null, 42) must also
             # fail open — consumers call lock.get(rid); fail open like
             # load_memberlock/_load_scancache
-            return data if isinstance(data, dict) else {}
+            if isinstance(data, dict):
+                return {k: v for k, v in data.items() if isinstance(v, str) and v}
+            return {}
         except (ValueError, OSError):
             # empty / corrupt / merge-conflicted / non-UTF-8 lock: treat
             # as no lock. ValueError covers both json.JSONDecodeError
@@ -40,19 +43,20 @@ def save_lock(reqs_dir, lock):
     # implements: ARCH-DRIFT-003  # implements: REQ-DRIFT-842
     """Write the drift baseline, creating the directory if needed."""
     os.makedirs(reqs_dir, exist_ok=True)
-    with open(lock_path(reqs_dir), "w", encoding="utf-8") as f:
+    with open(lock_path(reqs_dir), "w", encoding="utf-8", newline="\n") as f:
         json.dump(lock, f, indent=2, sort_keys=True)
 
 
 def _read_json(path):
     # implements: REQ-DRIFT-1103  # implements: REQ-DRIFT-1104
     """(parsed value, None), (None, None) for a file that is not there, or
-    (None, why) for one that is there and cannot be used as JSON."""
+    (None, why) for unreadable JSON or an explicit null."""
     if not os.path.exists(path):
         return None, None
     try:
         with open(path, encoding="utf-8") as f:
-            return json.load(f), None
+            data = json.load(f)
+            return (None, "is null") if data is None else (data, None)
     except (ValueError, OSError):
         return None, "is not readable JSON"
 
@@ -66,20 +70,30 @@ def baseline_problems(reqs_dir):
     `_reqlock.json` must map each id to a hash (text), and `_memberlock.json`
     must carry this engine's schema and `{id: {file: hash}}`. Reading both
     still fails open; this only names why."""
+    out = _contract_problems(reqs_dir)
+    return out + _member_problems(reqs_dir)
+
+
+def _contract_problems(reqs_dir):
     out = []
     data, why = _read_json(lock_path(reqs_dir))
     if why or (data is not None and not isinstance(data, dict)):
         out.append("_reqlock.json present but unreadable (corrupt/merge-"
                    "conflicted) — drift detection skipped this run; restore "
-                   "it or run `reqmap.py sync`")
+                   "it from version control before syncing")
     elif data:
         bad = sorted(k for k, v in data.items()
                      if not isinstance(v, str) or not v)
         if bad:
             out.append("_reqlock.json holds no hash for {} — {} drift is not "
-                       "detected; run `reqmap.py sync` to re-baseline".format(
+                       "detected; restore the lock before syncing".format(
                            ", ".join(bad[:5]) + (" …" if len(bad) > 5 else ""),
                            "its" if len(bad) == 1 else "their"))
+    return out
+
+
+def _member_problems(reqs_dir):
+    out = []
     data, why = _read_json(_memberlock_path(reqs_dir))
     if why or (data is not None and not isinstance(data, dict)):
         out.append("_memberlock.json present but unreadable — member drift "
@@ -93,7 +107,7 @@ def baseline_problems(reqs_dir):
                            data.get("_schema"), MEMBERLOCK_SCHEMA))
         elif not isinstance(members, dict) or not all(
                 isinstance(v, dict) and all(
-                    isinstance(h, str) for h in v.values())
+                    isinstance(h, str) and h for h in v.values())
                 for v in members.values()):
             out.append("_memberlock.json holds records this engine cannot "
                        "use — member drift is not detected this run; run "
@@ -134,7 +148,10 @@ def load_memberlock(reqs_dir):
     if not isinstance(data, dict) or data.get("_schema") != MEMBERLOCK_SCHEMA:
         return {}
     members = data.get("members")
-    return members if isinstance(members, dict) else {}
+    if not isinstance(members, dict):
+        return {}
+    return {rid: {k: v for k, v in record.items() if isinstance(v, str) and v}
+            for rid, record in members.items() if isinstance(record, dict)}
 
 
 def save_memberlock(reqs_dir, member_hashes):
@@ -145,7 +162,7 @@ def save_memberlock(reqs_dir, member_hashes):
     reads."""
     os.makedirs(reqs_dir, exist_ok=True)
     payload = {"_schema": MEMBERLOCK_SCHEMA, "members": member_hashes}
-    with open(_memberlock_path(reqs_dir), "w", encoding="utf-8") as f:
+    with open(_memberlock_path(reqs_dir), "w", encoding="utf-8", newline="\n") as f:
         json.dump(payload, f, indent=2, sort_keys=True)
 
 
@@ -203,7 +220,7 @@ def save_driftlog(reqs_dir, accepted):  # implements: REQ-DRIFT-988
     new may be added to it."""
     os.makedirs(reqs_dir, exist_ok=True)
     payload = {"_schema": DRIFTLOG_SCHEMA, "accepted": accepted}
-    with open(_driftlog_path(reqs_dir), "w", encoding="utf-8") as f:
+    with open(_driftlog_path(reqs_dir), "w", encoding="utf-8", newline="\n") as f:
         json.dump(payload, f, indent=2, sort_keys=True)
 
 
@@ -268,7 +285,7 @@ def save_clarifylock(reqs_dir, snapshot):  # implements: REQ-CLARIFY-975
     """Write the `clarify` answer snapshot, versioned by `_schema`."""
     os.makedirs(reqs_dir, exist_ok=True)
     payload = {"_schema": CLARIFYLOCK_SCHEMA, "questions": snapshot}
-    with open(_clarifylock_path(reqs_dir), "w", encoding="utf-8") as f:
+    with open(_clarifylock_path(reqs_dir), "w", encoding="utf-8", newline="\n") as f:
         json.dump(payload, f, indent=2, sort_keys=True)
 
 
@@ -312,57 +329,11 @@ def _file_sha(path):  # implements: ARCH-MEMBERDRIFT-027
     return hashlib.sha256(data).hexdigest()
 
 
-def _py_def_spans(path):
-    # implements: ARCH-MEMBERDRIFT-027  # implements: REQ-MEMBERDRIFT-982
-    """`[(first_line, last_line, name)]` for the top-level definitions of
-    a Python file, or None when it is not Python or does not parse.
-    Nesting is deliberately not descended: a tag inside a method belongs
-    to the class a reader opens, and per-method spans would split one
-    contract's implementation across several keys."""
-    if not path.lower().endswith(".py"):
-        return None
-    try:
-        with open(path, encoding="utf-8", errors="ignore") as f:
-            tree = ast.parse(f.read())
-    except (OSError, SyntaxError, ValueError):
-        return None
-    return [(n.lineno, getattr(n, "end_lineno", n.lineno), n.name)
-            for n in tree.body
-            if isinstance(
-                n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
-
-
-def _span_sha(path, lo, hi):  # implements: REQ-MEMBERDRIFT-982
-    """SHA-256 of one line span, LF-normalized exactly as `_file_sha`
-    normalizes a whole file — for the same reason: a CRLF checkout must
-    not read as drift."""
-    try:
-        with open(path, "rb") as f:
-            data = f.read()
-    except OSError:
-        return None
-    data = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
-    lines = data.split(b"\n")
-    return hashlib.sha256(b"\n".join(lines[lo - 1:hi])).hexdigest()
-
-
-def _member_span_key(spans, fp, ln, path):
-    # implements: ARCH-MEMBERDRIFT-027  # implements: REQ-MEMBERDRIFT-879
-    """(key, span) for one tag hit: `fp#name` / (path, lo, hi) when `ln`
-    falls inside a top-level definition span, else the whole-file key
-    `fp` with span None."""
-    if spans:
-        for lo, hi, name in spans:
-            if lo <= ln <= hi:
-                return "{}#{}".format(fp, name), (path, lo, hi)
-    return fp, None
-
-
 def compute_member_hashes(code_root, members):
     # implements: ARCH-MEMBERDRIFT-027  # implements: REQ-MEMBERDRIFT-879
     """`{rid: {key: sha}}` for the members one requirement owns alone,
-    where a key is `relfile#definition` for a tag inside a Python
-    top-level definition and `relfile` for anything else.
+    where a key is `relfile#definition` for a tag inside a top-level
+    Python or C/C++ definition and `relfile` for anything else.
 
     Ownership is what makes a hash attributable, and the unit of
     ownership is the unit the tag sits in. Keyed per file, a file tagged
@@ -374,11 +345,11 @@ def compute_member_hashes(code_root, members):
     requirements is still ambiguous and still dropped, at that finer
     granularity.
 
-    Python only, because a wrong span is a wrong drift signal: the brace
-    languages are read by heuristics elsewhere in this engine and keep
-    the whole-file hash. The key says which was used, so the lock is
-    self-describing."""
-    owners = {}   # key -> set(rid);  where -> (path, lo, hi) or None for
+    Python and C/C++ only, because a wrong span is a wrong drift signal:
+    C/C++ is read by a narrow reader that returns nothing on any doubt
+    (ADR-0089), and the other brace languages keep the whole-file hash.
+    The key says which was used, so the lock is self-describing."""
+    owners = {}   # key -> set(rid);  where -> {(path, lo, hi)}, empty for
                    # whole-file
     where = {}
     spans_by_file = {}
@@ -388,17 +359,18 @@ def compute_member_hashes(code_root, members):
                 continue
             path = os.path.join(code_root, fp)
             if fp not in spans_by_file:
-                spans_by_file[fp] = _py_def_spans(path)
+                spans_by_file[fp] = _def_spans(path)
             key, span = _member_span_key(spans_by_file[fp], fp, ln, path)
             owners.setdefault(key, set()).add(rid)
-            where[key] = span
+            where.setdefault(key, set()).update([span] if span else ())
     out = {}
     for key, rids in owners.items():
         if len(rids) != 1:
             continue          # shared: a change here names no single contract
-        span = where[key]
-        sha = (_span_sha(*span) if span
-               else _file_sha(os.path.join(code_root, key)))
+        shas = [_span_sha(*span) for span in sorted(where[key])]
+        if len(shas) > 1 and None not in shas:
+            shas = [hashlib.sha256("\n".join(shas).encode()).hexdigest()]
+        sha = shas[0] if shas else _file_sha(os.path.join(code_root, key))
         if sha is not None:
             out.setdefault(next(iter(rids)), {})[key] = sha
     return out
@@ -470,10 +442,11 @@ def _ver_key(v):  # implements: ARCH-CHECK-006
 
 
 def warn_if_stale():  # implements: ARCH-CHECK-006
-    """Print a non-fatal notice when this vendored copy is older than
-    the installed plugin's. Silent in CI: only runs when
-    CLAUDE_PLUGIN_ROOT is set. Never raises, never affects the exit
-    code."""
+    """Print a non-fatal notice when this vendored copy and the installed
+    plugin's differ: re-seed when the plugin is newer, update the plugin
+    (and do not re-seed from it) when it is older. Silent in CI: only
+    runs when CLAUDE_PLUGIN_ROOT is set. Never raises, never affects
+    the exit code."""
     try:
         root = os.environ.get("CLAUDE_PLUGIN_ROOT")
         if not root:
@@ -486,5 +459,9 @@ def warn_if_stale():  # implements: ARCH-CHECK-006
                   f"{plugin_ver}) - re-seed: cp -r "
                   f"\"$CLAUDE_PLUGIN_ROOT/scripts/reqmap.py\" "
                   f"\"$CLAUDE_PLUGIN_ROOT/scripts/reqmap_engine\" scripts/")
+        elif plugin_ver and _ver_key(plugin_ver) < _ver_key(MAP_ENGINE_VERSION):
+            print(f"WARN  installed plugin is older than the vendored engine "
+                  f"(plugin {plugin_ver} < {MAP_ENGINE_VERSION}) - update the "
+                  f"plugin; re-seeding from it would downgrade scripts/")
     except Exception:
         return

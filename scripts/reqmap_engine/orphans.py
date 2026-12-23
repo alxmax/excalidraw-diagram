@@ -201,7 +201,8 @@ def _scan_untagged(code_root, reqs_dir=None):
             continue
         if cfg.REQUIREMENT_SOURCES and _requirement_source(rel):
             continue   # a requirement is not untagged code (REQ-CUSTOMTRACE-1113)
-        tags = _scan_file_tags(fp)
+        lines, _problem = read_source_lines(fp)   # decodes UTF-16 like scan_all
+        tags = None if lines is None else _scan_file_tags(fp, lines, rel=rel)
         if tags is not None and not tags:
             untagged.append(rel)
     return sorted(untagged)

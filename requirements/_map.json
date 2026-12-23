@@ -1,5 +1,5 @@
 {
-  "engine_version": "2026-11-02.2",
+  "engine_version": "2026-12-22.6",
   "repo": "alxmax/excalidraw-diagram",
   "nodes": [
     {
@@ -185,7 +185,7 @@
       "verify": [],
       "notes": [],
       "current_impl": [],
-      "accept": "CASE-1 — Scene() produces an excalidraw.com-importable JSON scene\n  Given  a `Scene` with at least one shape added\n  When   `.save()` writes the `.excalidraw` file\n  Then   it parses as JSON with `type: \"excalidraw\"` and an `elements` list\n\nCASE-2 — each shape primitive adds one element of its kind\n  Given  a `Scene`\n  When   `box`, `ellipse`, `diamond` and `frame` are each called once\n  Then   the scene gains one element of each corresponding Excalidraw type\n\nCASE-3 — ISO 5807 aliases produce their underlying shapes\n  Given  a `Scene`\n  When   `process`, `terminator`, `decision`, `data`, `predefined_process`, `preparation` and `connector` are each called\n  Then   each adds an element without raising, using its mapped primitive shape\n\nCASE-4 — layout helpers place shapes without overlap\n  Given  three boxes\n  When   `row([...])` arranges them\n  Then   the resulting coordinates place them side by side with no overlapping pair\n\nCASE-5 — annotation helpers attach text without raising\n  Given  a `Scene` with one shape\n  When   `title`, `label`, `legend`, `glossary` and `role` are each called\n  Then   each adds its text element and `.save()` still succeeds\n\n\n--------------------",
+      "accept": "CASE-1 — Scene() produces an excalidraw.com-importable JSON scene\n  Given  a `Scene` with at least one shape added\n  When   `.save()` writes the `.excalidraw` file\n  Then   it parses as JSON with `type: \"excalidraw\"` and an `elements` list\n\nCASE-2 — each shape primitive adds one element of its kind\n  Given  a `Scene`\n  When   `box`, `ellipse`, `diamond` and `frame` are each called once\n  Then   the scene gains one element of each corresponding Excalidraw type\n\nCASE-3 — ISO 5807 aliases produce their underlying shapes\n  Given  a `Scene`\n  When   `process`, `terminator`, `decision`, `data`, `predefined_process`, `preparation` and `connector` are each called\n  Then   each adds an element without raising, using its mapped primitive shape\n\nCASE-4 — layout helpers place shapes without overlap\n  Given  three boxes\n  When   `row([...])` arranges them\n  Then   the resulting coordinates place them side by side with no overlapping pair\n\nCASE-5 — annotation helpers attach text without raising\n  Given  a `Scene` with one shape\n  When   `title`, `label`, `legend`, `glossary` and `role` are each called\n  Then   each adds its text element and `.save()` still succeeds",
       "input": "",
       "output": "",
       "desc": "",
@@ -255,7 +255,7 @@
       "verify": [],
       "notes": [],
       "current_impl": [],
-      "accept": "CASE-1 — connector helpers link two shapes\n  Given  two boxes already placed in a `Scene`\n  When   `arrow(a, b)` is called\n  Then   the scene gains an arrow element bound to both shapes' ids\n\nCASE-2 — one .save() call writes both output files\n  Given  a `Scene` with at least one shape\n  When   `.save(\"demo\", out_dir)` is called\n  Then   both `demo.excalidraw` and `demo.html` exist in `out_dir` after the single call\n\nCASE-3 — a fixed seed reproduces byte-identical output\n  Given  the same shape declarations built twice with `Scene(seed=42)`\n  When   each is saved to its own file\n  Then   the two `.excalidraw` files are byte-for-byte identical\n\nCASE-4 — the builder imports only the standard library\n  Given  `excalidraw_builder.py` and every module of `excalidraw_engine/`\n  When   their imports are inspected\n  Then   every imported module belongs to the Python standard library or to\n         `excalidraw_engine` itself\n\nCASE-5 — separate processes agree\n  Given  a seeded graph with two equally wide buses, laid out in six processes\n  When   each process uses a different hash seed\n  Then   all six scenes are identical\n\nCASE-6 — a failed write can be retried\n  Given  a `.save(svg=True)` whose `.svg` cannot be written\n  When   the obstacle is removed and `.save()` is called again on the same scene\n  Then   all three files are written, byte-identical to a first-time save\n\n\n--------------------",
+      "accept": "CASE-1 — connector helpers link two shapes\n  Given  two boxes already placed in a `Scene`\n  When   `arrow(a, b)` is called\n  Then   the scene gains an arrow element bound to both shapes' ids\n\nCASE-2 — one .save() call writes both output files\n  Given  a `Scene` with at least one shape\n  When   `.save(\"demo\", out_dir)` is called\n  Then   both `demo.excalidraw` and `demo.html` exist in `out_dir` after the single call\n\nCASE-3 — a fixed seed reproduces byte-identical output\n  Given  the same shape declarations built twice with `Scene(seed=42)`\n  When   each is saved to its own file\n  Then   the two `.excalidraw` files are byte-for-byte identical\n\nCASE-4 — the builder imports only the standard library\n  Given  `excalidraw_builder.py` and every module of `excalidraw_engine/`\n  When   their imports are inspected\n  Then   every imported module belongs to the Python standard library or to\n         `excalidraw_engine` itself\n\nCASE-5 — separate processes agree\n  Given  a seeded graph with two equally wide buses, laid out in six processes\n  When   each process uses a different hash seed\n  Then   all six scenes are identical\n\nCASE-6 — a failed write can be retried\n  Given  a `.save(svg=True)` whose `.svg` cannot be written\n  When   the obstacle is removed and `.save()` is called again on the same scene\n  Then   all three files are written, byte-identical to a first-time save",
       "input": "",
       "output": "",
       "desc": "",
@@ -315,8 +315,7 @@
       ],
       "current_impl": [
         "`Paint` and `Font` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/style.py`, `Rect` and `as_rect()` in `excalidraw_engine/geometry.py`, and item validation in `excalidraw_engine/arrange.py`.",
-        "`CasesExcalidrawValues` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.",
-        "-------------------"
+        "`CasesExcalidrawValues` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
       ],
       "accept": "CASE-1 — the three forms of `at` place a shape identically\n  Given  a `Rect(10, 20, 170, 64)`, the tuple `(10, 20, 170, 64)`, and the point\n         `(10, 20)` given to `process()`, whose default size is 170 x 64\n  When   each places one shape in its own scene\n  Then   the three shape elements carry the same x, y, width and height\n\nCASE-2 — a shorthand value means what the full object would\n  Given  a caller writing `paint=\"blue\"` and `font=20` on `box()`, and `font=Font(20)`\n         on `label()`\n  When   the elements are built\n  Then   the box has blue's fill and 20px text, and the label keeps its grey colour\n\nCASE-3 — a mistyped option is refused, not ignored\n  Given  a 1.x-style item `{\"text\": \"a\", \"fill\": \"blue\"}` passed to `row()`\n  When   the row is placed\n  Then   `ValueError` is raised naming `fill` and listing the accepted names\n\nCASE-4 — a label on a dark fill stays readable\n  Given  a box filled `#5c2d91`, a box with a palette tint, and a dark box given a colour\n  When   the elements are built\n  Then   the first label is white at 4.5:1 or more. The tint keeps black, and the given colour wins",
       "input": "",
@@ -385,8 +384,7 @@
       ],
       "current_impl": [
         "`plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/assets.py` and the vendored files in `excalidraw_engine/runtime/`, inlined by `_runtime()` and `html_page()` in `excalidraw_engine/viewer.py`.",
-        "`CasesOfflineViewer` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.",
-        "-------------------"
+        "`CasesOfflineViewer` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
       ],
       "accept": "CASE-1 — the default page loads nothing remote\n  Given  a scene saved with no viewer options\n  When   the written `.html` is inspected\n  Then   no `script` or `link` tag in its markup carries an `http` source, and the\n         fonts are present as `data:` URIs\n\nCASE-2 — the CDN page stays available on request\n  Given  the same scene\n  When   it is saved with `offline=False` or rendered with `--cdn`\n  Then   the page links the pinned unpkg build and is an order of magnitude smaller\n\nCASE-3 — a missing runtime degrades loudly\n  Given  a vendored runtime whose files are absent\n  When   a viewer page is built with the default options\n  Then   the CDN page is written and a `WARNING [viewer]` line names the fallback\n\nCASE-4 — the asset path never falls back to the CDN\n  Given  an offline page\n  When   `window.EXCALIDRAW_ASSET_PATH` is read\n  Then   it is a truthy local path, because the bundle reads it as\n         `EXCALIDRAW_ASSET_PATH || <unpkg>` and an empty string would fetch\n\nCASE-5 — a label cannot end the script\n  Given  a scene with a label that spells `</script>`\n  When   the page is built\n  Then   the embedded scene holds no literal `<`, and parses back to the same scene\n\nCASE-6 — a title cannot break the page\n  Given  a file name that holds a double quote and a `<`\n  When   the page is built\n  Then   both are escaped in the markup, and the script reads the name from there\n\nCASE-7 — a scene without appState opens\n  Given  a valid scene file that has no `appState`\n  When   its page is opened\n  Then   the diagram is shown, not the renderer-failed message",
       "input": "",
@@ -505,8 +503,7 @@
       ],
       "current_impl": [
         "The seven `check_*` methods in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py`, and `Gates` with the `save()` gate dispatch in `excalidraw_engine/gates.py`.",
-        "`plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py` (gate regression suite).",
-        "-------------------"
+        "`plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py` (gate regression suite)."
       ],
       "accept": "CASE-1\n  Given  a scene where a bound arrow's path passes through an unrelated box\n  When   `save(gates=Gates(crossing=\"error\"))` is called\n  Then   a `ValueError` is raised; with the default `Gates()` a warning is\n         printed and the files are written\n\nCASE-2\n  Given  a scene with `paint=\"blue\"` on a box and a `legend()` that omits blue\n  When   `save(gates=Gates(legend=\"error\"))` is called\n  Then   a `ValueError` is raised naming the unlegended colour\n\nCASE-3\n  Given  a box whose bound text is wider than the box width\n  When   `save(gates=Gates(overflow=\"error\"))` is called\n  Then   a `ValueError` is raised; `check_text_overflow()` returns the\n         offending shape\n\nCASE-4\n  Given  two `label()` elements placed at overlapping coordinates\n  When   `save(gates=Gates(text_overlap=\"error\"))` is called\n  Then   a `ValueError` is raised naming the overlapping pair\n\nCASE-5\n  Given  each maintained example generator in `examples/`\n  When   `test_excalidraw.py` runs it\n  Then   the generator produces zero violations on every gate (the five\n         advisory gates, both hard gates and the four design gates)\n\nCASE-6\n  Given  two boxes placed close but not overlapping, joined by a bound arrow\n  When   `save()` is called with defaults\n  Then   a `ValueError` is raised (the connector is too short to render);\n         `save(gates=Gates(short_arrows=\"off\"))` writes the files, and\n         `check_short_arrows()` returns the offending pair\n\nCASE-7\n  Given  a bound arrow whose label is wider than the arrow's visible line\n  When   `save(gates=Gates(label_fit=\"error\"))` is called\n  Then   a `ValueError` is raised; `check_arrow_label_fit()` returns the\n         offending label",
       "input": "",
@@ -565,7 +562,7 @@
       "verify": [],
       "notes": [],
       "current_impl": [],
-      "accept": "CASE-1 — each named gate accepts warn or error mode\n  Given  a scene with a crossing violation\n  When   it is saved once with the default `Gates()` and once with `Gates(crossing=\"error\")`\n  Then   the warn call prints a warning and returns normally, the error call raises `ValueError`\n\nCASE-2 — the crossing gate fires when an arrow's path crosses an unrelated box\n  Given  a bound arrow whose straight centre-to-centre path passes through a third, unrelated\n         box\n  When   `save(gates=Gates(crossing=\"error\"))` is called\n  Then   a `ValueError` naming the crossing is raised\n\nCASE-3 — the legend gate fires for an unlegended colour, exempt with no legend\n  Given  a shape painted \"blue\" with `legend()` rendered but \"blue\" absent from its key\n  When   `save(gates=Gates(legend=\"error\"))` is called\n  Then   a `ValueError` naming the unlegended colour is raised; the same scene with no\n         `legend()` call raises nothing\n\nCASE-4 — the overflow gate fires when bound text exceeds the shape bounds\n  Given  a box whose bound text is wider than the box\n  When   `save(gates=Gates(overflow=\"error\"))` is called\n  Then   a `ValueError` is raised\n\nCASE-5 — the crossing gate sees an arrow through a frame caption\n  Given  an arrow drawn straight through the caption of an `enclose()` frame\n  When   `check_arrow_crossings()` is called\n  Then   it names the arrow's two ends and the caption\n\nCASE-6 — the crossing gate follows a routed connector and a clipped corner\n  Given  a graph with one routed edge and a box put on its lane, and a graph whose dashed link to a note box used to cut 19px off a table\n  When   `check_arrow_crossings()` is called on each\n  Then   the first names the routed edge and the box. `pack()` now routes the second clear of every table\n\n\n--------------------",
+      "accept": "CASE-1 — each named gate accepts warn or error mode\n  Given  a scene with a crossing violation\n  When   it is saved once with the default `Gates()` and once with `Gates(crossing=\"error\")`\n  Then   the warn call prints a warning and returns normally, the error call raises `ValueError`\n\nCASE-2 — the crossing gate fires when an arrow's path crosses an unrelated box\n  Given  a bound arrow whose straight centre-to-centre path passes through a third, unrelated\n         box\n  When   `save(gates=Gates(crossing=\"error\"))` is called\n  Then   a `ValueError` naming the crossing is raised\n\nCASE-3 — the legend gate fires for an unlegended colour, exempt with no legend\n  Given  a shape painted \"blue\" with `legend()` rendered but \"blue\" absent from its key\n  When   `save(gates=Gates(legend=\"error\"))` is called\n  Then   a `ValueError` naming the unlegended colour is raised; the same scene with no\n         `legend()` call raises nothing\n\nCASE-4 — the overflow gate fires when bound text exceeds the shape bounds\n  Given  a box whose bound text is wider than the box\n  When   `save(gates=Gates(overflow=\"error\"))` is called\n  Then   a `ValueError` is raised\n\nCASE-5 — the crossing gate sees an arrow through a frame caption\n  Given  an arrow drawn straight through the caption of an `enclose()` frame\n  When   `check_arrow_crossings()` is called\n  Then   it names the arrow's two ends and the caption\n\nCASE-6 — the crossing gate follows a routed connector and a clipped corner\n  Given  a graph with one routed edge and a box put on its lane, and a graph whose dashed link to a note box used to cut 19px off a table\n  When   `check_arrow_crossings()` is called on each\n  Then   the first names the routed edge and the box. `pack()` now routes the second clear of every table",
       "input": "",
       "output": "",
       "desc": "",
@@ -634,7 +631,7 @@
       "verify": [],
       "notes": [],
       "current_impl": [],
-      "accept": "CASE-1 — the text_overlap gate fires when two labels geometrically overlap\n  Given  two `label()` elements placed at overlapping coordinates\n  When   `save(gates=Gates(text_overlap=\"error\"))` is called\n  Then   a `ValueError` naming the overlapping pair is raised\n\nCASE-2 — the label_fit gate fires when a label crowds a short arrow\n  Given  a bound arrow whose label leaves less than ~24px of visible line on one side\n  When   `save(gates=Gates(label_fit=\"error\"))` is called\n  Then   a `ValueError` is raised\n\nCASE-3 — the two hard gates raise by default and can be switched off\n  Given  two overlapping non-container shapes, and separately a bound arrow clamped too short to\n         render\n  When   `save()` is called with defaults, then again with `Gates(overlap=\"off\")` /\n         `Gates(short_arrows=\"off\")`\n  Then   the default calls raise `ValueError`, and the switched calls write the files without\n         raising\n\nCASE-4 — an inspection method returns offending items without saving\n  Given  a scene with one crossing-arrow violation and no other defects\n  When   `check_arrow_crossings()` is called before `.save()`\n  Then   it returns a list containing that one item, while an unaffected check like\n         `check_text_overflow()` returns an empty list\n\nCASE-5 — the overlap gate sees a box that strayed into a frame\n  Given  a frame drawn around two boxes, and a third box placed inside it\n  When   `check_overlaps()` is called\n  Then   it names the third box and the frame's caption, and not the two members\n\n\n--------------------",
+      "accept": "CASE-1 — the text_overlap gate fires when two labels geometrically overlap\n  Given  two `label()` elements placed at overlapping coordinates\n  When   `save(gates=Gates(text_overlap=\"error\"))` is called\n  Then   a `ValueError` naming the overlapping pair is raised\n\nCASE-2 — the label_fit gate fires when a label crowds a short arrow\n  Given  a bound arrow whose label leaves less than ~24px of visible line on one side\n  When   `save(gates=Gates(label_fit=\"error\"))` is called\n  Then   a `ValueError` is raised\n\nCASE-3 — the two hard gates raise by default and can be switched off\n  Given  two overlapping non-container shapes, and separately a bound arrow clamped too short to\n         render\n  When   `save()` is called with defaults, then again with `Gates(overlap=\"off\")` /\n         `Gates(short_arrows=\"off\")`\n  Then   the default calls raise `ValueError`, and the switched calls write the files without\n         raising\n\nCASE-4 — an inspection method returns offending items without saving\n  Given  a scene with one crossing-arrow violation and no other defects\n  When   `check_arrow_crossings()` is called before `.save()`\n  Then   it returns a list containing that one item, while an unaffected check like\n         `check_text_overflow()` returns an empty list\n\nCASE-5 — the overlap gate sees a box that strayed into a frame\n  Given  a frame drawn around two boxes, and a third box placed inside it\n  When   `check_overlaps()` is called\n  Then   it names the third box and the frame's caption, and not the two members",
       "input": "",
       "output": "",
       "desc": "",
@@ -718,8 +715,7 @@
       ],
       "current_impl": [
         "`check_focus()`, `check_node_budget()` and `check_small_text()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py`; the `focus`, `node_budget` and `small_text` rows of `_GATES` and the `design` mode in `excalidraw_engine/gates.py`; `Scene(accent=...)` in `excalidraw_engine/canvas.py`.",
-        "`CasesExcalidrawDesignGates` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.",
-        "-------------------"
+        "`CasesExcalidrawDesignGates` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
       ],
       "accept": "CASE-1 — the focus gate names a rainbow and a crowd of accents\n  Given  five boxes in five role colours, and separately three boxes painted \"accent\"\n  When   `check_focus()` is called on each scene\n  Then   the first reports 5 role fills, and the second reports 3 accent shapes by label\n\nCASE-2 — grey, the accent and four roles is one clear focus\n  Given  two grey boxes, two accent boxes, four boxes in four role colours, and a legend\n  When   `check_focus()` is called\n  Then   it returns an empty list, because legend swatches are not nodes\n\nCASE-3 — the node budget counts per region and per frame\n  Given  a section of 9 nodes, and a second section of 13 nodes framed by `enclose()`\n  When   `check_node_budget()` is called\n  Then   it names the second section and the frame, each with 13, and not the first\n\nCASE-4 — a painted group counts once\n  Given  twenty boxes that share one `Paint(group=...)`, like the cells of one waveform row\n  When   `check_node_budget()` is called\n  Then   it returns an empty list\n\nCASE-5 — the design gates warn, even under strict\n  Given  a scene with five role fills\n  When   it is saved with the default `Gates()`, then with `Gates.strict()`, then with\n         `Gates(focus=\"error\")`\n  Then   the first two print a `focus` warning and write the files, and the third raises\n         `ValueError`\n\nCASE-6 — text too small for the size of its scene\n  Given  14px text in three scenes: 1700 by 1900, 2400 by 1500, and 4000 by 400\n  When   `check_small_text()` is called on each\n  Then   the first and the third are reported with the size that would read. The second returns\n         an empty list\n\nCASE-7 — each section is judged on its own\n  Given  three sections that each fit the window, in a scene too tall to\n  When   `check_small_text()` is called\n  Then   it returns an empty list",
       "input": "",
@@ -880,8 +876,7 @@
         "`main(argv)` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/cli.py`, dispatching to `render_html` (`viewer.py`), `discover_stub` (`discover.py`) and `scene_from_json` (`spec.py`).",
         "`svg.py` beside it for the SVG a caller can ask for.",
         "`plugin-full/skills/excalidraw-diagram/scripts/mcp_server.py` for the MCP tools.",
-        "`plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py` (CLI test class, and `CasesExcalidrawSceneVerb` for the `scene` verb).",
-        "-------------------"
+        "`plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py` (CLI test class, and `CasesExcalidrawSceneVerb` for the `scene` verb)."
       ],
       "accept": "CASE-1\n  Given  no arguments\n  When   `python excalidraw_builder.py` is run\n  Then   it exits 0 and stdout contains a success/summary line (not an error)\n\nCASE-2\n  Given  a valid `.excalidraw` file at `<path>`\n  When   `render <path>` is run\n  Then   a `<basename>.html` is written; the source `.excalidraw` is unchanged\n\nCASE-3\n  Given  a directory containing at least one `.py` source file\n  When   `discover <dir>` is run\n  Then   a runnable Python stub is emitted that imports `excalidraw_builder`\n         and calls `.save()`\n\nCASE-4\n  Given  an unknown verb such as `frobnicate`\n  When   `python excalidraw_builder.py frobnicate`\n  Then   the process exits with code 2 and prints usage\n\nCASE-5\n  Given  a `graph.json` describing nodes and edges with no coordinates\n  When   `scene --from-json graph.json -o <dir>` is run\n  Then   both `<name>.excalidraw` and `<name>.html` are written into `<dir>`\n\nCASE-6\n  Given  an MCP client connected to `mcp_server.py`\n  When   it calls `build_scene` with a graph description\n  Then   both files are written, as they would be by `scene --from-json`",
       "input": "",
@@ -940,7 +935,7 @@
       "verify": [],
       "notes": [],
       "current_impl": [],
-      "accept": "CASE-1 — no-arg invocation runs the smoke test and exits 0\n  Given  no command-line arguments\n  When   `python excalidraw_builder.py` runs\n  Then   it prints a success summary line and exits 0\n\nCASE-2 — render rebuilds the HTML viewer without touching the source\n  Given  an existing `<scene>.excalidraw` file\n  When   `render <scene>.excalidraw` runs\n  Then   a fresh `<scene>.html` is written and the `.excalidraw` file's bytes are unchanged\n\nCASE-3 — discover emits a runnable multi-layer stub\n  Given  a repository containing at least one source file\n  When   `discover <repo> out.py` runs\n  Then   `out.py` is written, imports `excalidraw_builder`, and runs without error\n\nCASE-4 — an unknown verb exits 2 with usage\n  Given  the verb `frobnicate`\n  When   `python excalidraw_builder.py frobnicate` runs\n  Then   it exits with code 2 and prints a usage message\n\nCASE-5 — a stub finds the plugin under a custom config directory\n  Given  the builder installed only in the plugin cache under `CLAUDE_CONFIG_DIR`\n  When   a discover stub runs with no `PYTHONPATH` and an empty home directory\n  Then   it imports that builder, exits 0 and writes a scene\n\n--------------------",
+      "accept": "CASE-1 — no-arg invocation runs the smoke test and exits 0\n  Given  no command-line arguments\n  When   `python excalidraw_builder.py` runs\n  Then   it prints a success summary line and exits 0\n\nCASE-2 — render rebuilds the HTML viewer without touching the source\n  Given  an existing `<scene>.excalidraw` file\n  When   `render <scene>.excalidraw` runs\n  Then   a fresh `<scene>.html` is written and the `.excalidraw` file's bytes are unchanged\n\nCASE-3 — discover emits a runnable multi-layer stub\n  Given  a repository containing at least one source file\n  When   `discover <repo> out.py` runs\n  Then   `out.py` is written, imports `excalidraw_builder`, and runs without error\n\nCASE-4 — an unknown verb exits 2 with usage\n  Given  the verb `frobnicate`\n  When   `python excalidraw_builder.py frobnicate` runs\n  Then   it exits with code 2 and prints a usage message\n\nCASE-5 — a stub finds the plugin under a custom config directory\n  Given  the builder installed only in the plugin cache under `CLAUDE_CONFIG_DIR`\n  When   a discover stub runs with no `PYTHONPATH` and an empty home directory\n  Then   it imports that builder, exits 0 and writes a scene",
       "input": "",
       "output": "",
       "desc": "",
@@ -1002,8 +997,7 @@
       ],
       "current_impl": [
         "`scene_from_spec()` and `scene_from_json()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py`, and the `scene` verb in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/cli.py`.",
-        "`CasesExcalidrawSceneVerb` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.",
-        "-------------------"
+        "`CasesExcalidrawSceneVerb` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
       ],
       "accept": "CASE-1 — a coordinate-free description writes both files\n  Given  a `graph.json` naming four nodes, four edges and one group, with no\n         coordinate anywhere in it\n  When   `scene --from-json graph.json -o <dir>` runs\n  Then   both files exist in `<dir>` and the scene parses as JSON with\n         `type: \"excalidraw\"` and a non-empty `elements` list\n\nCASE-2 — a seeded description is byte-identical on re-run\n  Given  a description carrying a `seed`\n  When   it is built twice into separate directories\n  Then   the two `.excalidraw` files are byte-for-byte identical\n\nCASE-3 — the title, legend and glossary reach the canvas\n  Given  a description with a `title`, declared `roles` and a `glossary` entry\n  When   it is built\n  Then   the scene contains the title text, the legend's heading, and the\n         glossary line for that entry\n\nCASE-4 — a malformed description exits 1 with one readable line\n  Given  five broken files. One is not JSON. One holds an array, not an object.\n         One has no nodes. One names an unknown node in an edge. One has an\n         `edges` value that is not a list\n  When   the `scene` verb runs on each\n  Then   the process exits 1 and stderr holds one line starting `error: `, with\n         no traceback\n\nCASE-5 — the verb without a description prints usage and exits 2\n  Given  `scene`, or `scene --from-json` with nothing after it\n  When   the CLI runs\n  Then   it exits 2 and prints a usage line\n\nCASE-6 — a wrong entry is named by its place\n  Given  a description with a `null` node, a text edge, or a group whose `members` is not a list\n  When   it is built\n  Then   `ValueError` names the list and the index, such as `nodes[1]`",
       "input": "",
@@ -1060,8 +1054,7 @@
       ],
       "current_impl": [
         "`plugin-full/skills/excalidraw-diagram/scripts/mcp_server.py` and `plugin-full/.mcp.json`.",
-        "`plugin-full/skills/excalidraw-diagram/scripts/test_mcp_server.py`.",
-        "-------------------"
+        "`plugin-full/skills/excalidraw-diagram/scripts/test_mcp_server.py`."
       ],
       "accept": "CASE-1 — the handshake and the tool list\n  Given  a client that sends `initialize`, the `initialized` notification and\n         `tools/list`\n  When   the server handles them\n  Then   it answers the request with its capabilities, sends nothing for the\n         notification, and lists exactly the five tools\n\nCASE-2 — build_scene writes both files\n  Given  a three-node graph description and an output directory\n  When   `tools/call` runs `build_scene`\n  Then   both files exist and the result is not an error\n\nCASE-3 — a failing build is a tool error, not a crash\n  Given  a description with an edge to a node that does not exist\n  When   `build_scene` runs\n  Then   the result carries `isError: true` and one line, and the server keeps\n         serving\n\nCASE-4 — render_html and discover_repo reach the builder\n  Given  a scene the server just built, and a directory holding one `.py` file\n  When   `render_html` and `discover_repo` run on them\n  Then   the viewer page and the generator stub are written\n\nCASE-5 — graph_schema comes from the documentation\n  Given  the plugin as shipped\n  When   `graph_schema` runs\n  Then   the text names `nodes` and `edges`; with the reference file missing, the\n         result is an error saying so\n\nCASE-6 — stdout carries only protocol\n  Given  the server started as a subprocess\n  When   it receives an initialize, a notification, a tools/list and a malformed\n         line, and then stdin closes\n  Then   every stdout line parses as JSON-RPC and the process exits 0\n\nCASE-7 — data_model draws what the command draws\n  Given  a DDL file, a dbt project, and calls that name neither, both, or a dbt option with a DDL file\n  When   `data_model` runs on each\n  Then   the first two write their scenes, and the dbt mapping when asked. The others are tool errors that write nothing",
       "input": "",
@@ -1174,8 +1167,7 @@
       "current_impl": [
         "`Scene.legend()` and `Scene.glossary()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py`.",
         "`plugin-full/skills/excalidraw-diagram/examples/make_explainer.py` (the reference teaching diagram); `TestExampleDiagrams` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py` runs it.",
-        "The trigger phrases (\"explain how X works\", \"I don't understand X\") and the explainer recipe live in `SKILL.md` / `SKILL.universal.md`.",
-        "-------------------"
+        "The trigger phrases (\"explain how X works\", \"I don't understand X\") and the explainer recipe live in `SKILL.md` / `SKILL.universal.md`."
       ],
       "accept": "CASE-1 — a reader with no context can decode every colour and term\n  Given  a scene that uses role colours and at least one project-specific term\n  When   it is saved with `Gates(legend=\"error\")`\n  Then   a `legend()` decodes every fill colour used and a `glossary()` lists the\n         term with its meaning, both on the same canvas\n\nCASE-2 — the explainer example stays a clean teaching diagram\n  Given  `examples/make_explainer.py`\n  When   `test_excalidraw.py` runs it\n  Then   the built scene contains a legend and a glossary, opens with a title,\n         and produces zero violations on every gate\n\nCASE-3 — the asker who does not know the system gets a picture that teaches it  <!-- verifiable by: inspection -->\n  Given  a request phrased as \"explain how X works\" or \"I don't understand X\",\n         with no mention of a diagram\n  When   the skill runs\n  Then   the delivered diagram opens with a title plus a one-line subtitle\n         naming the reading direction. Its boxes use everyday words rather than\n         file names alone. A legend decodes every colour; a glossary decodes\n         every term. Checked by inspection; the reference shape is\n         `make_explainer.py`",
       "input": "",
@@ -1390,8 +1382,7 @@
       ],
       "current_impl": [
         "`pack()`, `_PackRun` and the graph functions `back_edges`, `layer_of`, `by_barycenter` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py`; `_straight_hits()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py`.",
-        "`CasesExcalidraw034` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.",
-        "-------------------"
+        "`CasesExcalidraw034` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
       ],
       "accept": "CASE-1 — a back edge becomes a routed connector, never a straight arrow\n  Given  a three-node cycle\n  When   `pack()` lays it out\n  Then   the two forward edges are bound arrows and the cycle-closing edge is an\n         unbound routed connector with more than two points\n\nCASE-2 — layering a 200-node chain does not recurse\n  Given  200 nodes chained one to the next\n  When   `pack()` lays them out\n  Then   every node is placed, no check reports an offender, and no\n         `RecursionError` is raised\n\nCASE-3 — a long edge label widens its gap instead of crowding its arrow\n  Given  two nodes joined by an edge labelled with a phrase wider than the\n         default gap\n  When   `pack()` lays them out\n  Then   `check_arrow_label_fit()` returns empty\n\nCASE-4 — a node's declared role and shape reach the element\n  Given  a node declaring `kind: \"decision\"` and a fill naming a declared role\n  When   `pack()` places it\n  Then   the scene contains a diamond element carrying that role's colour\n\nCASE-5 — an unlayoutable description raises ValueError\n  Given  eight broken descriptions. One has no nodes. One repeats an id. One has an\n         empty id. One names an unknown node in an edge. One carries a self-edge.\n         One asks for a direction that is neither `\"LR\"` nor `\"TB\"`. One has a\n         group naming an unknown node. One has a group with no members\n  When   `pack()` runs on each\n  Then   `ValueError` is raised every time\n\nCASE-6 — a node outside a group stays outside its frame\n  Given  a top-to-bottom graph whose group spans three layers, with a non-member in the middle one\n  When   `pack()` lays it out\n  Then   `check_overlaps()` returns empty\n\nCASE-7 — a frame caption dodges the arrows entering the group\n  Given  a top-to-bottom group whose members receive three arrows through the caption's usual spot\n  When   `pack()` lays it out\n  Then   `check_arrow_crossings()` returns empty",
       "input": "",
@@ -1503,8 +1494,7 @@
       ],
       "current_impl": [
         "`scripts/check_versions.py` and `scripts/test_check_versions.py`.",
-        "The `versions` and `changelog` jobs in `.github/workflows/ci.yml`.",
-        "-------------------"
+        "The `versions` and `changelog` jobs in `.github/workflows/ci.yml`."
       ],
       "accept": "CASE-1 — CI runs the version check on every push and pull request <!-- verifiable by: inspection -->\n  Given  `.github/workflows/ci.yml`\n  When   a commit is pushed or a pull request opened\n  Then   the `versions` job runs `scripts/check_versions.py` and its own tests\n\nCASE-2 — a bump without a CHANGELOG heading fails the pull request <!-- verifiable by: inspection -->\n  Given  a pull request that changes the version in `plugin.json`\n  When   the `changelog` job runs\n  Then   it fails unless `CHANGELOG.md` holds a `` `vX.Y.Z` `` heading for that version\n\nCASE-3 — the release check never ships <!-- verifiable by: inspection -->\n  Given  the directory `/plugin install` hands a consumer\n  When   its contents are listed\n  Then   `scripts/check_versions.py` is absent, because only the edition's own folder ships",
       "input": "",
@@ -1559,8 +1549,7 @@
       ],
       "current_impl": [
         "`main()` in `scripts/check_versions.py`.",
-        "`TestCheckVersions` in `scripts/test_check_versions.py`.",
-        "-------------------"
+        "`TestCheckVersions` in `scripts/test_check_versions.py`."
       ],
       "accept": "CASE-1 — matching versions pass\n  Given  both `plugin.json` files and every `marketplace.json` copy at the same version\n  When   `check_versions.py` runs\n  Then   it exits 0 and prints that the version agrees across five locations\n\nCASE-2 — a missed copy fails, and says which one\n  Given  `plugin.json` bumped while the top-level `marketplace.json` version is left behind\n  When   `check_versions.py` runs\n  Then   it exits 1 and its output names the top-level copy and the value it holds\n\nCASE-3 — a missed copy inside plugins[] fails too\n  Given  the top-level versions agreeing while one entry in `plugins[]` lags\n  When   `check_versions.py` runs\n  Then   it exits 1 and its output names that entry\n\nCASE-4 — `--fix` makes them agree instead of failing\n  Given  every other copy disagreeing with `plugin.json`\n  When   `check_versions.py --fix` runs\n  Then   it exits 0, and a second run with no flag exits 0 because the files now agree\n\nCASE-5 — a stale directory edition fails, and says so\n  Given  `plugin/.claude-plugin/plugin.json` left behind a bump\n  When   `check_versions.py` runs\n  Then   it exits 1 and its output names the plugin copy and the value it holds",
       "input": "",
@@ -4110,6 +4099,14 @@
           "help": "Hard-reset: delete all non-generated requirements and strip membership tags from source files before re-extracting."
         },
         {
+          "flag": "--dry-run",
+          "help": "With --wipe: list every requirement file it would delete and every source file it would strip, then stop. Writes nothing, scaffolding included."
+        },
+        {
+          "flag": "--apply",
+          "help": "With --wipe: perform the wipe. Through v8.x a bare --wipe does the same and warns; from v9.0.0 a bare --wipe only previews."
+        },
+        {
           "flag": "--minimal",
           "help": "Skip planning, release, MCP and site scaffolding."
         },
@@ -4148,6 +4145,10 @@
         {
           "flag": "--show",
           "help": "Print one requirement's dossier: intent, contract, dependencies both ways, code members with file:line, open questions and risk signals."
+        },
+        {
+          "flag": "--history",
+          "help": "With --show: add the requirement's contract revisions, read from git, newest first, each with the clauses and cases it added and removed."
         },
         {
           "flag": "--all",
@@ -4190,7 +4191,7 @@
     {
       "name": "ask",
       "group": "read",
-      "summary": "Ask the corpus a question without running the verdict. Read-only, never writes, and its exit code is the question's, never the gate's: --search ranks requirements by relevance, --dupes ranks overlapping contracts, --design reviews the code against the OOP pillars, --review emits the machine-readable review plan, --bugs lists the known bugs by module. Exactly one mode per call. Since v8.0.0, `gate` refuses these flags and names `ask`.",
+      "summary": "Ask the corpus a question without running the verdict. Never writes to the working tree, and its exit code is the question's, never the gate's: --search ranks requirements by relevance, --dupes ranks overlapping contracts, --design reviews the code against the OOP pillars, --review emits the machine-readable review plan, --bugs lists the known bugs by module, --mutation scores one requirement's traced tests against small changes to its code. --mutation is the one mode that runs tests, in a temporary copy of the repository. Exactly one mode per call. Since v8.0.0, `gate` refuses these flags and names `ask`.",
       "arg": null,
       "flags": [
         {
@@ -4220,6 +4221,14 @@
         {
           "flag": "--prio",
           "help": "With --bugs: only these priorities, as P1 or P0,P1."
+        },
+        {
+          "flag": "--mutation",
+          "help": "Report-only mutation testing for one requirement: changes its def-level Python members one at a time and RUNS its traced unittest tests against each change. Every change is written to a temporary copy of the git-tracked files, never to the working tree. Prints killed, survived and timeout counts, the score and each survivor as file:line:operator. Takes --max and --json. Always exits 0."
+        },
+        {
+          "flag": "--max",
+          "help": "With --mutation: run at most this many mutants (default 60)."
         },
         {
           "flag": "--i18n",
@@ -4268,6 +4277,10 @@
         {
           "flag": "--findings",
           "help": "Also regenerate the aggregated open-questions file."
+        },
+        {
+          "flag": "--history",
+          "help": "Also put every requirement's contract revisions, read from git, in _map.html, where the viewer shows them under each requirement. Never in _map.json; a plain sync does not walk git for them."
         },
         {
           "flag": "--attach",
@@ -4344,6 +4357,14 @@
         {
           "flag": "--note",
           "help": "With --fix: close without a fix, and say why."
+        },
+        {
+          "flag": "--new",
+          "help": "With --fix: the argument is a TITLE, not an id. Record a fix that never had a row, under --module's next free number, found on --date (default: the --commit's day, else today). The module's file is not written."
+        },
+        {
+          "flag": "--duplicate-of",
+          "help": "With --fix: close the bug as a duplicate of this `FILE:REF`. It is no fix, and `ask --bugs` names it under the bug it duplicates."
         }
       ]
     },
@@ -4386,14 +4407,14 @@
   ],
   "design": {
     "files": 35,
-    "clean_files": 27,
-    "score": 77,
+    "clean_files": 31,
+    "score": 89,
     "candidates": {
-      "encapsulation": 7,
-      "abstraction": 2,
+      "encapsulation": 3,
+      "abstraction": 1,
       "inheritance": 0,
       "polymorphism": 0,
-      "standards": 2
+      "standards": 1
     },
     "findings": [
       {
@@ -4410,23 +4431,7 @@
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/arrange.py",
         "line": 127,
         "name": "pipeline",
-        "detail": "`pipeline` takes 8 parameters (over 6)"
-      },
-      {
-        "pillar": "abstraction",
-        "kind": "deep-nesting",
-        "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py",
-        "line": 118,
-        "name": "check_arrow_crossings",
-        "detail": "`check_arrow_crossings` nests 5 levels deep (over 4)"
-      },
-      {
-        "pillar": "encapsulation",
-        "kind": "long-parameter-list",
-        "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/connectors.py",
-        "line": 85,
-        "name": "arrow",
-        "detail": "`arrow` takes 7 parameters (over 6)"
+        "detail": "`pipeline` takes 8 parameters (over 7)"
       },
       {
         "pillar": "abstraction",
@@ -4437,44 +4442,12 @@
         "detail": "`graph_from_tables` is 86 lines (over 80)"
       },
       {
-        "pillar": "encapsulation",
-        "kind": "long-parameter-list",
-        "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py",
-        "line": 31,
-        "name": "graph_from_tables",
-        "detail": "`graph_from_tables` takes 7 parameters (over 6)"
-      },
-      {
         "pillar": "standards",
         "kind": "line-too-long",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py",
         "line": 36,
         "name": "data_model.py",
         "detail": "1 line(s) wider than 120 columns, first at line 36"
-      },
-      {
-        "pillar": "encapsulation",
-        "kind": "long-parameter-list",
-        "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/explain.py",
-        "line": 103,
-        "name": "glossary",
-        "detail": "`glossary` takes 7 parameters (over 6)"
-      },
-      {
-        "pillar": "standards",
-        "kind": "file-too-long",
-        "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py",
-        "line": 1,
-        "name": "pack.py",
-        "detail": "551 lines (over 500)"
-      },
-      {
-        "pillar": "encapsulation",
-        "kind": "long-parameter-list",
-        "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/shapes.py",
-        "line": 44,
-        "name": "box",
-        "detail": "`box` takes 7 parameters (over 6)"
       },
       {
         "pillar": "encapsulation",
@@ -4487,8 +4460,6 @@
     ],
     "advice": {
       "data-clump": "the same parameters travel through several functions: make them one object with those functions as methods",
-      "deep-nesting": "nesting this deep hides the main path: return early, or extract the inner block",
-      "file-too-long": "a file this long is several modules sharing a name: split it along the prefix families it already shows",
       "line-too-long": "lines wider than the limit hide their tail in every diff and side-by-side view: wrap them",
       "long-function": "a function this long hides several steps: extract each step under a name that says what it does",
       "long-parameter-list": "a parameter list this long is an object waiting to be named: group the parameters that travel together"
@@ -4562,6 +4533,76 @@
         ]
       }
     ],
-    "exempt_ids": []
+    "exempt_ids": [],
+    "gate_error_lines": []
+  },
+  "trace": {
+    "coverage": {
+      "code_files": 39,
+      "tagged_files": 39,
+      "production_files": 35,
+      "drift_files": 31
+    },
+    "suggestions": {
+      "REQ-DATAMODEL-914": {
+        "tier": "A",
+        "tests": [
+          "plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py"
+        ]
+      },
+      "REQ-DATAMODEL-915": {
+        "tier": "C",
+        "tests": []
+      },
+      "REQ-DATAMODEL-916": {
+        "tier": "C",
+        "tests": []
+      },
+      "REQ-DATAMODEL-920": {
+        "tier": "C",
+        "tests": []
+      },
+      "REQ-DATAMODEL-921": {
+        "tier": "C",
+        "tests": []
+      },
+      "REQ-DATAMODEL-922": {
+        "tier": "C",
+        "tests": []
+      },
+      "REQ-DATAMODEL-923": {
+        "tier": "A",
+        "tests": [
+          "plugin-full/skills/excalidraw-diagram/scripts/test_data_model.py"
+        ]
+      }
+    },
+    "hygiene": {
+      "duplicates": [],
+      "title_only_confirmed": [],
+      "structural": 0
+    },
+    "vacuous": [
+      {
+        "file": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py",
+        "line": 230,
+        "test": "test_save_crossing_check_warn_default_does_not_raise",
+        "kind": "no assertion",
+        "cases": [
+          "ARCH-EXCALIDRAW-031#CASE-1",
+          "REQ-EXCALIDRAW-846#CASE-1"
+        ]
+      },
+      {
+        "file": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py",
+        "line": 441,
+        "test": "test_save_short_arrow_allow_escape",
+        "kind": "no assertion",
+        "cases": [
+          "ARCH-EXCALIDRAW-031#CASE-6",
+          "REQ-EXCALIDRAW-847#CASE-3"
+        ]
+      }
+    ]
   }
 }

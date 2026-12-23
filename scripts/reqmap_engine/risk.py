@@ -91,31 +91,11 @@ def _print_plan_bucket(gaps, show_all, top_n):
           "at a requirement that exists.\n")
 
 
-def _next_pending(reqs, members, code_root, reqs_dir):
-    # implements: ARCH-NEXT-013  # implements: REQ-NEXT-883
-    """Everything `next` has to say about the corpus, before a word of it is
-    formatted: the headline counts, the risk buckets in priority order, the
-    untagged files, the two corpus-shape advisories and the plan's own gaps.
-    Returns None when the corpus is empty, which the caller reports differently
-    from a clean one."""
-    total = len(reqs)
-    if total == 0:   # distinguish "nothing set up yet" from "all clean"
-        print("No requirements yet. Run `reqmap.py init` to bootstrap "
-              "from existing "
-              "code, or write requirements/AREA-NAME-NNN.md to author one.")
-        return None
-    confirmed = sum(1 for r in reqs.values()
-                    if r["meta"].get("status") == "confirmed")
-    tested = sum(1 for rid in reqs if any(
-        role == "tested-by" for role, *_ in members.get(rid, [])))
-    # `unreviewed` = draft + baseline, the same population the "Drafts
-    # to review" bucket holds; the header used to count `draft` only
-    # and disagree with the bucket beneath it.
-    unreviewed = sum(1 for r in reqs.values() if r["meta"].get(
-        "status", "draft") in ("draft", "baseline"))
-    print("{} requirement(s) · {} confirmed · {} tested · {} "
-          "unreviewed\n".format(total, confirmed, tested, unreviewed))
-
+def pending_buckets(reqs, members):
+    # implements: ARCH-NEXT-013  # implements: REQ-NEXT-884
+    """The four action buckets, most urgent first, each sorted the way
+    `gate --risk` lists it: [(signal, label, [(rid, score)])]. Shared with
+    the Next block, so the two cannot rank differently."""
     dependents = {rid: 0 for rid in reqs}
     for rid, r in reqs.items():
         for dep in _as_list(r["meta"].get("depends_on")):
@@ -145,10 +125,38 @@ def _next_pending(reqs, members, code_root, reqs_dir):
         p = reqs[rid]["meta"].get("priority", "")
         return _PRIORITY_ORDER.get(p, 99)
 
-    pending = [(sig, label,
-               sorted(buckets[sig],
-                      key=lambda x: (_priority_ord(x[0]), -x[1], x[0])))
-               for sig, label in PLAN if buckets.get(sig)]
+    return [(sig, label,
+             sorted(buckets[sig],
+                    key=lambda x: (_priority_ord(x[0]), -x[1], x[0])))
+            for sig, label in PLAN if buckets.get(sig)]
+
+
+def _next_pending(reqs, members, code_root, reqs_dir):
+    # implements: ARCH-NEXT-013  # implements: REQ-NEXT-883
+    """Everything `next` has to say about the corpus, before a word of it is
+    formatted: the headline counts, the risk buckets in priority order, the
+    untagged files, the two corpus-shape advisories and the plan's own gaps.
+    Returns None when the corpus is empty, which the caller reports differently
+    from a clean one."""
+    total = len(reqs)
+    if total == 0:   # distinguish "nothing set up yet" from "all clean"
+        print("No requirements yet. Run `reqmap.py init` to bootstrap "
+              "from existing "
+              "code, or write requirements/AREA-NAME-NNN.md to author one.")
+        return None
+    confirmed = sum(1 for r in reqs.values()
+                    if r["meta"].get("status") == "confirmed")
+    tested = sum(1 for rid in reqs if any(
+        role == "tested-by" for role, *_ in members.get(rid, [])))
+    # `unreviewed` = draft + baseline, the same population the "Drafts
+    # to review" bucket holds; the header used to count `draft` only
+    # and disagree with the bucket beneath it.
+    unreviewed = sum(1 for r in reqs.values() if r["meta"].get(
+        "status", "draft") in ("draft", "baseline"))
+    print("{} requirement(s) · {} confirmed · {} tested · {} "
+          "unreviewed\n".format(total, confirmed, tested, unreviewed))
+
+    pending = pending_buckets(reqs, members)
     untagged = _scan_untagged(code_root, reqs_dir) if code_root else []
     # Granularity advisory: requirements with many ACs covering
     # disjoint behaviors. Shares `_oversize` with lint's
@@ -271,7 +279,7 @@ def _print_redundant_bucket(redundant, disp):
     )
 
 
-def cmd_next(ws, show_all=False, top_n=3):
+def cmd_next(ws, show_all=False, top_n=3, flags=""):
     # implements: ARCH-NEXT-013  # implements: REQ-NEXT-883
     # implements: REQ-NEXT-884
     # implements: REQ-NEXT-885  # implements: REQ-NEXT-886
@@ -286,6 +294,12 @@ def cmd_next(ws, show_all=False, top_n=3):
     plan itself (Plan bucket). Read-only, always exit 0."""
     reqs, members, reqs_dir, code_root = (
         ws.reqs, ws.members, ws.reqs_dir, ws.code_root)
+    if reqs and reqs_dir:  # implements: REQ-NEXT-1163 (a real workspace only)
+        try:
+            from .nextsteps import next_steps, render
+            print(render(next_steps(ws, flags)) + "\n")
+        except Exception:  # advice: the report below still prints
+            pass
     found = _next_pending(reqs, members, code_root, reqs_dir)
     if found is None:
         return 0

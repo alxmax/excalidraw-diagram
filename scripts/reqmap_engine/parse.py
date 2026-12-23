@@ -101,7 +101,7 @@ def split_requirement_blocks(text):  # implements: REQ-MODULEFILE-056
     masked, fence = [], None
     for line in text.splitlines(True):
         end = len(line.rstrip("\r\n"))
-        fence, marker = _fence_transition(line[:end].lstrip(), fence)
+        fence, marker = _fence_transition(line[:end], fence)
         masked.append(" " * end + line[end:] if fence or marker else line)
     starts = [m.start() for m in _REQ_BLOCK_RE.finditer(text if fence else "".join(masked))]
     if not starts:
