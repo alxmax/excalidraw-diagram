@@ -1674,30 +1674,12 @@ class CasesOfflineViewer(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-854
         self.assertIn(assets.CDN, page)
         self.assertIn("WARNING [viewer]", err.getvalue())
 
-    def test_download_serialises_the_live_scene(self):  # verifies: REQ-EXCALIDRAW-854#CASE-5
-        # the JS cannot run here; what is pinned is the wiring a browser run proved:
-        # the API handle is kept, download() serialises through it, and the
-        # embedded scene is only the fallback for a page whose renderer failed
-        script = html_page("demo", self.SCENE, offline=False).rsplit("<script>", 1)[1]
-        self.assertIn("excalidrawAPI: function(a){ api = a; }", script)
-        self.assertIn("E.serializeAsJSON(api.getSceneElements()", script)
-        self.assertIn("new Blob([current()]", script)
-        self.assertNotIn("new Blob([JSON.stringify(SCENE", script)
-
-    def test_unsaved_edits_warn_before_unload(self):  # verifies: REQ-EXCALIDRAW-854#CASE-6
-        script = html_page("demo", self.SCENE, offline=False).rsplit("<script>", 1)[1]
-        self.assertIn('addEventListener("beforeunload"', script)
-        self.assertIn("if (edited)", script)
-        # the baseline follows the scene until the reader touches it, so the font
-        # re-measure on load is not mistaken for an edit
-        self.assertIn("if (!touched) saved = v;", script)
-
-    def test_the_page_fits_the_scene_to_the_window(self):  # verifies: REQ-EXCALIDRAW-854#CASE-7
-        script = html_page("demo", self.SCENE)
-        self.assertIn("fitToViewport: true", script)
-        # asked again until the renderer holds the scene, not once after a fixed delay
-        self.assertIn("!api.getAppState().isLoading && api.getSceneElements().length", script)
-        self.assertIn("setTimeout(fit, 100)", script)
+    def test_a_label_cannot_end_the_script(self):  # verifies: REQ-EXCALIDRAW-854#CASE-5
+        scene = dict(self.SCENE, elements=[{"type": "text", "text": "</script><!--<script>"}])
+        page = html_page("demo", scene, offline=False)
+        embedded = re.search(r"^const SCENE = (.*);$", page, flags=re.M).group(1)
+        self.assertNotIn("<", embedded)
+        self.assertEqual(json.loads(embedded), scene)
 
     def test_environment_can_opt_out(self):  # verifies: REQ-EXCALIDRAW-854#CASE-2
         with mock.patch.dict(os.environ, {"EXCALIDRAW_DIAGRAM_OFFLINE": "0"}):
@@ -1733,6 +1715,50 @@ class CasesOfflineViewer(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-854
         page = html_page("demo", scene, offline=False)
         self.assertIn("__RUNTIME__", page)
         self.assertEqual(page.count("excalidraw.production.min.js"), 1)
+
+
+class CasesViewerPage(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-864
+    """How the page behaves once open. The JS cannot run here, so these pin its wiring."""
+
+    SCENE = CasesOfflineViewer.SCENE
+
+    def test_download_serialises_the_live_scene(self):  # verifies: REQ-EXCALIDRAW-864#CASE-1
+        # the JS cannot run here; what is pinned is the wiring a browser run proved:
+        # the API handle is kept, download() serialises through it, and the
+        # embedded scene is only the fallback for a page whose renderer failed
+        script = html_page("demo", self.SCENE, offline=False).rsplit("<script>", 1)[1]
+        self.assertIn("excalidrawAPI: function(a){ api = a; }", script)
+        self.assertIn("E.serializeAsJSON(api.getSceneElements()", script)
+        self.assertIn("new Blob([current()]", script)
+        self.assertNotIn("new Blob([JSON.stringify(SCENE", script)
+
+    def test_unsaved_edits_warn_before_unload(self):  # verifies: REQ-EXCALIDRAW-864#CASE-2
+        script = html_page("demo", self.SCENE, offline=False).rsplit("<script>", 1)[1]
+        self.assertIn('addEventListener("beforeunload"', script)
+        self.assertIn("if (edited)", script)
+        # the baseline follows the scene until the reader presses Edit, so the font
+        # re-measure on load is not mistaken for an edit
+        self.assertIn("if (!unlocked) saved = v;", script)
+
+    def test_the_page_opens_at_the_scene_s_full_width(self):  # verifies: REQ-EXCALIDRAW-864#CASE-3
+        script = html_page("demo", self.SCENE)
+        self.assertIn("Math.min(1, (st.width - 2 * side) / Math.max(1, x1 - x0))", script)
+        # asked again until the renderer holds the scene, not once after a fixed delay
+        self.assertIn("!api.getAppState().isLoading && api.getSceneElements().length) fitWidth()", script)
+        self.assertIn("setTimeout(fit, 100)", script)
+
+    def test_the_page_opens_for_looking(self):  # verifies: REQ-EXCALIDRAW-864#CASE-4
+        # wiring only, like the download: a browser run proved the drag and the button
+        page = html_page("demo", self.SCENE, offline=False)
+        self.assertIn('<button id="edit">', page)
+        self.assertIn("let editing = false", page)
+        self.assertIn("viewModeEnabled: !editing", page)
+
+    def test_the_wheel_zooms_about_the_cursor(self):  # verifies: REQ-EXCALIDRAW-864#CASE-5
+        page = html_page("demo", self.SCENE, offline=False)
+        self.assertIn('ev.target.tagName !== "CANVAS"', page)       # a menu keeps its scroll
+        self.assertIn("scrollX: st.scrollX + px / n - px / z", page)
+        self.assertIn("{capture: true, passive: false}", page)
 
 
 class CasesSvgExport(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-856
