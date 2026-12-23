@@ -122,8 +122,8 @@
       "reason": "invented example values in place of lifted ones"
     },
     "REQ-EXCALIDRAW-854": {
-      "hash": "e915e2fce448",
-      "reason": "viewer opens for looking, edits on request, at full width; page behaviour split from REQ-EXCALIDRAW-854"
+      "hash": "65ea0867577d",
+      "reason": "viewer: title escaped, scene without appState opens"
     },
     "REQ-EXCALIDRAW-858": {
       "hash": "0a0045c0c17d",

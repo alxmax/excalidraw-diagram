@@ -7,7 +7,8 @@ from .clarify import blocking_question_rules
 from .findings import collect_findings
 from .git import _git
 from .locks import (
-    DriftlogUnusable, compute_member_hashes, load_clarifylock, lock_path,
+    DriftlogUnusable, _contract_problems, compute_member_hashes,
+    load_clarifylock, lock_path,
     record_accepted_drift, save_clarifylock, save_lock,
     save_memberlock, warn_if_stale
 )
@@ -19,6 +20,7 @@ from . import axis  # noqa: F401 — registers RM032 after every rule in `rules`
 from . import docclaims  # noqa: F401 — registers RM035, same reason as `axis`
 from . import wikilinks  # noqa: F401 — registers RM036, same reason as `axis`
 from . import planinput  # noqa: F401 — registers RM037, same reason as `axis`
+from . import specvalues  # noqa: F401 — registers RM038, same reason as `axis`
 from .sections import _legacy_schema_ids
 from .workspace import GateContext, Workspace
 
@@ -93,7 +95,7 @@ def run_gate_rules(ctx, strict=False):
     return errors, warns
 
 
-def _scope_members_since(since, code_root, members):
+def _scope_members_since(since, code_root, members, reqs, reqs_dir):
     # implements: ARCH-CHECK-006  # implements: ARCH-RULES-059
     # implements: REQ-CHECK-832  # implements: REQ-CHECK-833
     # implements: REQ-RULES-948
@@ -101,13 +103,16 @@ def _scope_members_since(since, code_root, members):
     back to the full set if git is unavailable or the ref is invalid."""
     if not since:
         return members, []
-    changed = _since_changed_files(since, code_root)
+    previous = set()
+    changed = _since_changed_files(since, code_root, previous, reqs_dir)
     if changed is None:
         warn = Finding("RM000", "warn", None,
-                       f"--since {since!r}: git diff failed or ref not found; "
+                       f"--since {since!r}: comparison unavailable; "
                        "falling back to full scan")
         return members, [warn]
-    filtered = {}
+    # Keep an empty entry for a removed tag only if its requirement
+    # still exists. RM006 then checks today's roles, never yesterday's.
+    filtered = {rid: [] for rid in sorted(previous.intersection(reqs))}
     for cap, entries in members.items():
         kept = [(role, fp, ln) for role, fp, ln in entries
                 if _path_key(os.path.join(code_root, fp)) in changed]
@@ -121,10 +126,12 @@ def _demote_drifted_confirmed(reqs, confirmed_drift, full_members):
     # implements: REQ-CHECK-832  # implements: REQ-CHECK-833
     # implements: REQ-RULES-948
     """Demote each drifted confirmed/implemented requirement back to draft,
-    printing why and which member files to re-check."""
+    printing why and which member files to re-check. Returns the ids it
+    could not demote (read from a file it never writes)."""
     print("Contract changed on %d confirmed requirement(s) — status back to "
           "`draft`, because nobody has re-validated them:"
           % len(confirmed_drift))
+    kept = []  # implements: REQ-CHECK-1135
     for rid in confirmed_drift:
         r = reqs.get(rid) or {}
         was = r.get("meta", {}).get("status")
@@ -143,13 +150,28 @@ def _demote_drifted_confirmed(reqs, confirmed_drift, full_members):
             else:
                 print("      no members tagged — add an `implements:` tag")
         else:
-            print("  WARN  %s: no `status:` line to change" % rid)
+            kept.append(rid)
+            print("  WARN  %s: no `status:` line to change — its baseline is "
+                  "kept, so the drift stays reported until --accept-drift"
+                  % rid)
     print("  These no longer gate. Re-read the code above against the new "
           "contract,")
     print("  change whichever is wrong, then set the status back by hand — or "
           "re-run")
     print("  with --accept-drift if the edit did not change what the code must "
           "do.")
+    return kept
+
+
+def demotion_summary(demoted):  # implements: REQ-PROMOTE-974
+    """The one line `sync` ends with when it demoted anything, or None. The
+    per-requirement lines scroll past among the rest of the output; this is
+    the count a reader compares before and after."""
+    if not demoted:
+        return None
+    return ("Demoted %d confirmed -> draft (contract changed): %s — re-confirm "
+            "after review, or re-run with --accept-drift \"<reason>\""
+            % (len(demoted), ", ".join(demoted)))
 
 
 def _unchanged_since_lock(reqs, reqs_dir, rids):  # implements: REQ-PROMOTE-974
@@ -233,16 +255,24 @@ def _advance_lock_and_report(ctx, accept_drift, drift_reason):
                       % (len(same), sha))
                 confirmed_drift = [rid for rid in confirmed_drift
                                    if rid not in same]
+                ctx.accepted_drift.update(same)
         if confirmed_drift and accept_drift:
             record_accepted_drift(reqs_dir, confirmed_drift, new_lock,
                                   drift_reason, set(new_lock))
             print("  accepted drift on %d confirmed contract(s), reason: %s"
                   % (len(confirmed_drift), drift_reason or "(none given)"))
+            ctx.accepted_drift.update(confirmed_drift)
     except DriftlogUnusable as e:   # implements: REQ-DRIFT-1104
         print("  ERROR: %s; the baseline was not advanced." % e)
         return str(e)
     if confirmed_drift and not accept_drift:  # implements: REQ-PROMOTE-974
-        _demote_drifted_confirmed(reqs, confirmed_drift, full_members)
+        # implements: REQ-CHECK-1135 — not demoted, so its old baseline stays
+        kept = _demote_drifted_confirmed(reqs, confirmed_drift, full_members)
+        new_lock.update({rid: lock[rid] for rid in kept if rid in lock})
+        ctx.demoted.extend(rid for rid in confirmed_drift if rid not in kept)
+        # a demoted contract is a draft re-baselined by this run: not drift
+        ctx.accepted_drift.update(
+            rid for rid in confirmed_drift if rid not in kept)
     save_lock(reqs_dir, new_lock)
     save_memberlock(reqs_dir, full_member_hashes
                      if full_member_hashes is not None
@@ -284,6 +314,19 @@ def _stale_integration_artifacts():
                                     "plugin.json")):
         return _check_integration_fresh(plugin_root)
     return []
+
+
+def _report_rebaselined_members(errors, warns):
+    # implements: REQ-MEMBERDRIFT-880
+    """(errors, warns) without RM019: this sync has just re-baselined the member
+    lock, so the drift is gone. Each one is printed as re-baselined instead, so
+    the change stays visible to someone who runs only `sync`."""
+    for f in errors + warns:
+        if f["rule"] == "RM019":
+            rel = str(f).split(" — ", 1)[1].split(" changed since lock", 1)[0]
+            print("  member drift re-baselined: %s (%s)" % (f["rid"], rel))
+    return ([f for f in found if f["rule"] != "RM019"]
+            for found in (errors, warns))
 
 
 def _drift_acceptance(accept_drift):
@@ -339,7 +382,7 @@ def _print_gate_verdict(as_json, errors, warns, _stale, reqs, members):
 
 
 def cmd_check(ws, update_lock, strict=False, accept_drift=False, mode=None,
-              findings=None):
+              findings=None, demoted=None):
     # implements: ARCH-CHECK-006  # implements: ARCH-RULES-059
     # implements: REQ-CHECK-832  # implements: REQ-CHECK-833
     # implements: REQ-RULES-948
@@ -349,7 +392,8 @@ def cmd_check(ws, update_lock, strict=False, accept_drift=False, mode=None,
     `accept_drift` is True, False, or the reason string the flag carried; see
     `_drift_acceptance` for why an empty reason still accepts. `mode` is a
     `GateMode`; its `quiet` runs only DEFAULT_RULES — the bare `gate` verb;
-    `sync`, `init` and `audit` never set it."""
+    `sync`, `init` and `audit` never set it. `demoted`, when given, collects
+    the ids this run set back to draft."""
     mode = mode or GateMode()
     as_json, since, quiet = mode.as_json, mode.since, mode.quiet
     reqs, members, reqs_dir, code_root = (
@@ -361,12 +405,14 @@ def cmd_check(ws, update_lock, strict=False, accept_drift=False, mode=None,
     # --since: scope checks to requirements whose member files changed since
     # ref. Fail-open: fall back to full scan with WARN if git is unavailable
     # or ref invalid.
-    members, pre_warns = _scope_members_since(since, code_root, members)
+    members, pre_warns = _scope_members_since(
+        since, code_root, members, reqs, reqs_dir)
     # built from the resolved locals, not from `ws` directly: `--since`
     # narrowed `members`, and `code_root` fell back to the cwd just above.
     ctx = GateContext(Workspace(reqs, members, reqs_dir, code_root,
                                 ac_cover, level_cover),
-                      since=since, full_members=full_members,
+                      since=None if pre_warns else since,
+                      full_members=full_members,
                       update_lock=update_lock)
     ctx.quiet = quiet
     # the CALLER's workspace carries the map-document cache, so the freshness
@@ -384,11 +430,25 @@ def cmd_check(ws, update_lock, strict=False, accept_drift=False, mode=None,
                   for message in getattr(reqs, "problems", ()))
     warns = pre_warns + warns
 
-    if update_lock and not getattr(reqs, "problems", ()):
+    # A missing baseline is first use. Overwriting a malformed contract
+    # baseline, however, would silently confirm edits we could not compare.
+    if update_lock and _contract_problems(reqs_dir):
+        errors.append(Finding("INPUT:baseline", "error", None,
+                              "restore _reqlock.json before syncing"))
+    elif update_lock and not getattr(reqs, "problems", ()):
+        ctx.accepted_drift = set()
+        ctx.demoted = demoted if demoted is not None else []
         refused = _advance_lock_and_report(ctx,
                                            *_drift_acceptance(accept_drift))
         if refused:
             errors.append(Finding("INPUT:driftlog", "error", None, refused))
+        # implements: REQ-PROMOTE-974 — the rules ran against the old lock; a
+        # contract this run re-baselined is no longer drift, so it is not reported
+        errors, warns = ([f for f in found if not (
+            f["rule"] == "RM018" and f["rid"] in ctx.accepted_drift)]
+            for found in (errors, warns))
+        if not refused:
+            errors, warns = _report_rebaselined_members(errors, warns)
 
     # Integration-artifact freshness must run BEFORE the as_json early-return so
     # --json also exits non-zero on it.

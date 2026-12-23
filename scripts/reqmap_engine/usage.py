@@ -4,11 +4,14 @@ Rendered from the command registry, so the help cannot name a flag the parser
 does not take or a verb it refuses. Loaded only for those three calls: the
 parser itself stays flat, and no other command pays for this module.
 """
+import io
+import os
 import sys
 import textwrap
+from contextlib import redirect_stdout
 
 from .cliflags import WORKSPACE_FLAGS
-from .commands import COMMAND_GROUPS, COMMANDS
+from .commands import COMMAND_GROUPS, COMMANDS, EVERYDAY
 
 # Verbs an assistant calls more than a person types: marked, never hidden.
 ASSISTANT_VERBS = ("ask", "mcp")
@@ -46,33 +49,81 @@ def overview():  # implements: REQ-CMDREGISTRY-1085
                 subsequent_indent=" " * 27)
         lines.append("")
     lines.extend(START)
-    lines += ["", "`reqmap.py <verb> --help` lists that verb's flags."]
+    lines += ["", "`reqmap.py <verb> --help` lists that verb's everyday flags; "
+              "add --all for every flag."]
     return "\n".join(lines)
 
 
-def verb_help(name):  # implements: REQ-CMDREGISTRY-1085
-    """One verb's help: its summary, its own flags and the workspace flags
-    every verb takes. Nothing another verb owns."""
+def verb_help(name, show_all=False):  # implements: REQ-CMDREGISTRY-1085
+    """One verb's help: its summary, its everyday flags (every flag with
+    show_all) and the workspace flags every verb takes. Nothing another verb
+    owns. A flag left out is counted, never hidden without a word."""
     spec = COMMANDS[name]
+    params = [p for p in spec["params"]
+              if show_all or p["flag"] in EVERYDAY.get(name, ())]
     lines = ["usage: reqmap.py {} [flags]".format(_verb_label(name)), ""]
-    lines += textwrap.wrap(spec["summary"], 78) + ["", "Flags:"]
-    for p in spec["params"]:
+    lines += textwrap.wrap(spec["summary"], 78)
+    lines += ["", "Flags:"] if params else []
+    for p in params:
         value = "" if p.get("type") == "bool" else " <{}>".format(p["type"])
         lines.append("  " + p["flag"] + value)
         lines += textwrap.wrap(p.get("help", ""), 72,
                                initial_indent="      ",
                                subsequent_indent="      ")
+    more = len(spec["params"]) - len(params)
+    if more:
+        lines += ["", "{} more flag(s): reqmap.py {} --help --all".format(
+            more, name)]
     lines += ["", "Workspace flags: " + " ".join(WORKSPACE_FLAGS)]
     return "\n".join(lines)
 
 
+def _workspace_args(argv):
+    """{flag: value} for the workspace flags of a call with no verb."""
+    out, it = {}, iter(argv)
+    for tok in it:
+        name, eq, val = tok.partition("=")
+        if name in ("--root", "--reqs", "--code"):
+            out[name] = val if eq else next(it, "")
+        elif tok == "--cache":
+            out[tok] = True
+    return out
+
+
+def _next_block(argv):  # implements: REQ-NEXT-1163
+    """The Next block for a call with no verb, or None when it cannot be
+    worked out. Scans only where a requirements/ directory already exists,
+    so a stray call in a home directory never walks it."""
+    try:
+        from .nextsteps import next_steps, render, workspace_flags
+        args = _workspace_args(argv)
+        root = args.get("--root") or "."
+        reqs_dir = args.get("--reqs") or os.path.join(root, "requirements")
+        flags = workspace_flags(argv)
+        if not os.path.isdir(reqs_dir):
+            return render([("init --minimal" + flags, "no requirements/ here yet")])
+        from .config import apply_config, load_config
+        from .workspace import Workspace
+        with redirect_stdout(io.StringIO()):
+            apply_config(load_config(reqs_dir, []), problems=[])
+            ws = Workspace.load(reqs_dir, args.get("--code") or root,
+                                cache=bool(args.get("--cache")))
+            steps = next_steps(ws, flags)
+        return render(steps)
+    except Exception:  # the overview alone, never a traceback
+        return None
+
+
 def intercept(argv):  # implements: REQ-CMDREGISTRY-1085
-    """Answer a bare call or a help request before the parser runs. A bare
-    call prints the overview on stderr and keeps exit 2, so a script that
-    forgot its verb still fails; a help request prints on stdout, exit 0."""
-    if not argv:
-        print(overview() + "\n\nreqmap: choose a verb.", file=sys.stderr)
+    """Answer a call with no verb, or a help request, before the parser
+    runs. With no verb: the overview and the Next block, all on stderr, and
+    exit 2, so a script that forgot its verb still fails. Help prints on
+    stdout, exit 0."""
+    if not {"-h", "--help"} & set(argv):
+        block = _next_block(argv)
+        print(overview() + ("\n\n" + block if block else "")
+              + "\n\nreqmap: choose a verb.", file=sys.stderr)
         return 2
     verb = next((a for a in argv if a in COMMANDS), None)
-    print(verb_help(verb) if verb else overview())
+    print(verb_help(verb, "--all" in argv) if verb else overview())
     return 0

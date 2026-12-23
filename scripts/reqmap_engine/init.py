@@ -1,7 +1,10 @@
 """`init`: scaffold, seed .reqmapignore, wipe."""
 import json
 import os
+import re
+import sys
 
+from . import ENGINE_DIR
 from .draft import cmd_extract
 from .mapdata import _roadmap_signals
 from .gate import cmd_check
@@ -11,64 +14,73 @@ from .versions import version_files
 from .parse import load_requirements
 from .scan import _walk_code, scan_members
 from .site import _site_default_target, _site_pages_bootstrap, cmd_site
-from .tags import TAG_RE, _findall_tags, _scan_file_tags
+from .tags import PROSE_EXTS, TAG_LIST_RE, _BACKTICK_RE, _findall_tags, _visible_lines
 from .workspace import Workspace
 
 
-def _strip_line_tag(line):
-    """Remove a reqmap membership-tag comment from a source line.
+_OPENERS = r"(<!--|/\*|#+|/{2,}|--|;)"
+_OPEN = re.compile(_OPENERS + r"[ \t]*$")
+_JOIN = re.compile(r"(\s*@\w+)?[\s,;]*")     # what may sit between two tags
 
-    Strips only when a comment marker (#, //, <!--) *directly opens* the tag —
-    i.e. nothing but whitespace sits between the marker and the tag id. A line
-    that merely mentions a tag in prose or a heading (e.g. a doc line
-    `# How implements: AREA-NAME-001 tags work`, or
-    `<!-- note --> ... implements: AREA-NAME-001 is required <!-- end -->`) is
-    left unchanged, so `init --wipe` never truncates documentation that
-    documents the tagging convention. A multi-char heading/banner marker
-    (`## `, `//// `) is removed whole rather than leaving a dangling bare `#`.
-    Lines with no tag are returned unchanged."""
-    m = TAG_RE.search(line)
-    if m is None:
+
+def _strip_line_tag(line, visible=None):  # implements: REQ-INIT-1161
+    """Use scanner offsets. A block comment can have code on either side.
+    Keep the delimiters around other comment text and never cut a suffix."""
+    raw = line.rstrip("\r\n")
+    visible = raw if visible is None else visible
+    if len(raw) != len(visible):
         return line
-    pre = line[:m.start()]
-    nl = ("\r\n" if line.endswith("\r\n")
-          else "\n" if line.endswith("\n") else "")
-    cut = -1
-    for marker in ("#", "//", "<!--", "/*", "--", ";"):
-        idx = pre.rfind(marker)
-        if marker == "--" and idx >= 2 and pre[idx - 2:idx] == "<!":
-            continue   # the tail of an HTML comment opener, handled as
-            # `<!--` above
-        # the marker opens the tag's comment only when the gap between the
-        # marker token and the tag id is whitespace-only; otherwise it is an
-        # unrelated heading / inline comment and must not anchor the cut
-        if idx > cut and pre[idx + len(marker):].strip() == "":
-            cut = idx
-    if cut < 0:
-        return line  # no comment marker directly opens the tag — leave
-        # unchanged
-    # walk back over a contiguous run of the same marker char (`## `, `//// `)
-    # so the whole heading/banner marker is removed, not just its last char
-    while cut > 0 and pre[cut - 1] == pre[cut]:
-        cut -= 1
-    return line[:cut].rstrip() + nl
+    result = raw
+    tail = raw
+    spans = []
+    for hit in TAG_LIST_RE.finditer(visible):
+        if spans and _JOIN.fullmatch(raw, spans[-1][1], hit.start()):
+            spans[-1][1] = hit.end()
+        else:
+            spans.append([hit.start(), hit.end()])
+    for first, end in reversed(spans):
+        opening = _OPEN.search(raw, 0, first)
+        # No opener anywhere before it: an inner line of a block comment.
+        if not opening and re.search(_OPENERS, raw[:first]):
+            continue
+        start = opening.start() if opening else first
+        closer = opening and {"<!--": "-->", "/*": "*/"}.get(opening.group(1))
+        tail = result[end:]
+        if closer and tail.lstrip().startswith(closer):
+            tail = tail.lstrip()[len(closer):]
+            # A C comment can be the only separator between two tokens.
+            if (closer == "*/" and tail and start and not raw[start - 1].isspace()
+                    and not tail[0].isspace()):
+                tail = " " + tail
+        elif closer or tail.strip():
+            start = first  # retain prose or an open multiline comment
+        result = result[:start] + tail
+    if result == raw:
+        return line
+    if not tail:
+        result = result.rstrip()
+    return result + line[len(raw):]
 
 
-def _wipe(reqs_dir, code_root):
+def _wipe(reqs_dir, code_root, dry_run=False):
+    # implements: REQ-INIT-1161
     """Hard-reset: delete non-generated requirement files (names not starting
     with `_`) and strip membership tags from every scanned source file so that
-    `cmd_extract` can re-draft from a clean slate."""
-    deleted = 0
+    `cmd_extract` can re-draft from a clean slate. With `dry_run`, list what
+    it would delete and strip and write nothing. Returns how many paths it
+    could not read or change, each named on its own line."""
+    deleted, changed, failed = [], [], []
     if os.path.isdir(reqs_dir):
-        for fn in os.listdir(reqs_dir):
+        for fn in sorted(os.listdir(reqs_dir)):
             if fn.endswith(".md") and not fn.startswith("_"):
+                path = os.path.join(reqs_dir, fn)
                 try:
-                    os.remove(os.path.join(reqs_dir, fn))
-                    deleted += 1
-                except OSError:
-                    pass
-    stripped_files = 0
-    for fp, _rel in _walk_code(code_root, reqs_dir):
+                    if not dry_run:
+                        os.remove(path)
+                    deleted.append(path)
+                except OSError as e:
+                    failed.append((path, e))
+    for fp, rel in _walk_code(code_root, reqs_dir):
         try:
             # surrogateescape (read AND write) round-trips any non-UTF-8
             # bytes verbatim, so stripping a tag never silently corrupts
@@ -82,36 +94,47 @@ def _wipe(reqs_dir, code_root):
             with open(fp, encoding="utf-8", errors="surrogateescape",
                       newline="") as f:
                 lines = f.readlines()
-            # Only the lines the SCANNER reads as tags. Cutting every
-            # TAG_RE hit sliced a tag-shaped string literal in a test
-            # fixture in half (`"# implements: X\n..."` -> `"`, a
-            # SyntaxError) and blanked the fenced examples in every README
-            # that documents the tagging convention.
-            hits = {ln for _role, _cid, ln
-                    in (_scan_file_tags(fp, lines) or [])}
-            # A line that was NOTHING but a tag comment leaves no blank
-            # line behind. `_strip_line_tag` blanks it (its own tested
-            # contract, and the right answer for `def f():  # implements:
-            # X`), but `init` now writes whole-line tags itself, so a wipe
-            # that left one blank per file would make init --wipe --> init
-            # grow the source a line at a time. implements: REQ-INITTAG-1008
+            visible = dict(_visible_lines(fp, lines))
+            prose = os.path.splitext(fp)[1].lower() in PROSE_EXTS
             new_lines = []
-            for i, l in enumerate(lines, 1):
-                if i not in hits:
-                    new_lines.append(l)
-                    continue
-                stripped = _strip_line_tag(l)
-                if stripped.strip():
+            for i, line in enumerate(lines, 1):
+                seen = visible.get(i, "")
+                if prose:
+                    seen = _BACKTICK_RE.sub(lambda m: " " * len(m.group()), seen)
+                stripped = _strip_line_tag(line, seen)
+                # implements: REQ-INITTAG-1008
+                if stripped == line or stripped.strip():
                     new_lines.append(stripped)
             if new_lines != lines:
-                with open(fp, "w", encoding="utf-8",
-                          errors="surrogateescape", newline="") as f:
-                    f.writelines(new_lines)
-                stripped_files += 1
-        except OSError:
-            continue
-    print("wipe: deleted {} requirement file(s), stripped tags from {} "
-          "source file(s).".format(deleted, stripped_files))
+                if not dry_run:
+                    with open(fp, "w", encoding="utf-8",
+                              errors="surrogateescape", newline="") as f:
+                        f.writelines(new_lines)
+                changed.append(rel)
+        except OSError as e:
+            failed.append((fp, e))
+    _wipe_report(code_root, dry_run, deleted, changed, failed)
+    return len(failed)
+
+
+def _wipe_report(code_root, dry_run, deleted, changed, failed):
+    # implements: REQ-INIT-1161
+    """What `_wipe` did, or with `dry_run` would do: every path, then a count."""
+    def rel(p):
+        return os.path.relpath(p, code_root).replace(os.sep, "/")
+    if dry_run:
+        print("wipe --dry-run: nothing is written.")
+        for p in deleted:
+            print("  would delete " + rel(p))
+        for r in changed:
+            print("  would strip tags from " + r)
+    for path, err in failed:
+        print("wipe: could not change {}: {}".format(rel(path), err))
+    done = ("would delete", "would strip") if dry_run else ("deleted", "stripped")
+    print("wipe{}: {} {} requirement file(s), {} tags from {} source file(s)"
+          "{}.".format(" --dry-run" if dry_run else "", done[0], len(deleted),
+                       done[1], len(changed),
+                       ", {} failed".format(len(failed)) if failed else ""))
 
 
 
@@ -248,8 +271,11 @@ def _ignore_rendered_map(code_root, reqs_dir):
     path = os.path.join(code_root, ".gitignore")
     text = ""
     if os.path.exists(path):
-        with open(path, encoding="utf-8") as f:
+        with open(path, encoding="utf-8", errors="surrogateescape") as f:
             text = f.read()
+    if "\0" in text or text.startswith(("\udcff\udcfe", "\udcfe\udcff")):
+        print("note: .gitignore is UTF-16, left as it is - add " + entry)
+        return False
     if {entry, "/" + entry} & {ln.strip() for ln in text.splitlines()}:
         return False
     with open(path, "a", encoding="utf-8") as f:
@@ -331,14 +357,70 @@ def _init_site(ws, code_root):
         print("note: site step skipped ({}).".format(e))
 
 
-def cmd_init(reqs_dir, code_root, wipe=False, no_site=False, minimal=False):
+# What a person pastes into the file their assistant reads. `<ID>` keeps each
+# line from reading as a tag wherever it is pasted.
+ASSISTANT_BLOCK = (
+    "Before you finish, run `python {e} gate --full` and fix every error.",
+    "Before changing a requirement's code, read it: `python {e} gate --show <ID>`.",
+    "Tag code with an `implements: <ID>` comment, and its test with `tested-by: <ID>`.",
+    "Never set `status: confirmed`: a person confirms a requirement.",
+)
+
+
+def _print_assistant_block(code_root):
+    # implements: ARCH-INIT-012  # implements: REQ-INIT-1132
+    """The instructions for an assistant that does not load the skill, such
+    as Copilot's chat: printed, never written, since that file is the
+    repository's own (ADR-0084). The engine path is the one this repository
+    runs; one outside it is named bare, as it cannot be committed."""
+    try:
+        rel = os.path.relpath(os.path.join(ENGINE_DIR, "reqmap.py"), code_root)
+    except ValueError:          # Windows: another drive has no relative form
+        rel = ".."
+    engine = "reqmap.py" if rel.startswith("..") else rel.replace(os.sep, "/")
+    print("\nFor Copilot or another assistant, paste into "
+          ".github/copilot-instructions.md or AGENTS.md:")
+    for line in ASSISTANT_BLOCK:
+        print("  - " + line.format(e=engine))
+
+
+def _wipe_flags(wipe, dry_run, apply_it):
+    # implements: REQ-INIT-1161
+    """None when the wipe flags agree, else exit 2 after saying why. A bare
+    `--wipe` still wipes, and says on stderr that v9.0.0 makes it a preview."""
+    if (dry_run or apply_it) and not wipe:
+        print("usage: reqmap init --wipe [--dry-run | --apply] "
+              "(--dry-run and --apply act on a wipe and need --wipe)")
+        return 2
+    if dry_run and apply_it:
+        print("usage: reqmap init --wipe [--dry-run | --apply] (one of the two)")
+        return 2
+    if wipe and not dry_run and not apply_it:
+        print("note: from v9.0.0 `init --wipe` alone only previews; pass "
+              "`--apply` to keep deleting.", file=sys.stderr)
+    return None
+
+
+def cmd_init(reqs_dir, code_root, wipe=False, no_site=False, minimal=False,
+             dry_run=False, apply_it=False):
     # implements: ARCH-INIT-012  # implements: REQ-INIT-861
     """First-use bootstrap for a fresh repo: create requirements/, seed
     a minimal .reqmapignore (idempotent — never clobbers an existing
     one), draft requirements from existing code, build the lock + map,
     then print guided next steps. Pass wipe=True (--wipe flag) for a
     hard reset: all non-generated requirement files are deleted and
-    membership tags stripped from source before re-extracting."""
+    membership tags stripped from source before re-extracting. With
+    dry_run (--wipe --dry-run) it lists what the wipe would change and
+    stops before writing anything, scaffolding included; apply_it
+    (--wipe --apply) is the spelling that still deletes after v9.0.0."""
+    bad_flags = _wipe_flags(wipe, dry_run, apply_it)
+    if bad_flags is not None:
+        return bad_flags
+    if dry_run:  # implements: REQ-INIT-1161
+        if not os.path.exists(os.path.join(code_root, ".reqmapignore")):
+            print("note: no .reqmapignore yet. A real run seeds one before "
+                  "wiping, so it may strip fewer files than listed here.")
+        return 1 if _wipe(reqs_dir, code_root, dry_run=True) else 0
     created = []
     if not os.path.isdir(reqs_dir):
         os.makedirs(reqs_dir, exist_ok=True)
@@ -357,8 +439,11 @@ def cmd_init(reqs_dir, code_root, wipe=False, no_site=False, minimal=False):
         created.append(".gitignore entry for _map.html")
     release_notes = ([] if minimal else
                      _seed_plan_files(code_root, reqs_dir, created))
-    if wipe:
-        _wipe(reqs_dir, code_root)
+    if wipe and _wipe(reqs_dir, code_root):  # implements: REQ-INIT-1161
+        print("wipe: stopped before re-extracting, so no draft is written "
+              "over a half-wiped corpus. Fix the paths above and run "
+              "`init --wipe` again.")
+        return 1
     print("Bootstrapping draft requirements from existing code...\n")
     cmd_extract(Workspace(load_requirements(reqs_dir),
                           scan_members(code_root, reqs_dir),
@@ -390,6 +475,7 @@ def cmd_init(reqs_dir, code_root, wipe=False, no_site=False, minimal=False):
           "most important first.")
     print("Then wire the gate: add `python scripts/reqmap.py gate` to "
           "your pre-commit hook.")
+    _print_assistant_block(code_root)
     # `init` drafts the three rungs only for code it EXTRACTED, and it
     # extracts only untagged files (ARCH-EXTRACT-008). On a repo that
     # already carries membership tags it therefore proposes nothing

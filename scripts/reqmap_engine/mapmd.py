@@ -3,7 +3,7 @@ import os, re
 
 from . import MAP_ENGINE_VERSION, config as cfg
 from .mapjson import _utf8_safe
-from .model import ENFORCED, RISK_ADVICE, _area_of
+from .model import RISK_ADVICE, _area_of
 from .risk import _risk_signals
 
 
@@ -178,15 +178,16 @@ def _mermaid_req_to_code(data):
         rid = n["id"]
         sid = _safe_id(rid)
         lines.append('  {}["{}"]'.format(sid, _node_label(n)))
+        # red is the gate's own verdict, read from the one signal source: an
+        # enforced requirement with no `implements:` member (tested-by-only
+        # included), never a need/aggregate. An untagged baseline/draft or an
+        # exempt layer is expected, so it renders muted grey, not red.
+        if "unimplemented" in _risk_signals(n):
+            lines.append("  style {} fill:#fee,stroke:#c66".format(sid))
+        elif not n["members"]:
+            lines.append(
+                "  style {} fill:#eee,stroke:#bbb,color:#888".format(sid))
         if not n["members"]:
-            # enforced-but-unlinked is a real gap (red); a baseline/draft not
-            # yet tagged is expected, so render it muted grey rather than
-            # alarming red
-            if n.get("status") in ENFORCED:
-                lines.append("  style {} fill:#fee,stroke:#c66".format(sid))
-            else:
-                lines.append(
-                    "  style {} fill:#eee,stroke:#bbb,color:#888".format(sid))
             continue
         # group by role+file, compute min/max line numbers
         groups = {}
@@ -347,7 +348,7 @@ def render_md(data, reqs_dir):
     JavaScript."""
     out = os.path.join(reqs_dir, "_map.md")
     os.makedirs(reqs_dir, exist_ok=True)
-    with open(out, "w", encoding="utf-8") as f:
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write(_utf8_safe(_build_md_text(data)))
     return out
 

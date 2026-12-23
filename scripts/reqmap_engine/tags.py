@@ -166,7 +166,7 @@ def _strip_py_strings(s):
             q = s[i:i+3]
             out.append('   ')    # mask the opening delimiter
             i += 3
-            j = s.find(q, i)
+            j = _triple_end(s, q, i)
             if j == -1:
                 out.append(' ' * (n - i))
                 return ''.join(out), q
@@ -184,13 +184,22 @@ def _strip_py_strings(s):
     return ''.join(out), None
 
 
+JS_EXTS = (".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs")
+_TRIPLE_END_RE = {q: re.compile(r"\\.|" + q) for q in ('"""', "'''")}
+
+
+def _triple_end(s, q, i):  # implements: REQ-SCAN-992
+    """Index of the closing `q` from `i`, or -1; escaped quotes never close, raw or not."""
+    return next((m.start() for m in _TRIPLE_END_RE[q].finditer(s, i) if m.group() == q), -1)
+
+
 def _close_triple_quote(s, in_triple):
     # implements: ARCH-SCAN-002  # implements: REQ-SCAN-908
     # implements: REQ-SCAN-992
     """(remaining_text, still_open) for a line continuing a triple-quoted string
     opened on a previous line: None remaining when `in_triple` does not close
     here."""
-    idx = s.find(in_triple)
+    idx = _triple_end(s, in_triple, 0)
     if idx == -1:
         return None, in_triple
     return s[idx + len(in_triple):], None
@@ -215,8 +224,10 @@ def _visible_lines(fp, lines):
     code — those lines are not yielded at all. `<!-- implements: X -->` outside
     any such zone is a valid tag position and is yielded. PY: a triple-quoted
     string (state carried across lines) and single-line string literals are
-    blanked. Comments are kept — `code()  # implements: X` is a real tag.
-    Anything else: yielded unchanged.
+    blanked. JS/TS: quoted strings, template and regex literals are blanked to
+    the end of their line; a block comment's state is carried. Comments are
+    kept — `code()  # implements: X` is a real tag.
+    C/C++ literals are blanked in place. Other languages pass through.
     
     Backtick spans are deliberately NOT stripped here. The callers disagree on
     that (see `_extract_coverage`), and folding it in would hide a difference
@@ -224,8 +235,7 @@ def _visible_lines(fp, lines):
     """
     ext = os.path.splitext(fp)[1].lower()
     if ext in PROSE_EXTS:
-        # None = not fenced; else the opening fence string e.g. "```"
-        fence = None
+        fence = None   # not fenced; else the state `_fence_transition` returned
         for i, raw in enumerate(lines, 1):
             s = raw.rstrip("\n\r")
             # Markdown indented code block (>=4 spaces / tab): treat as code so
@@ -234,13 +244,12 @@ def _visible_lines(fp, lines):
             # Checked BEFORE fence detection. HTML has no indented-code concept,
             # so the guard is Markdown-only — an indented tag comment in HTML
             # stays valid.
-            if ext == ".md" and (s.startswith("    ") or s.startswith("\t")):
+            if (ext == ".md" and s.startswith(("    ", "\t"))
+                    and not (fence and fence[1] >= 0
+                             and re.match(r" {0,%d}\S" % (fence[2] + 3), s.expandtabs(4)))):
                 continue
-            stripped = s.lstrip()
-            fence, is_marker = _fence_transition(stripped, fence)
-            if is_marker:
-                continue
-            if fence is None:
+            fence, is_marker = _fence_transition(s, fence)
+            if fence is None and not is_marker:
                 yield i, s
 
     elif ext == ".py":
@@ -248,10 +257,24 @@ def _visible_lines(fp, lines):
         for i, raw in enumerate(lines, 1):
             s = raw.rstrip("\n\r")
             if in_triple is not None:
-                s, in_triple = _close_triple_quote(s, in_triple)
+                rest, in_triple = _close_triple_quote(s, in_triple)
+                s = None if rest is None else rest.rjust(len(s))
             if s is None:
                 continue
             s, in_triple = _strip_py_strings(s)
+            yield i, s
+
+    elif ext in _C_SOURCE_EXTS or ext == ".inl":
+        from .bracedefs import c_visible
+        text = "\n".join(line.rstrip("\n\r") for line in lines)
+        if lines:
+            yield from enumerate(c_visible(text).split("\n"), 1)
+
+    elif ext in JS_EXTS:
+        from .jsmask import strip_js_strings  # only when a JS/TS file is read
+        in_comment = False
+        for i, raw in enumerate(lines, 1):
+            s, in_comment = strip_js_strings(raw.rstrip("\n\r"), in_comment)
             yield i, s
 
     else:
@@ -259,12 +282,14 @@ def _visible_lines(fp, lines):
             yield i, raw.rstrip("\n\r")
 
 
-def _scan_file_tags(fp, lines=None):
+def _scan_file_tags(fp, lines=None, rel=None, visible=None):
     # implements: ARCH-SCAN-002  # implements: REQ-SCAN-908
     """Membership tags in one file as [[role, cap, line], ...], or None on read
     error.
     
-    `lines` lets a caller that has already read the file hand the content over,
+    `rel` is the repo-relative path, what the `auto` role judges "test file"
+    by: an absolute `fp` would make a clone under a `tests/` folder read as
+    all tests. `lines` lets a caller that has already read the file hand the content over,
     so the single-walk scanner (`scan_all`) reads each file once for all three
     extractors instead of three times. `fp` is still required: the masking rules
     key off its extension. Reading it here when `lines` is None keeps every
@@ -272,7 +297,8 @@ def _scan_file_tags(fp, lines=None):
     
     Which positions count is `_visible_lines`' business; this adds the one rule
     that is its own — a prose backtick span is an example, not a tag — and
-    de-duplicates the same (role, id) pair repeated on one line.
+    de-duplicates the same (role, id) pair repeated on one line. `visible` is
+    `_visible_lines`' output when the caller has already masked the file.
     """
     out = []
     if lines is None:
@@ -282,14 +308,16 @@ def _scan_file_tags(fp, lines=None):
         except OSError:
             return None
     prose = os.path.splitext(fp)[1].lower() in PROSE_EXTS
-    for i, s in _visible_lines(fp, lines):
+    if visible is None:
+        visible = _visible_lines(fp, lines)
+    for i, s in visible:
         if prose:
             s = _BACKTICK_RE.sub("", s)
         seen = set()
         found = _findall_tags(s)
         if cfg.TRACE_TAGS:  # implements: REQ-CUSTOMTRACE-1110
             from .customtrace import custom_tags
-            found += custom_tags(fp, s)
+            found += custom_tags(fp, s, rel)
         for role, cap in found:
             key = (role, cap)
             if key not in seen:
@@ -326,25 +354,50 @@ def classify_prose(rel):
         return "sync_only"
     # Bucket 3 — capability source (prompts/specs/modes and other prose .md).
     return "capability"
-_TEST_DIR_NAMES = {"test", "tests", "spec", "specs", "__tests__", "testing",
-                    "e2e"}
+_TEST_DIR_NAMES = {"test", "tests", "spec", "specs", "__tests__", "testing", "smoke",
+                    "e2e", "unittest", "unittests", "unit_test", "unit_tests"}
 _TEST_FILE_SUFFIXES = (
     "_test.py", "_test.go", "_test.rs", "_spec.rb", ".test.ts", ".test.tsx",
-    ".test.js", ".test.jsx", ".spec.ts", ".spec.tsx", ".spec.js", ".e2e.ts")
+    ".test.js", ".test.jsx", ".spec.ts", ".spec.tsx", ".spec.js", ".e2e.ts",
+    # C/C++: GoogleTest's own `_test.cc` / `_unittest.cc` (REQ-CANDIDATES-1141)
+    "_test.c", "_test.cc", "_test.cpp", "_test.cxx", "_tests.c", "_tests.cc",
+    "_tests.cpp", "_unittest.cc", "_unittest.cpp")
+# A C/C++ file that includes a unit-test framework is a test, whatever its
+# name: `FooTest.cpp` is a CppUTest/GoogleTest habit, but `RamTest.c` is a
+# production self-test in embedded code, so the name alone cannot decide.
+_C_TEST_INCLUDE_RE = re.compile(
+    r'^\s*#\s*include\s*[<"](?:gtest/|gmock/|CppUTest/|CppUTestExt/|catch2/|'
+    r'catch\.hpp|boost/test/|unity\.h|unity_fixture\.h|cmocka\.h|'
+    r'doctest/|doctest\.h)', re.M)
+_C_SOURCE_EXTS = (".c", ".h", ".cc", ".cpp", ".cxx", ".hh", ".hpp", ".hxx")
 
 
-def _is_test_path(rel):
+def _includes_test_framework(path):  # implements: REQ-CANDIDATES-1141
+    """True when a C/C++ file at `path` includes a unit-test framework in
+    its first 16 KB; False for any other file or one that cannot be read."""
+    if not path or not path.lower().endswith(_C_SOURCE_EXTS):
+        return False
+    try:
+        with open(path, encoding="utf-8", errors="ignore") as f:
+            return bool(_C_TEST_INCLUDE_RE.search(f.read(16384)))
+    except OSError:
+        return False
+
+
+def _is_test_path(rel, path=None):
     # implements: ARCH-CANDIDATES-009  # implements: REQ-CANDIDATES-827
     """Test code by convention (a `tests/` segment, `test_*.py`,
-    `*_test.go`, `*.spec.ts`)."""
+    `*_test.go`, `*.spec.ts`, `*_unittest.cc`), or, when the caller can name
+    the file on disk as `path`, a C/C++ file that includes a test framework."""
     parts = rel.replace(os.sep, "/").split("/")
     base = parts[-1]
     if cfg.TEST_FILE_PATTERNS:  # implements: REQ-CUSTOMTRACE-1112
         from .customtrace import matches_test_glob
         if matches_test_glob(rel):
             return True
-    return (any(p in _TEST_DIR_NAMES for p in parts[:-1])
-            or base.startswith("test_") or base.endswith(_TEST_FILE_SUFFIXES))
+    return (any(p.lower() in _TEST_DIR_NAMES for p in parts[:-1])
+            or base.startswith("test_") or base.endswith(_TEST_FILE_SUFFIXES)
+            or _includes_test_framework(path))
 
 
 def tagged_files(members):

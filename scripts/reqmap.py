@@ -19,7 +19,6 @@ import io, json
 from contextlib import redirect_stdout
 
 from reqmap_engine import config as cfg
-from reqmap_engine.audittail import _audit_summary
 from reqmap_engine.candidates import cmd_candidates
 from reqmap_engine.clarify import cmd_clarify
 from reqmap_engine.cliflags import (
@@ -27,8 +26,7 @@ from reqmap_engine.cliflags import (
     _verb_scope
 )
 from reqmap_engine.config import apply_config, load_config
-from reqmap_engine.findings import cmd_findings
-from reqmap_engine.gate import GateMode, cmd_check
+from reqmap_engine.gate import GateMode, cmd_check, demotion_summary
 from reqmap_engine.model import Finding, GateResult
 from reqmap_engine.groups import cmd_decompose_groups
 from reqmap_engine.health import cmd_coverage, cmd_health
@@ -39,8 +37,8 @@ from reqmap_engine.registry import _cli_choices, cmd_gen_integration
 from reqmap_engine.risk import cmd_next
 from reqmap_engine.show import cmd_show
 from reqmap_engine.search import SEARCH_TOP, cmd_search
-from reqmap_engine.similar import _redundant_groups, cmd_similar
-from reqmap_engine.site import _site_default_target, cmd_site
+from reqmap_engine.similar import cmd_similar
+from reqmap_engine.synctail import after_passing_sync
 from reqmap_engine.workspace import Workspace, _is_source_repo
 from reqmap_engine import (
     config, model, parse, sections, acceptance, text, tags, scan,
@@ -112,7 +110,8 @@ def _dispatch_gate(a, ws, code_root, reqs_dir):
         if a.untagged:
             return cmd_coverage(ws, False)
         cmd_health(ws, False, False, headline_only=True)
-        return cmd_next(ws, a.show_all)
+        from reqmap_engine.nextsteps import workspace_flags
+        return cmd_next(ws, a.show_all, flags=workspace_flags(sys.argv[1:]))
     if a.mode_show is not None:
         if not a.mode_show:
             print("usage: reqmap gate --show <ID>"); return 2
@@ -120,6 +119,9 @@ def _dispatch_gate(a, ws, code_root, reqs_dir):
         # the same walk; ws.levels() only re-walks when --cache forced the
         # scan_members-only path (cache is scan_members-only, see scan_all's
         # docstring).
+        if a.history:  # implements: REQ-REVISION-1158
+            from reqmap_engine.revisions import cmd_history
+            return cmd_history(ws, a.mode_show, ws.levels(), a.as_json)
         return cmd_show(ws, a.mode_show, ws.levels(), as_json=a.as_json)
     # The whole verdict, in the order every hook and CI already ran it: link
     # sync + drift + test-link, then requirement readability, then map
@@ -171,6 +173,20 @@ def _dispatch_gate(a, ws, code_root, reqs_dir):
         "" if a.no_map_check else ", map freshness",
         "" if not quiet else " (advice: `gate --full`)"))
     return rc
+def _no_verb(argv):  # implements: REQ-NEXT-1163
+    """True when every argument is a workspace flag or its value: the call
+    that prints the Next block. Any other word still reaches the parser, so
+    a retired verb is refused by name."""
+    it = iter(argv)
+    for tok in it:
+        if tok in ("--root", "--reqs", "--code"):
+            next(it, None)
+        elif tok != "--cache" and tok.partition("=")[0] not in (
+                "--root", "--reqs", "--code"):
+            return False
+    return True
+
+
 def _removed_flag(flag):  # implements: REQ-CMDREGISTRY-1031
     """One stderr line for a flag v8.2.0 removed with its capability (ADR-0047),
     and exit 0: through v8.x the flag is accepted and ignored, as ADR-0037's
@@ -187,6 +203,14 @@ def _dispatch_ask(a, ws):  # implements: REQ-CMDREGISTRY-1031
     reqs, members, reqs_dir = ws.reqs, ws.members, ws.reqs_dir
     if a.mode_i18n:
         return _removed_flag("ask --i18n")
+    if a.mode_mutation is not None:  # implements: REQ-MUTATION-1160
+        if a.mode_bugs or a.mode_design or a.mode_dupes or \
+                a.mode_search is not None or a.mode_review is not None:
+            print("usage: reqmap ask --mutation ID [--max N] [--json] "
+                  "(exactly one mode per call)")
+            return 2
+        from reqmap_engine.mutation import cmd_mutation  # loaded on use only
+        return cmd_mutation(ws, a.mode_mutation, a.mutation_max, a.as_json)
     if a.mode_bugs:  # implements: REQ-BUGS-1120
         from reqmap_engine.bugs import cmd_bugs
         return cmd_bugs(ws.code_root, reqs_dir, a.module, a.prio, a.as_json)
@@ -212,11 +236,12 @@ def _dispatch_ask(a, ws):  # implements: REQ-CMDREGISTRY-1031
                            else cfg.SIMILAR_THRESHOLD,
                            members, top=a.top, as_json=a.as_json)
     print("usage: reqmap ask --search QUERY | --dupes | --design | "
-          "--review [ID] | --bugs")
+          "--review [ID] | --bugs | --mutation ID")
     return 2
-def _dispatch_sync(a, ws, code_root, reqs_dir):
-    """`sync` and its write modes. Returns the exit code."""
-    reqs, members = ws.reqs, ws.members  # commands that take only part of it
+def _sync_write_mode(a, ws):
+    """The exit code of a `sync` write mode (`--retire`, `--release`,
+    `--audit-plan`, `--bug`, `--fix`), or None when none was asked for."""
+    code_root, reqs_dir = ws.code_root, ws.reqs_dir
     if a.mode_retire is not None:
         if not a.mode_retire:
             print("usage: reqmap sync --retire AREA-NAME-NNN [ID ...]")
@@ -237,6 +262,17 @@ def _dispatch_sync(a, ws, code_root, reqs_dir):
     if a.mode_fix is not None:  # implements: REQ-BUGS-1127
         from reqmap_engine.bugclose import cmd_bug_fix
         return cmd_bug_fix(code_root, reqs_dir, a.mode_fix, a)
+    return None
+
+
+def _dispatch_sync(a, ws, code_root, reqs_dir):
+    """`sync` and its write modes. Returns the exit code."""
+    if a.strict:  # implements: REQ-CMDREGISTRY-1162
+        print("note: `sync --strict` is removed in v9.0.0; `gate --strict` "
+              "gives the same verdict.", file=sys.stderr)
+    rc = _sync_write_mode(a, ws)
+    if rc is not None:
+        return rc
     if cfg.bugs_declared(reqs_dir):  # implements: REQ-BUGS-1128
         from reqmap_engine.bugclose import close_from_commits
         close_from_commits(code_root, reqs_dir)
@@ -248,57 +284,63 @@ def _dispatch_sync(a, ws, code_root, reqs_dir):
         cmd_gen_integration(reqs_dir, code_root)
     # rescan + regenerate map + advance the drift baseline (guarded). Members
     # were already scanned above; cmd_check rewrites the lock unless confirmed
-    # drift is detected without --accept-drift, then map regenerates only on
-    # success. `--accept-drift` alone yields True, with a reason the string,
-    # absent False; cmd_check reads all three.
+    # drift is detected without --accept-drift. `--accept-drift` alone yields
+    # True, with a reason the string, absent False; cmd_check reads all three.
+    demoted = []
     rc = cmd_check(ws, True, strict=a.strict,
-                   accept_drift=getattr(a, "accept_drift", False))
+                   accept_drift=getattr(a, "accept_drift", False),
+                   demoted=demoted)
+    # The map is written whatever the verdict: a first check of an existing
+    # repository fails, and that is when its map is read. It carries the
+    # gate's errors, and the exit code stays the gate's.  # implements: REQ-CHECK-1133
+    cmd_map(ws, code_root, history=getattr(a, "history", False))
     if rc == 0:
-        cmd_map(ws, code_root)
-        # Everything derived is rebuilt in one place: there is no state of the
-        # world in which regenerating the map but not the findings digest, the
-        # presentation page or (in this repository) the generated integration
-        # artifacts is what the caller wanted. Each step below is a no-op when
-        # its target does not exist. `map` already refreshes an existing digest;
-        # this is the create path, kept opt-in so a consumer repo never gains a
-        # file it did not ask for.
-        if a.findings and not os.path.exists(
-                os.path.join(reqs_dir, "_findings.md")):
-            cmd_findings(reqs, reqs_dir, raw=False)
-        # implements: ARCH-SITE-026 — an explicit --attach page is scaffolded
-        # when absent; the default docs/architecture.html only if it exists
-        # and already carries an engine region.
-        page = a.attach or _site_default_target(code_root)
-        if page and (a.attach or os.path.isfile(page)):
-            cmd_site(ws, code_root, attach=page, regions=["nav", "stats"],
-                     refresh_only=not a.attach)
-        # Deliberately here and not in cmd_check: `gate` runs on every commit
-        # via the hook, and a corpus-shape advisory there is noise on work that
-        # is already correct. `sync` is the moment the corpus was just
-        # rewritten, which is when
-        # a newly-minted duplicate appears.  # implements: REQ-REDUNDANCY-058
-        _dups = _redundant_groups(reqs)
-        if _dups:
-            print("info  {} group(s) of requirements share an identical "
-                  "contract ({} could be folded away) — run `reqmap.py "
-                  "gate --risk` to see them"
-                  .format(len(_dups), sum(len(g) - 1 for g in _dups)))
-        # Everything the engine can discover, named in one place at the moment
-        # the corpus was just rewritten. `sync` regenerates what is derived;
-        # until now it said nothing about what is WRONG beyond the gate, so a
-        # repo could sync for months without ever meeting `dupes`, `design`, the
-        # exemption list or the
-        # fact that its corpus is flat.  # implements: REQ-AUDIT-973
-        _audit_summary(reqs, members, reqs_dir, code_root)
+        after_passing_sync(a, ws)
     else:
-        # The lock may still have advanced above (it is written unless CONFIRMED
-        # drift was refused), while the map was not regenerated — the two then
-        # disagree, `gate` passes locally, and CI fails on `map --check`. Say so
-        # where it happens instead of leaving the reader to infer it.
-        print("sync: gate failed — the map was NOT regenerated. Fix the "
-              "errors above and re-run `sync`, or run `map` explicitly.",
+        # Only the map is rebuilt on a failing gate; the findings digest, the
+        # site page and the advisories wait for a passing one.
+        # implements: REQ-CHECK-1133
+        print("sync: gate failed — the map was written with the errors above "
+              "in it; fix them and re-run `sync` to rebuild the rest.",
               file=sys.stderr)
+    if demoted:  # implements: REQ-PROMOTE-974 — the last line, not lost above
+        print(demotion_summary(demoted))
     return rc
+def _force_utf8():
+    """UTF-8 on stdout and stderr, whatever the console's codepage."""
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding="utf-8")
+        except (AttributeError, ValueError, OSError):
+            pass
+
+
+def _dispatch_clarify(a, ws):
+    """`clarify`, `clarify --decompose` and `clarify --levels`."""
+    if a.decompose:
+        if a.arg and a.arg not in ws.reqs:
+            print("no requirement with id {}".format(a.arg)); return 1
+        # Two seams, tried in order. A requirement whose Description carries
+        # bold group labels is split along THOSE — the author already drew
+        # the lines, and the children are the code rung a tagged corpus
+        # otherwise cannot reach. Only a requirement with no groups falls
+        # through to the older clause-level path, which scaffolds one draft
+        # per over-long clause and never edits the parent.
+        rc = cmd_decompose_groups(ws, only=a.arg or None,
+                                  apply_it=a.do_apply,
+                                  code_root=ws.code_root)
+        if rc is not None:
+            return rc
+        return cmd_lint(ws, strict=False, decompose=True,
+                        only=a.arg or None)
+    if a.levels:
+        # the retrofit ADR-0030 leaves out: `init` mints the rungs only for
+        # the drafts it extracts, so a corpus that was already tagged has no
+        # path to the axis. Human-invoked on purpose, and never on `sync`.
+        return cmd_levels(ws, apply_it=a.do_apply, only=a.arg or None)
+    return cmd_clarify(ws.reqs, a.arg, as_json=a.as_json)
+
+
 def main():
     """Parse the command line, load the workspace once, and dispatch to the
     verb. Returns the process exit code."""
@@ -315,12 +357,8 @@ def main():
     # the gate on an encoding error, not a real violation. Force UTF-8 so no
     # caller has to remember `-X utf8`. Guarded: reconfigure() is Python 3.7+
     # and may be absent on exotic streams.
-    for _stream in (sys.stdout, sys.stderr):
-        try:
-            _stream.reconfigure(encoding="utf-8")
-        except (AttributeError, ValueError, OSError):
-            pass
-    if not sys.argv[1:] or {"-h", "--help"} & set(sys.argv[1:]):
+    _force_utf8()
+    if _no_verb(sys.argv[1:]) or {"-h", "--help"} & set(sys.argv[1:]):
         from reqmap_engine.usage import intercept
         return intercept(sys.argv[1:])
     ap = _build_parser()
@@ -355,7 +393,8 @@ def main():
     if a.cmd == "init" and not a.plan:
         from reqmap_engine.init import cmd_init  # only on init (ADR-0053)
         return cmd_init(reqs_dir, code_root, wipe=a.wipe,
-                        no_site=a.no_site, minimal=a.minimal)
+                        no_site=a.no_site, minimal=a.minimal,
+                        dry_run=a.dry_run, apply_it=a.do_apply)
 
     # One walk for the commands that need coverage too (gate/sync); the rest
     # only ever asked for members. --cache stays on scan_members, the only
@@ -372,28 +411,8 @@ def main():
     if a.cmd == "sync":
         return _dispatch_sync(a, ws, code_root, reqs_dir)
     if a.cmd == "clarify":
-        if a.decompose:
-            if a.arg and a.arg not in ws.reqs:
-                print("no requirement with id {}".format(a.arg)); return 1
-            # Two seams, tried in order. A requirement whose Description carries
-            # bold group labels is split along THOSE — the author already drew
-            # the lines, and the children are the code rung a tagged corpus
-            # otherwise cannot reach. Only a requirement with no groups falls
-            # through to the older clause-level path, which scaffolds one draft
-            # per over-long clause and never edits the parent.
-            rc = cmd_decompose_groups(ws, only=a.arg or None,
-                                      apply_it=a.do_apply,
-                                      code_root=code_root)
-            if rc is not None:
-                return rc
-            return cmd_lint(ws, strict=False, decompose=True,
-                            only=a.arg or None)
-        if a.levels:
-            # the retrofit ADR-0030 leaves out: `init` mints the rungs only for
-            # the drafts it extracts, so a corpus that was already tagged has no
-            # path to the axis. Human-invoked on purpose, and never on `sync`.
-            return cmd_levels(ws, apply_it=a.do_apply, only=a.arg or None)
-        return cmd_clarify(ws.reqs, a.arg, as_json=a.as_json)
+        return _dispatch_clarify(a, ws)
+
 
 def _pipe_closed():  # implements: ARCH-PIPE-046
     """The reader (`| head`) stopped listening: point stdout at the null
@@ -458,7 +477,8 @@ _LAZY_MODULES = ("retire", "retireapply", "review", "mcp", "audit", "design",
                  "design_python", "design_brace", "design_report", "usage",
                  "plandrift", "planschema", "release",
                  "testgaps", "init", "levelshape", "watch", "todoparse",
-                 "draftquestions", "auditrun", "customtrace", "bugs", "bugclose")
+                 "draftquestions", "auditrun", "customtrace", "bugs", "bugclose",
+                 "bugreqs", "sourcerows", "revisions", "mutation", "nextsteps")
 
 
 def __getattr__(name):

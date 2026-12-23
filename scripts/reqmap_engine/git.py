@@ -3,7 +3,7 @@ import os, re, subprocess
 
 
 
-def _git(args, cwd=None, timeout=10):
+def _git(args, cwd=None, timeout=10, stdin=None):
     # implements: ARCH-GITRUN-067  # implements: REQ-GITRUN-993
     """Run one git command; return its stdout, or None when git could not
     answer.
@@ -30,11 +30,19 @@ def _git(args, cwd=None, timeout=10):
     UTF-8 must surface as None (fall back to the full, safe answer),
     never as a replacement character that silently fails to match a real
     file.
+
+    With `stdin` (text, sent as UTF-8) the answer is BYTES: a batch reader
+    such as `cat-file --batch` counts its object sizes in bytes, so its
+    output is cut before it is decoded.
     """
+    # implements: REQ-REVISION-1159
+    binary = stdin is not None
     try:
-        r = subprocess.run(["git"] + list(args), cwd=cwd or None,
-                           capture_output=True, text=True,
-                           encoding="utf-8", timeout=timeout)
+        r = subprocess.run(["git", "-c", "core.quotePath=false"] + list(args), cwd=cwd or None,
+                           input=stdin.encode("utf-8") if binary else None,
+                           capture_output=True, text=not binary,
+                           encoding=None if binary else "utf-8",
+                           timeout=timeout)
     except Exception:
         return None
     return r.stdout if r.returncode == 0 else None

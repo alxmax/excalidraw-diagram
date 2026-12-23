@@ -71,8 +71,10 @@ def _drift_rule(ctx):
     for rid, r in ctx.reqs.items():
         h, old = ctx.new_lock[rid], ctx.lock.get(rid)
         if old and old != h and r["meta"].get("status") == "confirmed":
+            # the whole member set: `--since` narrows which requirements are
+            # reported, never the fact of where a drifted one's code lives
             locs = [f"{fp}:{ln}"
-                    for (_role, fp, ln) in ctx.members.get(rid, [])]
+                    for (_role, fp, ln) in ctx.full_members.get(rid, [])]
             where = (", ".join(locs) if locs
                      else "no members tagged — add an implements: tag")
             deps_of = sorted(ctx.dependents.get(rid, ()))

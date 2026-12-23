@@ -6,6 +6,7 @@ The page carries its renderer by default — the vendored runtime from `assets.p
 inlined, so it opens with no network at all. `offline=False` links the unpkg CDN
 instead, which keeps the page around 100 KB but needs a connection on first open."""
 
+import html
 import json
 import os
 import re
@@ -39,13 +40,14 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
        border-radius:6px;background:#fff;cursor:pointer}
   #bar button:hover,#regions button:hover{background:#f1f3f5}
   #app{flex:1;min-height:0}
+  @media (max-width:800px){#bar small{display:none}}
   #fallback{display:none;padding:2rem;color:#495057;max-width:640px;margin:0 auto;line-height:1.6}
   #fallback code{background:#f1f3f5;padding:.1rem .3rem;border-radius:4px}
 </style>
 </head>
 <body>
 <div id="bar">
-  <b>__TITLE__</b>
+  <b id="name">__TITLE__</b>
   <small>· Excalidraw scene</small>
   <span class="sp"></span>
   <button id="edit">✎ Edit</button>
@@ -71,6 +73,7 @@ __RUNTIME__
 const PAGE = document.documentElement.cloneNode(true);
 for (const own = PAGE.querySelector("#page"); own.nextSibling;) own.nextSibling.remove();
 const SCENE = JSON.parse(document.getElementById("scene").textContent);
+const NAME = document.getElementById("name").textContent;
 // The page opens for looking: a drag pans and the wheel zooms, and Edit turns the tools on.
 // It is still an editor, so the file it hands back is the scene as it stands now:
 // the live elements when the renderer is up, the embedded scene only when it is not.
@@ -98,10 +101,10 @@ function save(text, type, name){
   if (api) saved = window.ExcalidrawLib.getSceneVersion(api.getSceneElements());
   edited = false;
 }
-function download(){ save(current(), "application/json", "__TITLE__.excalidraw"); }
+function download(){ save(current(), "application/json", NAME + ".excalidraw"); }
 function saveHtml(){
   PAGE.querySelector("#scene").textContent = current().replace(/</g, "\\\\u003c");
-  save("<!DOCTYPE html>\\n" + PAGE.outerHTML, "text/html", "__TITLE__.html");
+  save("<!DOCTYPE html>\\n" + PAGE.outerHTML, "text/html", NAME + ".html");
 }
 document.getElementById("dl").onclick = download;
 document.getElementById("html").onclick = saveHtml;
@@ -151,8 +154,10 @@ function regionButtons(elements){
     bar.appendChild(b);
   };
   add("Whole scene", "Whole scene", () => show(api.getSceneElements(), true));
-  for (const h of heads)       // the heading up to its aside: "2 - USE   (left -> right)"
-    add(h.text.split(/\\s{2,}|\\n|[(:]/)[0].trim() || h.text, h.text, () => showRegion(h.id));
+  for (const h of heads) {     // the heading up to its aside: "2 - USE   (left -> right)"
+    const short = h.text.split(/\\s{2,}|\\n|[(:]/)[0].trim();
+    add(/\\p{L}/u.test(short) ? short : h.text, h.text, () => showRegion(h.id));   // "3: USE" stays whole
+  }
 }
 
 // The wheel zooms about the cursor. Over a menu it scrolls the menu, and with a modifier
@@ -176,7 +181,7 @@ window.addEventListener("load", function(){
     const initialData = {
       elements: SCENE.elements,
       files: SCENE.files,
-      appState: { viewBackgroundColor: SCENE.appState.viewBackgroundColor },
+      appState: { viewBackgroundColor: (SCENE.appState || {}).viewBackgroundColor },
       scrollToContent: true
     };
     const render = () => root.render(window.React.createElement(E.Excalidraw, {
@@ -275,7 +280,7 @@ def html_page(title, scene, offline=None):
               file=sys.stderr)
         offline = False
     # `<` as an escape, or a label that spells </script> would end the script early.
-    parts = {"TITLE": title, "RUNTIME": _runtime(offline),
+    parts = {"TITLE": html.escape(title), "RUNTIME": _runtime(offline),
              "SCENE": json.dumps(scene).replace("<", "\\u003c")}
     # One pass, so a placeholder occurring inside a substituted value (a scene that
     # spells __RUNTIME__ in a label, say) is left alone instead of being expanded.

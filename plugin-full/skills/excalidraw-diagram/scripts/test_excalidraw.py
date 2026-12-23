@@ -717,7 +717,7 @@ import ast as _ast
 try:
     _STDLIB = set(sys.stdlib_module_names)   # Python 3.10+
 except AttributeError:
-    _STDLIB = {"json", "math", "os", "random", "sys", "time", "re", "io", "typing",
+    _STDLIB = {"json", "math", "os", "random", "sys", "time", "re", "html", "io", "typing",
                "itertools", "functools", "collections", "dataclasses", "pathlib",
                "argparse", "subprocess", "tempfile", "unittest", "glob", "runpy",
                "datetime", "hashlib", "textwrap", "string", "copy", "enum", "base64",
@@ -1673,6 +1673,15 @@ class CasesOfflineViewer(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-854
             page = html_page("demo", self.SCENE)
         self.assertIn(assets.CDN, page)
         self.assertIn("WARNING [viewer]", err.getvalue())
+
+    def test_a_title_cannot_break_the_page(self):  # verifies: REQ-EXCALIDRAW-854#CASE-6
+        page = html_page('a "b" <i>', self.SCENE, offline=False)
+        self.assertIn('<b id="name">a &quot;b&quot; &lt;i&gt;</b>', page)
+        self.assertNotIn('a "b"', page)                 # never pasted into the script raw
+
+    def test_a_scene_without_app_state_still_opens(self):  # verifies: REQ-EXCALIDRAW-854#CASE-7
+        self.assertIn("(SCENE.appState || {}).viewBackgroundColor",
+                      html_page("demo", {"elements": []}, offline=False))
 
     def test_a_label_cannot_end_the_script(self):  # verifies: REQ-EXCALIDRAW-854#CASE-5
         scene = dict(self.SCENE, elements=[{"type": "text", "text": "</script><!--<script>"}])

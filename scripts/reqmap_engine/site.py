@@ -29,7 +29,9 @@ def _inject_region(html, name, inner, anchor="<body>"):
     first `anchor`; anchor absent too -> append. Only the marked block is
     written; surrounding (authored) bytes are untouched."""
     open_m, close_m = _region_markers(name)
-    block = open_m + "\n" + inner + "\n" + close_m
+    eol = re.search(r"\r\n|\r|\n", html)
+    nl = eol.group() if eol else "\n"
+    block = open_m + nl + inner + nl + close_m
     # the close that belongs to THIS open (searched after it): a stray close
     # before the open would otherwise append a duplicate block on every re-run
     i = html.find(open_m)
@@ -44,8 +46,8 @@ def _inject_region(html, name, inner, anchor="<body>"):
     a = m.end() if m else html.find(anchor)
     if a != -1:
         a += 0 if m else len(anchor)
-        return html[:a] + "\n" + block + html[a:]
-    return html + "\n" + block
+        return html[:a] + nl + block + html[a:]
+    return html + nl + block
 
 
 def _extract_region(html, name):  # implements: ARCH-SITE-026
@@ -195,8 +197,13 @@ def cmd_site(ws, root=".", attach=None, regions=None, refresh_only=False):
     map_ok = os.path.isfile(os.path.join(page_dir, "map.html"))
     ctx = _site_context_from_data(data, repo_url=repo_url, map_ok=map_ok)
     if os.path.isfile(attach):
-        with open(attach, encoding="utf-8") as f:
-            html = f.read()
+        try:
+            with open(attach, encoding="utf-8", newline="") as f:
+                html = f.read()
+        except UnicodeDecodeError:
+            if not refresh_only:
+                print("site: {} is not UTF-8, left unchanged".format(attach))
+            return 0
         if refresh_only and "<!--##REQMAP:" not in html:
             return 0
         mode = "refreshed"
@@ -211,7 +218,7 @@ def cmd_site(ws, root=".", attach=None, regions=None, refresh_only=False):
     for name in regions:
         if name in SITE_REGIONS:
             html = _inject_region(html, name, _render_region(name, ctx))
-    with open(attach, "w", encoding="utf-8") as f:
+    with open(attach, "w", encoding="utf-8", newline="") as f:
         f.write(html)
     print("{} {} (regions: {})".format(mode, attach, ",".join(regions)))
     return 0

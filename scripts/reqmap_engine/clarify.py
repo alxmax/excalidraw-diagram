@@ -2,9 +2,10 @@
 import json, re
 
 from . import MAP_ENGINE_VERSION, config as cfg
+from .acceptance import _acc_blocks
 from .lintrules import _count_ac, _over_scoped
-from .sections import ACCEPTANCE_LABELS, CONTRACT_LABELS, _from_any
-from .text import _bullets, _ellipsis, _req_title, _section_raw
+from .sections import CONTRACT_LABELS, _from_any
+from .text import _bullets, _ellipsis, _req_title
 
 
 def blocking_question_rules(reqs):  # implements: REQ-CLARIFY-975
@@ -52,6 +53,16 @@ _CLARIFY_DELEGATES_RE = re.compile(
     r"\]\](?:\s+details the behaviou?r)?\s*\.?\s*$")
 
 
+def _own_clauses(clauses):
+    # implements: ARCH-CLARIFY-062  # implements: REQ-CLARIFY-956
+    # implements: REQ-REVIEW-906
+    """The clauses whose cases live in this requirement. A clause that
+    hands its cases to another requirement is proved there, so no
+    clause-against-case count holds it — `clarify` and `ask --review`
+    both count through this one predicate."""
+    return [c for c in clauses if not _CLARIFY_DELEGATES_RE.search(c)]
+
+
 # Every case of ARCH-SEARCH-036 described its input as prose to be matched:
 # terms that match, terms that do not, terms that tokenize to nothing, more
 # matches than --top. The author varied the QUALITY of one kind of input and
@@ -64,7 +75,8 @@ CLARIFY_MONOCULTURE_SHARE = 0.75
 CLARIFY_DOMAIN_SHARE = 0.10
 # ...but "common across the corpus" needs a corpus to be common in
 CLARIFY_DOMAIN_MIN = 30
-_GIVEN_RE = re.compile(r"^\s+Given\s+(.*)$", re.M)
+# a Given inside one case's folded text, up to the next Given, When or Then
+_GIVEN_RE = re.compile(r"(?<![\w-])Given\s+(.*?)(?=\s+(?:Given|When|Then)\s|$)")
 _CLARIFY_ARTICLES = frozenset((
     "a", "an", "the", "one", "two", "three", "no", "any", "some", "its",
     "their", "new", "old", "same", "other", "first", "second", "empty",
@@ -87,11 +99,17 @@ def _given_head(text):
     return ""
 
 
+def _case_texts(body):
+    # implements: ARCH-CLARIFY-062  # implements: REQ-CLARIFY-956
+    """Each case's text as `_acc_blocks` folds it — a `CASE-N` block, a
+    legacy bullet, or the atomic `Scenario:` — so every question reads
+    the cases the count counts."""
+    return [b["text"] for b in _acc_blocks(body)]
+
+
 def _given_heads(body):
-    return [h for h in (_given_head(g) for g in
-                        _GIVEN_RE.findall(
-                            _from_any(_section_raw, body,
-                                      ACCEPTANCE_LABELS) or ""))
+    return [h for h in (_given_head(g) for t in _case_texts(body)
+                        for g in _GIVEN_RE.findall(t))
             if h]
 
 
@@ -122,6 +140,7 @@ def _domain_heads(reqs):
 # so were 9 of 20 `clause-without-case` ones, 7 real (ADR-0075).
 # implements: REQ-CLARIFY-1100
 CLARIFY_BASIS = {
+    "boundary-case": "wording",
     "no-contract": "structure", "no-cases": "structure",
     "clause-without-case": "wording", "over-scoped": "count",
     "vague-term": "wording", "ambiguous-actor": "wording",
@@ -224,6 +243,40 @@ def _monoculture_question(body, reqs, domain):
     return []
 
 
+# Only compare a named threshold with observations in the same unit.
+# Two sides in the cases are evidence to ask about equality. A number
+# by itself, or a time in a different unit, is not.
+_MEASURE = r"(?<![\w.,+-])(\d{1,12})[ \t]*(ms|s|us|µs|Hz|bytes|km/h)(?![\w/])"
+_BOUNDARY = re.compile(
+    r"(?:[<>]=?|[≤≥]|\b(?:at least|at most|above|below|more than|less than)\b)"
+    r"[ \t]*" + _MEASURE)
+_OBSERVED = re.compile(_MEASURE)
+
+
+def _boundary_questions(clauses, cases):  # implements: REQ-CLARIFY-1164
+    """Ask once per bracketed threshold, citing its original clause."""
+    values, asked = {}, set()
+    for number, unit in _OBSERVED.findall(cases):
+        values.setdefault(unit, set()).add(int(number))
+    for index, clause in enumerate(clauses, 1):
+        if _CLARIFY_DELEGATES_RE.search(clause):
+            continue
+        for number, unit in _BOUNDARY.findall(re.sub(r"`[^`]*`", " ", clause)):
+            n = int(number)
+            seen = values.get(unit, set())
+            if not seen or n in seen or (n, unit) in asked or not min(seen) < n < max(seen):
+                continue
+            asked.add((n, unit))
+            lo = max(x for x in seen if x < n)
+            hi = min(x for x in seen if x > n)
+            yield _clarify_item(
+                "boundary-case", "advisory", "clause {}".format(index), clause,
+                "The cases mention {} {} and {} {}. What should happen at exactly "
+                "{} {}?".format(lo, unit, hi, unit, n, unit),
+                "If these values refer to the same input, add a case at the threshold "
+                "with the expected result.")
+
+
 def _clarify_questions(rid, r, reqs=None, domain=None):
     # implements: ARCH-CLARIFY-062  # implements: REQ-CLARIFY-956
     # implements: REQ-CLARIFY-1102
@@ -240,7 +293,8 @@ def _clarify_questions(rid, r, reqs=None, domain=None):
         return []
     body = r["body"]
     clauses = _from_any(_bullets, body, CONTRACT_LABELS)
-    cases_low = _from_any(_section_raw, body, ACCEPTANCE_LABELS).lower()
+    cases = " ".join(_case_texts(body))
+    cases_low = cases.lower()
     n_cases = _count_ac(body)
     out = []
 
@@ -260,9 +314,11 @@ def _clarify_questions(rid, r, reqs=None, domain=None):
             "Add `CASE-1` with Given / When / Then, one per clause."))
 
     out.extend(_clause_questions(clauses))
+    if n_cases and r["meta"].get("layer") != "need":
+        out.extend(_boundary_questions(clauses, cases))
     # a clause that hands its cases to another requirement is proved there,
     # so neither count below holds it
-    own = [c for c in clauses if not _CLARIFY_DELEGATES_RE.search(c)]
+    own = _own_clauses(clauses)
     out.extend(_clause_case_gap_question(own, n_cases))
 
     # a need is one story with one Scenario, so it has no failure path to name

@@ -56,11 +56,32 @@ def _render_findings_raw(groups, total):  # implements: REQ-FINDINGS-854
     return "\n".join(L) + "\n", 0, 0
 
 
+def _triage_items(triage):  # implements: REQ-FINDINGS-855
+    """The sidecar's usable items, or None when it is not a triage document.
+    The file is written by an LLM and edited by hand, so one shape check
+    stands here instead of a guard at each read: a text field that is not a
+    string reads as absent, and an entry that is not an object is dropped."""
+    if not isinstance(triage, dict) or not isinstance(triage.get("items"), list):
+        return None
+    items = []
+    for it in triage["items"]:
+        if isinstance(it, dict):
+            items.append({k: (None if k in _TEXT_FIELDS
+                              and not isinstance(v, str) else v)
+                          for k, v in it.items()})
+    return items
+
+
+_TEXT_FIELDS = ("classification", "severity", "status", "req_id", "finding",
+                "location", "fix")
+
+
 def _render_findings_triaged(triage, raw_total):  # implements: REQ-FINDINGS-855
+    """`triage` is the document `_triage_items` accepted."""
     # an item its author marked resolved is closed, like an answered
     # question (ADR-0058): it leaves the view and every count
-    items = [it for it in triage.get("items", []) if isinstance(it, dict)
-             and it.get("status") != "resolved"]
+    items = [it for it in _triage_items(triage)
+             if it.get("status") != "resolved"]
     buckets = {"REAL_BUG": [], "USER_DECISION": [], "INTENTIONAL": [],
               "FALSE_POSITIVE": []}
     for it in items:
@@ -75,7 +96,8 @@ def _render_findings_triaged(triage, raw_total):  # implements: REQ-FINDINGS-855
         key=lambda x: _SEV_RANK.get((x.get("severity") or "").lower(), 9))
     n = len(items)
     generated = (" (generated {})".format(triage["generated_at"])
-                 if triage.get("generated_at") else "")
+                 if isinstance(triage.get("generated_at"), str)
+                 and triage["generated_at"] else "")
     L = ["# Open findings - triaged", "",
          "> {} finding(s) classified: {} confirmed bug(s), {} "
          "product/config decision(s), "
@@ -138,7 +160,7 @@ def _render_findings(reqs, reqs_dir, raw=False):
             except (json.JSONDecodeError, OSError):
                 triage = None
 
-    if triage and isinstance(triage.get("items"), list):
+    if _triage_items(triage) is not None:
         md, n_tri, n_bugs = _render_findings_triaged(triage, total)
         used_triage = True
     else:
@@ -159,7 +181,7 @@ def cmd_findings(reqs, reqs_dir, raw=False):
         reqs, reqs_dir, raw)
     os.makedirs(reqs_dir, exist_ok=True)
     out = os.path.join(reqs_dir, "_findings.md")
-    with open(out, "w", encoding="utf-8") as f:
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write(md)
     # gate the suffix on the renderer actually used — a malformed sidecar
     # that is truthy but whose `items` is not a list falls back to raw, so

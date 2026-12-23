@@ -1,9 +1,9 @@
 ---
 generated: 2026-12-23
-engine: 2026-11-02.2
+engine: 2026-12-22.6
 nodes: 53
 edges: 6
-design pass-rate: 77% (27/35 source files without a design candidate)
+design pass-rate: 89% (31/35 source files without a design candidate)
 ---
 
 # Requirement Map
@@ -127,7 +127,7 @@ graph LR
   f_scripts_test_check_versions_py_2_33["scripts/test_check_versions.py:2-33"]
   ARCH_RELEASE_035 -->|tested-by| f_scripts_test_check_versions_py_2_33
   SYS_DIAGRAM_001["Stakeholder need — a picture of the system, without a drawing session<br><small>SYS-DIAGRAM-001</small>"]
-  style SYS_DIAGRAM_001 fill:#fee,stroke:#c66
+  style SYS_DIAGRAM_001 fill:#eee,stroke:#bbb,color:#888
 ```
 
 ## Dependency Map

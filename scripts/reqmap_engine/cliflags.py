@@ -46,6 +46,7 @@ def _add_query_flags(ap):
                     default=False, metavar="REASON")
     ap.add_argument("--since", metavar="REF")
     ap.add_argument("--wipe", action="store_true")
+    ap.add_argument("--dry-run", dest="dry_run", action="store_true")
     ap.add_argument("--watch", metavar="REF", default=None)
     ap.add_argument("--propose", metavar="TEXT", default=None)
     ap.add_argument("--propose-files", dest="propose_files", default=None)
@@ -67,6 +68,7 @@ def _add_todo_and_mode_flags(ap):
     ap.add_argument("--i18n", dest="mode_i18n", action="store_true")
     ap.add_argument("--show", dest="mode_show", metavar="ID", nargs="?",
                     default=None, const="")
+    ap.add_argument("--history", action="store_true")
     ap.add_argument("--search",
                     dest="mode_search", metavar="QUERY", nargs="?",
                     default=None, const="")
@@ -74,6 +76,10 @@ def _add_todo_and_mode_flags(ap):
                     default=None, const="")
     ap.add_argument("--dupes", dest="mode_dupes", action="store_true")
     ap.add_argument("--design", dest="mode_design", action="store_true")
+    # implements: REQ-MUTATION-1160
+    ap.add_argument("--mutation", dest="mode_mutation", metavar="ID",
+                    default=None)
+    ap.add_argument("--max", dest="mutation_max", type=int, default=None)
     ap.add_argument("--retire", dest="mode_retire", metavar="ID", nargs="*",
                     default=None)
     ap.add_argument("--release", dest="mode_release", metavar="VERSION",
@@ -98,6 +104,9 @@ def _add_todo_and_mode_flags(ap):
     ap.add_argument("--commit", default=None)
     ap.add_argument("--version", dest="bug_version", default=None)
     ap.add_argument("--note", default=None)
+    # implements: REQ-BUGS-1156
+    ap.add_argument("--new", dest="fix_new", action="store_true")
+    ap.add_argument("--duplicate-of", dest="duplicate_of", default=None)
 
 
 # The flags every verb accepts: where the workspace is, and whether to
