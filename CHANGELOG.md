@@ -1,5 +1,18 @@
 # Changelog
 
+## plugin `v2.30.0` — 2026-12-23
+
+**The directory edition says exactly what it does, and starts only when a picture is asked for.**
+Directory edition only; the full edition changes its version number alone.
+
+- It has a README: what you get, three example requests, what it reads and writes, what happens
+  to your data, its limits and where to get help.
+- **A plain "explain how X works" no longer starts the skill.** Ask for a diagram, a picture or a
+  visual explanation.
+- `SKILL.md` lists what the skill reads and writes, and says that it runs no command and sends no data.
+- The description no longer says the plugin "ships no code": the HTML page holds a short script,
+  and the text now says when it runs and what it does.
+
 ## plugin `v2.29.1` — 2026-12-23
 
 **The viewer page opens in three cases where it failed or misled.** Full edition only; the directory
