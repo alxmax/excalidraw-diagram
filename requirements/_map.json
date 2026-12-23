@@ -1887,7 +1887,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:314"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:317"
         }
       ],
       "test_exempt": null,
@@ -2610,23 +2610,23 @@
       "members": [
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:196"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:199"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:225"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:228"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:234"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:237"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:248"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:251"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:269"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:272"
         }
       ],
       "test_exempt": null,
@@ -3075,7 +3075,7 @@
       "members": [
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:290"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/review.py:293"
         }
       ],
       "test_exempt": null,
@@ -3938,7 +3938,7 @@
     },
     {
       "month": "2026-12",
-      "count": 16,
+      "count": 17,
       "first": "2026-12-07",
       "last": "2026-12-23",
       "versions": [
@@ -3957,11 +3957,20 @@
         "v2.28.0",
         "v2.29.0",
         "v2.29.1",
-        "v2.30.0"
+        "v2.30.0",
+        "v2.30.1"
       ],
       "landmark": "v2.30.0",
       "headline": "The directory edition says exactly what it does, and starts only when a picture is asked for",
       "entries": [
+        {
+          "version": "v2.30.1",
+          "date": "2026-12-23",
+          "headline": "The `fk-type` review rule no longer calls one type two",
+          "body": "**The `fk-type` review rule no longer calls one type two.** Full edition only; the directory\nedition changes its version number alone.\n\n- A key and its foreign key are the same type when one is written `timestamptz` and the other\n  `timestamp with time zone`. The same holds for `timetz`, `float8` and `double precision`,\n  `float4` and `real`, and the `without time zone` forms.\n- `timestamp` against `timestamp with time zone` is still reported.",
+          "first_commit": "2026-12-23",
+          "last_commit": "2026-12-23"
+        },
         {
           "version": "v2.30.0",
           "date": "2026-12-23",
