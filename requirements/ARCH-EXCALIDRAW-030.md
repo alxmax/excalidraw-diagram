@@ -356,6 +356,8 @@ Every bullet below is binding.
 - The viewer's download button saves the scene as edited in the page. The embedded
   scene is saved only when the renderer did not load.
 - The viewer warns before the page unloads with edits made since the last download.
+- `Save HTML` writes the page back as one file that holds the edited scene and opens the same way.
+- The viewer has one button per `section()` heading, and one for the whole scene. A scene with no such heading has none.
 - The viewer opens for looking: a drag pans the scene and selects nothing. The `Edit` button turns the editing tools on, and pressing it again turns them off.
 - The wheel over the canvas zooms about the cursor in both states. Over a menu it scrolls that menu.
 - The viewer opens with the scene at the window's full width, never above 100%. A scene taller than the window starts at its top. The viewer asks once the renderer holds the scene, however long that takes up to a minute, and not after the reader has moved the view.
@@ -387,6 +389,16 @@ CASE-5 — the wheel zooms about the cursor
   When   the wheel turns
   Then   the zoom changes and the scene point under the cursor stays there
 
+CASE-6 — each region has a button
+  Given  a scene with two `section()` headings
+  When   the button of the second is pressed
+  Then   its heading moves to the top of the window, with the region at full width
+
+CASE-7 — the page saves itself with the edits
+  Given  a viewer page with an edited label
+  When   `Save HTML` is pressed and the new file is opened
+  Then   the edited label is there, and the page still loads nothing remote
+
 ## Context
 **Notes**
 - The download and the unload warning run only in a browser. The tests pin their
@@ -401,6 +413,9 @@ CASE-5 — the wheel zooms about the cursor
 - Fitting the whole scene left stacked regions unreadable: a tall one opened at 21%. Hence
   the full width. In Chrome with real mouse input, a 100 px drag panned 100 px with nothing
   selected and no edit recorded. A wheel step kept the scene point under the cursor.
+
+- `section()` marks its heading `customData: {"section": true}`, because the text size is the
+  caller's to change. The mark survives an edit, so a renamed heading keeps its button.
 
 **Current implementation**
 - `_HTML_TEMPLATE` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py`.

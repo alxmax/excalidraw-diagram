@@ -150,12 +150,13 @@ class AnnotateMixin(object):
 
     def section(self, heading, *, x=40, gap=70, font=None):
         """Open a stacked region: place a heading `gap` px below ALL existing
-        content and return the y at which to place this region's shapes."""
+        content and return the y at which to place this region's shapes. The heading
+        is marked `customData: {"section": true}`, which the viewer reads for its buttons."""
         font = Font.coerce(font, SECTION_FONT)
         bottom = max((e.get("y", 0) + e.get("height", 0) for e in self.elements),
                      default=0)
         top = bottom + gap
-        self.label(heading, (x, top), font=font)
+        self._element(self.label(heading, (x, top), font=font))["customData"] = {"section": True}
         self._sections.append((top, heading))
         return top + font.size * 1.6 + 10
 

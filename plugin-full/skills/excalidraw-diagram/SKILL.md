@@ -193,4 +193,4 @@ advice and only warn, under `strict()` too: `small_text` (rule 8), `focus` (rule
 Then deliver **both** files and say three things: **what it shows** (one sentence),
 **how to read it** (the direction, how regions stack), and the **colour legend** if
 colour is used. `<name>.excalidraw` drags onto excalidraw.com; `<name>.html` opens by
-double-click: drag pans, the wheel zooms, `Edit` changes it. **Both work offline and upload nothing** (`--cdn` links unpkg instead).
+double-click: drag pans, the wheel zooms, `Edit` changes it, `Save HTML` keeps the change. **Both work offline and upload nothing** (`--cdn` links unpkg instead).

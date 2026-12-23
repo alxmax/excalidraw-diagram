@@ -294,7 +294,7 @@ between the same two share it). It builds the same graph description
 | **Text and keys** | |
 | `s.title(text, at, font=…)` | a heading: 28px, left-aligned on `at` |
 | `s.label(text, at, font=…)` | a caption: 14px, grey, centred on `at` |
-| `s.section(heading, x=40, gap=70, font=…) → y` | a heading below *all* content so far; returns the y for this region's shapes |
+| `s.section(heading, x=40, gap=70, font=…) → y` | a heading below *all* content so far; returns the y for this region's shapes. The viewer gives each heading a button |
 | `s.role(name, colour)` | declare a semantic colour so `paint="agent"` works and `legend()` can list it |
 | `s.legend(entries=None, at=(0, 0), title="Legend", font=…)` | colour → meaning key; `entries=[(label, colour), …]` or omit for the roles |
 | `s.glossary(entries, at, title="Glossary", font=…)` | term → meaning key; overlap-checked like a box |
@@ -333,7 +333,8 @@ Mermaid-to-Excalidraw dialog is the one thing an offline page cannot open.
 
 **Moving and editing in the page.** The viewer opens at the scene's full width, for looking: a drag
 pans, the wheel zooms about the cursor. `Edit` turns Excalidraw's tools on, `Done editing` turns
-them off, and `Download .excalidraw` saves the scene as edited.
+them off. `Save HTML` and `Download .excalidraw` save the scene as edited. Each `section()` heading
+gets a button that shows its region; the button's text stops at the first `(`, `:` or double space.
 
 **The SVG.** `save(svg=True)`, `scene --svg`, `render --svg` and `build_scene(svg=true)` also write
 `<name>.svg`, drawn from the scene's elements alone by `scene_svg(scene)` / `render_svg(path)`.

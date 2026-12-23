@@ -1677,7 +1677,7 @@ class CasesOfflineViewer(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-854
     def test_a_label_cannot_end_the_script(self):  # verifies: REQ-EXCALIDRAW-854#CASE-5
         scene = dict(self.SCENE, elements=[{"type": "text", "text": "</script><!--<script>"}])
         page = html_page("demo", scene, offline=False)
-        embedded = re.search(r"^const SCENE = (.*);$", page, flags=re.M).group(1)
+        embedded = re.search(r'<script id="scene" type="application/json">(.*?)</script>', page).group(1)
         self.assertNotIn("<", embedded)
         self.assertEqual(json.loads(embedded), scene)
 
@@ -1729,8 +1729,8 @@ class CasesViewerPage(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-864
         script = html_page("demo", self.SCENE, offline=False).rsplit("<script>", 1)[1]
         self.assertIn("excalidrawAPI: function(a){ api = a; }", script)
         self.assertIn("E.serializeAsJSON(api.getSceneElements()", script)
-        self.assertIn("new Blob([current()]", script)
-        self.assertNotIn("new Blob([JSON.stringify(SCENE", script)
+        self.assertIn('save(current(), "application/json"', script)
+        self.assertNotIn("save(JSON.stringify(SCENE", script)
 
     def test_unsaved_edits_warn_before_unload(self):  # verifies: REQ-EXCALIDRAW-864#CASE-2
         script = html_page("demo", self.SCENE, offline=False).rsplit("<script>", 1)[1]
@@ -1742,9 +1742,9 @@ class CasesViewerPage(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-864
 
     def test_the_page_opens_at_the_scene_s_full_width(self):  # verifies: REQ-EXCALIDRAW-864#CASE-3
         script = html_page("demo", self.SCENE)
-        self.assertIn("Math.min(1, (st.width - 2 * side) / Math.max(1, x1 - x0))", script)
+        self.assertIn("Math.min(1, (st.width - 2 * side) / Math.max(1, x1 - x0)", script)
         # asked again until the renderer holds the scene, not once after a fixed delay
-        self.assertIn("!api.getAppState().isLoading && api.getSceneElements().length) fitWidth()", script)
+        self.assertIn("!api.getAppState().isLoading && api.getSceneElements().length) show(", script)
         self.assertIn("setTimeout(fit, 100)", script)
 
     def test_the_page_opens_for_looking(self):  # verifies: REQ-EXCALIDRAW-864#CASE-4
@@ -1759,6 +1759,26 @@ class CasesViewerPage(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-864
         self.assertIn('ev.target.tagName !== "CANVAS"', page)       # a menu keeps its scroll
         self.assertIn("scrollX: st.scrollX + px / n - px / z", page)
         self.assertIn("{capture: true, passive: false}", page)
+
+    def test_a_section_heading_is_marked_for_its_button(self):  # verifies: REQ-EXCALIDRAW-864#CASE-6
+        s = eb.Scene(seed=1)
+        s.title("Not a region", (40, 0))
+        s.section("1 - ONE")
+        s.section("2 - TWO")
+        marked = [e["text"] for e in s.elements if (e.get("customData") or {}).get("section")]
+        self.assertEqual(marked, ["1 - ONE", "2 - TWO"])
+        page = html_page("demo", s.to_dict(), offline=False)
+        self.assertIn('<div id="regions"></div>', page)
+        self.assertIn("e.customData && e.customData.section", page)
+
+    def test_save_html_writes_the_page_back(self):  # verifies: REQ-EXCALIDRAW-864#CASE-7
+        page = html_page("demo", self.SCENE, offline=False)
+        self.assertIn('<button id="html">', page)
+        # the copy is taken before the editor mounts, and `<` must reach the file as an
+        # escape: one backslash fewer and a label spelling </script> breaks the saved page
+        self.assertLess(page.index("const PAGE = document.documentElement.cloneNode(true)"),
+                        page.index("createRoot("))
+        self.assertIn(r'current().replace(/</g, "\\u003c")', page)
 
 
 class CasesSvgExport(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-856

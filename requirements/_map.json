@@ -407,7 +407,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py:207"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py:264"
         }
       ],
       "test_exempt": null,
@@ -429,6 +429,8 @@
       "contract": [
         "The viewer's download button saves the scene as edited in the page. The embedded scene is saved only when the renderer did not load.",
         "The viewer warns before the page unloads with edits made since the last download.",
+        "`Save HTML` writes the page back as one file that holds the edited scene and opens the same way.",
+        "The viewer has one button per `section()` heading, and one for the whole scene. A scene with no such heading has none.",
         "The viewer opens for looking: a drag pans the scene and selects nothing. The `Edit` button turns the editing tools on, and pressing it again turns them off.",
         "The wheel over the canvas zooms about the cursor in both states. Over a menu it scrolls that menu.",
         "The viewer opens with the scene at the window's full width, never above 100%. A scene taller than the window starts at its top. The viewer asks once the renderer holds the scene, however long that takes up to a minute, and not after the reader has moved the view."
@@ -436,13 +438,14 @@
       "verify": [],
       "notes": [
         "The download and the unload warning run only in a browser. The tests pin their wiring in the page. A headless Chrome run deleted one element and the download dropped from 49 elements to 48. The fit-to-window call also runs only in a browser, and only once the renderer has loaded the scene: called earlier, it does nothing. With the renderer held back 1.5 s in headless Chrome, a fixed 600 ms delay left the page at 100% and the wait for the renderer fitted it. A headless Chrome run on a five-fact schema opened at 100% with most of it off screen, and at 41% with all of it visible after the call.",
-        "Fitting the whole scene left stacked regions unreadable: a tall one opened at 21%. Hence the full width. In Chrome with real mouse input, a 100 px drag panned 100 px with nothing selected and no edit recorded. A wheel step kept the scene point under the cursor."
+        "Fitting the whole scene left stacked regions unreadable: a tall one opened at 21%. Hence the full width. In Chrome with real mouse input, a 100 px drag panned 100 px with nothing selected and no edit recorded. A wheel step kept the scene point under the cursor.",
+        "`section()` marks its heading `customData: {\"section\": true}`, because the text size is the caller's to change. The mark survives an edit, so a renamed heading keeps its button."
       ],
       "current_impl": [
         "`_HTML_TEMPLATE` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py`.",
         "`CasesViewerPage` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
       ],
-      "accept": "CASE-1 — the download button returns the edits\n  Given  a viewer page whose scene the reader has changed\n  When   the download button is pressed\n  Then   the file holds the live scene through `serializeAsJSON`, not the embedded one\n\nCASE-2 — unsaved edits are not dropped silently\n  Given  a viewer page edited since its last download\n  When   the page is about to unload\n  Then   a `beforeunload` handler asks first. Loading the fonts alone does not count\n         as an edit\n\nCASE-3 — a scene opens at full width\n  Given  a viewer page for a scene wider than the window\n  When   the page has loaded\n  Then   the page zooms out until the scene's width fits, so neither side is cut off\n\nCASE-4 — the page opens for looking\n  Given  a viewer page nobody has touched\n  When   the reader drags across the canvas\n  Then   the scene pans and no element is selected, until `Edit` is pressed\n\nCASE-5 — the wheel zooms about the cursor\n  Given  a viewer page with the cursor over the canvas\n  When   the wheel turns\n  Then   the zoom changes and the scene point under the cursor stays there",
+      "accept": "CASE-1 — the download button returns the edits\n  Given  a viewer page whose scene the reader has changed\n  When   the download button is pressed\n  Then   the file holds the live scene through `serializeAsJSON`, not the embedded one\n\nCASE-2 — unsaved edits are not dropped silently\n  Given  a viewer page edited since its last download\n  When   the page is about to unload\n  Then   a `beforeunload` handler asks first. Loading the fonts alone does not count\n         as an edit\n\nCASE-3 — a scene opens at full width\n  Given  a viewer page for a scene wider than the window\n  When   the page has loaded\n  Then   the page zooms out until the scene's width fits, so neither side is cut off\n\nCASE-4 — the page opens for looking\n  Given  a viewer page nobody has touched\n  When   the reader drags across the canvas\n  Then   the scene pans and no element is selected, until `Edit` is pressed\n\nCASE-5 — the wheel zooms about the cursor\n  Given  a viewer page with the cursor over the canvas\n  When   the wheel turns\n  Then   the zoom changes and the scene point under the cursor stays there\n\nCASE-6 — each region has a button\n  Given  a scene with two `section()` headings\n  When   the button of the second is pressed\n  Then   its heading moves to the top of the window, with the region at full width\n\nCASE-7 — the page saves itself with the edits\n  Given  a viewer page with an edited label\n  When   `Save HTML` is pressed and the new file is opened\n  Then   the edited label is there, and the page still loads nothing remote",
       "input": "",
       "output": "",
       "desc": "",
@@ -459,15 +462,15 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py:208"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py:265"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
       "risks": [],
-      "clauses": 5,
-      "covered": 5,
+      "clauses": 7,
+      "covered": 7,
       "clarify": [
         {
           "rule": "case-monoculture",
@@ -475,7 +478,7 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "5 of 5 Given lines open on the same word (\"viewer\"). Do the cases cover the other kinds of input a caller can supply?",
+          "question": "6 of 7 Given lines open on the same word (\"viewer\"). Do the cases cover the other kinds of input a caller can supply?",
           "suggest": "Read the Givens in context: a repeated word need not be a repeated kind of input. Add a case from the caller's side only if a kind is missing."
         }
       ]
@@ -733,7 +736,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1865"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1885"
         },
         {
           "role": "implements",
@@ -813,7 +816,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1963"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1983"
         },
         {
           "role": "implements",
@@ -964,7 +967,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py:245"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py:302"
         }
       ],
       "test_exempt": null,
@@ -1128,7 +1131,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1764"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1784"
         },
         {
           "role": "implements",
@@ -1254,7 +1257,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2025"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2045"
         },
         {
           "role": "implements",
@@ -3199,11 +3202,11 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:191"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:192"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:217"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:218"
         }
       ],
       "test_exempt": null,
@@ -3944,7 +3947,7 @@
     },
     {
       "month": "2026-12",
-      "count": 13,
+      "count": 14,
       "first": "2026-12-07",
       "last": "2026-12-23",
       "versions": [
@@ -3960,11 +3963,20 @@
         "v2.26.0",
         "v2.27.0",
         "v2.27.1",
-        "v2.28.0"
+        "v2.28.0",
+        "v2.29.0"
       ],
-      "landmark": "v2.28.0",
-      "headline": "The HTML viewer opens for looking, and edits when you press `Edit`",
+      "landmark": "v2.29.0",
+      "headline": "The HTML viewer has a button per region and can save itself",
       "entries": [
+        {
+          "version": "v2.29.0",
+          "date": "2026-12-23",
+          "headline": "The HTML viewer has a button per region and can save itself",
+          "body": "**The HTML viewer has a button per region and can save itself.**\n\nFull edition:\n- One button per `section()` heading shows that region at full width, and `Whole scene` shows all of\n  it. Scenes written before this version have no marked headings, so regenerate them to get buttons.\n- `Save HTML` writes the page back with your edits in it, beside `Download .excalidraw`.\n\nDirectory edition:\n- The skill now tells the reader, on delivery, that the page is only for looking and that changes\n  go in the `.excalidraw` file.",
+          "first_commit": "2026-12-23",
+          "last_commit": "2026-12-23"
+        },
         {
           "version": "v2.28.0",
           "date": "2026-12-23",
