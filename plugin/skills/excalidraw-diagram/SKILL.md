@@ -7,10 +7,11 @@ description: >-
   schematic, an architecture poster, a flowchart, a sub-agent or pipeline
   diagram, or says things like "draw the architecture", "make a schema",
   "diagram this repo", "schemă excalidraw", or "put the diagram in an HTML".
-  Also trigger when someone does not understand a system and a picture would
+  Also use it when someone does not understand a system and a picture would
   teach it: "explain how X works", "I don't understand X", "nu înțeleg cum
-  merge X", "walk me through this". Produces a valid .excalidraw file that
-  opens in the Excalidraw editor plus a browser-openable .html.
+  merge X", "walk me through this". In that case answer first and offer the
+  diagram; files are written only after a yes. Produces two files: a valid
+  .excalidraw to edit in the Excalidraw editor and an .html page to look at.
 ---
 
 # Excalidraw diagram (instructions-only edition)
