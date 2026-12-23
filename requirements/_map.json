@@ -3938,7 +3938,7 @@
     },
     {
       "month": "2026-12",
-      "count": 14,
+      "count": 15,
       "first": "2026-12-07",
       "last": "2026-12-23",
       "versions": [
@@ -3955,11 +3955,20 @@
         "v2.27.0",
         "v2.27.1",
         "v2.28.0",
-        "v2.29.0"
+        "v2.29.0",
+        "v2.29.1"
       ],
       "landmark": "v2.29.0",
       "headline": "The HTML viewer has a button per region and can save itself",
       "entries": [
+        {
+          "version": "v2.29.1",
+          "date": "2026-12-23",
+          "headline": "The viewer page opens in three cases where it failed or misled",
+          "body": "**The viewer page opens in three cases where it failed or misled.** Full edition only; the directory\nedition changes its version number alone.\n\n- A file name with a double quote in it no longer breaks the page.\n- A scene file with no `appState` opens. It used to show \"Couldn't load the Excalidraw renderer\".\n- The button of a heading such as `3: USE` shows the whole heading, not just `3`.\n- On a narrow screen the bar drops its secondary text.",
+          "first_commit": "2026-12-23",
+          "last_commit": "2026-12-23"
+        },
         {
           "version": "v2.29.0",
           "date": "2026-12-23",

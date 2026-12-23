@@ -1,5 +1,15 @@
 # Changelog
 
+## plugin `v2.29.1` — 2026-12-23
+
+**The viewer page opens in three cases where it failed or misled.** Full edition only; the directory
+edition changes its version number alone.
+
+- A file name with a double quote in it no longer breaks the page.
+- A scene file with no `appState` opens. It used to show "Couldn't load the Excalidraw renderer".
+- The button of a heading such as `3: USE` shows the whole heading, not just `3`.
+- On a narrow screen the bar drops its secondary text.
+
 ## plugin `v2.29.0` — 2026-12-23
 
 **The HTML viewer has a button per region and can save itself.**
