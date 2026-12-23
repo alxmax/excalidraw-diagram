@@ -587,6 +587,16 @@ class TestMoreReviewRules(unittest.TestCase):
                    "d2 int REFERENCES dim_a (a_key), amount numeric);")
         self.assertEqual(self._hits(untyped, "fk-type"), [])
 
+    def test_fk_type_knows_a_type_by_its_long_name(self):  # verifies: REQ-DATAMODEL-915#CASE-1
+        for key, fk in (("timestamptz", "timestamp(3) with time zone"),
+                        ("timestamp", "timestamp without time zone"),
+                        ("timetz", "time with time zone"), ("time", "time without time zone"),
+                        ("float8", "double precision"), ("float4", "real"),
+                        ("varchar(5)", "char varying(9)")):
+            self.assertEqual(self._hits(self._typed(key, fk), "fk-type"), [], (key, fk))
+        for key, fk in (("timestamp", "timestamp with time zone"), ("real", "double precision")):
+            self.assertEqual(self._hits(self._typed(key, fk), "fk-type"), ["fact_s"], (key, fk))
+
     def test_a_dimension_holding_only_its_key_is_degenerate(self):  # verifies: REQ-DATAMODEL-915#CASE-2
         bare = "CREATE TABLE dim_a (a_key serial PRIMARY KEY);"
         self.assertEqual(self._hits(bare + _FACT_ON_A, "degenerate-dimension"), ["dim_a"])

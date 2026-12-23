@@ -51,7 +51,10 @@ _ARRAY = re.compile(r"\[\s*\d*\s*\]|\barray\b", re.I)
 _SAME_TYPE = {"integer": "int", "int4": "int", "serial": "int", "serial4": "int",
               "int8": "bigint", "bigserial": "bigint", "serial8": "bigint",
               "int2": "smallint", "smallserial": "smallint", "decimal": "numeric",
-              "character varying": "varchar", "character": "char", "bool": "boolean"}
+              "character varying": "varchar", "char varying": "varchar", "character": "char",
+              "bool": "boolean", "float8": "double precision", "float4": "real",
+              "timestamp with time zone": "timestamptz", "timestamp without time zone": "timestamp",
+              "time with time zone": "timetz", "time without time zone": "time"}
 
 
 class Issue(object):

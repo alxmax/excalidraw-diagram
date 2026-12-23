@@ -1,5 +1,15 @@
 # Changelog
 
+## plugin `v2.30.1` — 2026-12-23
+
+**The `fk-type` review rule no longer calls one type two.** Full edition only; the directory
+edition changes its version number alone.
+
+- A key and its foreign key are the same type when one is written `timestamptz` and the other
+  `timestamp with time zone`. The same holds for `timetz`, `float8` and `double precision`,
+  `float4` and `real`, and the `without time zone` forms.
+- `timestamp` against `timestamp with time zone` is still reported.
+
 ## plugin `v2.30.0` — 2026-12-23
 
 **The directory edition says exactly what it does, and starts only when a picture is asked for.**
