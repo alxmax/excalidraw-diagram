@@ -26,8 +26,8 @@ Ask in your own words, in any language. For example:
    ship or refund."
 3. "I don't understand how our login works. Explain it with a diagram."
 
-If you ask how something works without mentioning a diagram, Claude answers first and offers
-one. It writes the files only after you say yes.
+The plugin is for requests that ask for a picture. If you only ask how something works, Claude
+answers as usual. It writes files only when you asked for a diagram or said yes to one.
 
 ## What it does on your computer
 

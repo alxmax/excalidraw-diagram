@@ -2,16 +2,16 @@
 name: excalidraw-diagram
 description: >-
   Generate Excalidraw diagrams (.excalidraw scene files) AND an HTML viewer
-  from a description of a system, flow, or architecture. Use this whenever the
-  user asks for an Excalidraw diagram, a hand-drawn / whiteboard style
+  from a description of a system, flow, or architecture. Use this when the
+  user asks for a picture of one: an Excalidraw diagram, a hand-drawn / whiteboard style
   schematic, an architecture poster, a flowchart, a sub-agent or pipeline
   diagram, or says things like "draw the architecture", "make a schema",
   "diagram this repo", "schemă excalidraw", or "put the diagram in an HTML".
-  Also use it when someone does not understand a system and a picture would
-  teach it: "explain how X works", "I don't understand X", "nu înțeleg cum
-  merge X", "walk me through this". In that case answer first and offer the
-  diagram; files are written only after a yes. Produces two files: a valid
-  .excalidraw to edit in the Excalidraw editor and an .html page to look at.
+  Also use it for an explanation the user wants to see: "explain X with a
+  diagram", "show me how X works in a picture", "explică-mi cu o schemă". Do
+  not use it for a plain "explain how X works" that asks for no picture, or for
+  charts of numbers. Produces two files: a valid .excalidraw to edit in the
+  Excalidraw editor and an .html page to look at.
 ---
 
 # Excalidraw diagram (instructions-only edition)
@@ -39,8 +39,8 @@ the flow between them, how it is invoked, how it ships. Three things pass:
 
 ## Workflow
 
-**Ask before writing files.** When the request asks how something works and names no
-diagram or file, answer it, then offer the diagram. Write nothing until the user says yes.
+**Ask before writing files.** If the request turns out to ask for no picture or file, answer
+it, then offer the diagram. Write nothing until the user says yes.
 
 1. **Understand the subject.** For a repo, read its README and layout first. List the
    nodes, the directed edges (each with a verb), the groups and the reading direction.
