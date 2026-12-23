@@ -21,6 +21,7 @@ Every bullet below is binding.
 - Every drawing call takes its position, colour and text setting as one `at`, one `paint` and one `font` value. [[REQ-EXCALIDRAW-853]] details the behaviour.
 - `Scene` exposes connector helpers and a `.save(basename, out_dir)` that writes both a `.excalidraw` scene and a self-contained `.html` viewer once, deterministically when seeded. [[REQ-EXCALIDRAW-845]] details the behaviour.
 - The `.html` viewer carries the Excalidraw runtime inside it, so it opens with no network; [[REQ-EXCALIDRAW-854]] states the two modes.
+- The page opens for looking and edits on request. [[REQ-EXCALIDRAW-864]] details the behaviour.
 
 ## Cases
 CASE-1
@@ -287,10 +288,7 @@ Every bullet below is binding.
   pinned CDN path instead.
 - A vendored runtime that is incomplete makes the builder warn and emit the CDN page.
 - The runtime is vendored, never downloaded: the builder still imports no HTTP client.
-- The viewer's download button saves the scene as edited in the page. The embedded
-  scene is saved only when the renderer did not load.
-- The viewer warns before the page unloads with edits made since the last download.
-- The viewer opens with the whole scene zoomed to fit the window, not at 100% with the scene cut off. It asks once the renderer holds the scene, however long that takes up to a minute, and not after the reader has moved the view.
+- The embedded scene carries no literal `<`, so a label that spells `</script>` stays text.
 
 ## Cases
 CASE-1 — the default page loads nothing remote
@@ -315,21 +313,10 @@ CASE-4 — the asset path never falls back to the CDN
   Then   it is a truthy local path, because the bundle reads it as
          `EXCALIDRAW_ASSET_PATH || <unpkg>` and an empty string would fetch
 
-CASE-5 — the download button returns the edits
-  Given  a viewer page whose scene the reader has changed
-  When   the download button is pressed
-  Then   the file holds the live scene through `serializeAsJSON`, not the embedded one
-
-CASE-6 — unsaved edits are not dropped silently
-  Given  a viewer page edited since its last download
-  When   the page is about to unload
-  Then   a `beforeunload` handler asks first. Loading the fonts alone does not count
-         as an edit
-
-CASE-7 — a wide scene opens whole
-  Given  a viewer page for a scene wider than the window
-  When   the page has loaded
-  Then   the page asks the renderer to fit the scene to the viewport, so none of it is cut off
+CASE-5 — a label cannot end the script
+  Given  a scene with a label that spells `</script>`
+  When   the page is built
+  Then   the embedded scene holds no literal `<`, and parses back to the same scene
 
 ## Context
 **Notes**
@@ -337,6 +324,71 @@ CASE-7 — a wide scene opens whole
   scene renders identically without it. The Mermaid dialog needs it, and `--cdn` serves
   that case.
 
+**Current implementation**
+- `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/assets.py` and the
+  vendored files in `excalidraw_engine/runtime/`, inlined by `_runtime()` and
+  `html_page()` in `excalidraw_engine/viewer.py`.
+- `CasesOfflineViewer` in
+  `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.
+
+
+--------------------
+
+
+---
+id: REQ-EXCALIDRAW-864
+status: confirmed
+level: code
+layer: feature
+owner: Alex
+satisfies: [ARCH-EXCALIDRAW-030]
+---
+
+# Reading and editing in the viewer page
+
+## Description
+> A reader opens the page to look around, and only sometimes to change it. A page that
+> starts as an editor turns the first drag into an accidental edit, and one that shows a
+> tall scene whole shows nothing readable. So it moves like a map, edits on request, and
+> hands back what was edited.
+
+Every bullet below is binding.
+- The viewer's download button saves the scene as edited in the page. The embedded
+  scene is saved only when the renderer did not load.
+- The viewer warns before the page unloads with edits made since the last download.
+- The viewer opens for looking: a drag pans the scene and selects nothing. The `Edit` button turns the editing tools on, and pressing it again turns them off.
+- The wheel over the canvas zooms about the cursor in both states. Over a menu it scrolls that menu.
+- The viewer opens with the scene at the window's full width, never above 100%. A scene taller than the window starts at its top. The viewer asks once the renderer holds the scene, however long that takes up to a minute, and not after the reader has moved the view.
+
+## Cases
+CASE-1 — the download button returns the edits
+  Given  a viewer page whose scene the reader has changed
+  When   the download button is pressed
+  Then   the file holds the live scene through `serializeAsJSON`, not the embedded one
+
+CASE-2 — unsaved edits are not dropped silently
+  Given  a viewer page edited since its last download
+  When   the page is about to unload
+  Then   a `beforeunload` handler asks first. Loading the fonts alone does not count
+         as an edit
+
+CASE-3 — a scene opens at full width
+  Given  a viewer page for a scene wider than the window
+  When   the page has loaded
+  Then   the page zooms out until the scene's width fits, so neither side is cut off
+
+CASE-4 — the page opens for looking
+  Given  a viewer page nobody has touched
+  When   the reader drags across the canvas
+  Then   the scene pans and no element is selected, until `Edit` is pressed
+
+CASE-5 — the wheel zooms about the cursor
+  Given  a viewer page with the cursor over the canvas
+  When   the wheel turns
+  Then   the zoom changes and the scene point under the cursor stays there
+
+## Context
+**Notes**
 - The download and the unload warning run only in a browser. The tests pin their
   wiring in the page. A headless Chrome run deleted one element and the download
   dropped from 49 elements to 48. The fit-to-window call also runs only in a browser, and
@@ -346,9 +398,11 @@ CASE-7 — a wide scene opens whole
   Chrome run on a five-fact schema opened at 100% with most of it off screen, and at 41%
   with all of it visible after the call.
 
+- Fitting the whole scene left stacked regions unreadable: a tall one opened at 21%. Hence
+  the full width. In Chrome with real mouse input, a 100 px drag panned 100 px with nothing
+  selected and no edit recorded. A wheel step kept the scene point under the cursor.
+
 **Current implementation**
-- `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/assets.py` and the
-  vendored files in `excalidraw_engine/runtime/`, inlined by `_runtime()` and
-  `html_page()` in `excalidraw_engine/viewer.py`.
-- `CasesOfflineViewer` in
+- `_HTML_TEMPLATE` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py`.
+- `CasesViewerPage` in
   `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.

@@ -6,8 +6,8 @@
       "reason": "findings are named in the table's box instead of drawn as amber notes, which routed foreign keys round the diagram"
     },
     "ARCH-EXCALIDRAW-030": {
-      "hash": "d6cc8ab05de6",
-      "reason": "wikilink REQ-EXCALIDRAW-854 from its parent's Description"
+      "hash": "3881aa714e9d",
+      "reason": "viewer opens for looking, edits on request, at full width; page behaviour split from REQ-EXCALIDRAW-854"
     },
     "ARCH-EXCALIDRAW-031": {
       "hash": "9a12a5e2afae",
@@ -122,8 +122,8 @@
       "reason": "invented example values in place of lifted ones"
     },
     "REQ-EXCALIDRAW-854": {
-      "hash": "ea9a3c5b6b3e",
-      "reason": "v2.24.0: data_model MCP tool, stars for large schemas, crossing gate follows routed edges, viewer fit waits for the renderer"
+      "hash": "e915e2fce448",
+      "reason": "viewer opens for looking, edits on request, at full width; page behaviour split from REQ-EXCALIDRAW-854"
     },
     "REQ-EXCALIDRAW-858": {
       "hash": "0a0045c0c17d",

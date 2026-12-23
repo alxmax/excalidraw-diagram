@@ -97,8 +97,7 @@
       "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/style.py#ink_on": "4ebe12acf24bdad6295263efb87bcce9823cd136b8aac59685c4422bbe5073fe"
     },
     "REQ-EXCALIDRAW-854": {
-      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/assets.py#available": "bee764a8ecef9e6c7df4f46eed61771abe80e3d074a59eb9b6c0c2fa4dcfbdd3",
-      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py#html_page": "1aa12689a82d01c9d131a8d5620517700c3c4bf7401b822f2013697a0d85d545"
+      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/assets.py#available": "bee764a8ecef9e6c7df4f46eed61771abe80e3d074a59eb9b6c0c2fa4dcfbdd3"
     },
     "REQ-EXCALIDRAW-856": {
       "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/svg.py#render_svg": "55c77c6c5b04a26432b8c533e42997b9204ea9df9b56893c07bd66293fa7cdde",

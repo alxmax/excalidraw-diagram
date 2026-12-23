@@ -1,7 +1,7 @@
 ---
-generated: 2026-12-22
+generated: 2026-12-23
 engine: 2026-11-02.2
-nodes: 52
+nodes: 53
 edges: 6
 design pass-rate: 77% (27/35 source files without a design candidate)
 ---
@@ -28,6 +28,7 @@ graph LR
     REQ_EXCALIDRAW_845["Connectors and the save() contract<br><small>REQ-EXCALIDRAW-845</small>"]
     REQ_EXCALIDRAW_853["The three call values: at, paint and font<br><small>REQ-EXCALIDRAW-853</small>"]
     REQ_EXCALIDRAW_854["The viewer carries its renderer<br><small>REQ-EXCALIDRAW-854</small>"]
+    REQ_EXCALIDRAW_864["Reading and editing in the viewer page<br><small>REQ-EXCALIDRAW-864</small>"]
     REQ_EXCALIDRAW_846["Named gates: crossing, legend, and overflow checks<br><small>REQ-EXCALIDRAW-846</small>"]
     REQ_EXCALIDRAW_847["Text-overlap, label-fit gates, and the two hard gates<br><small>REQ-EXCALIDRAW-847</small>"]
     REQ_EXCALIDRAW_860["Design gates: one focus, a node budget and text that reads<br><small>REQ-EXCALIDRAW-860</small>"]
@@ -136,7 +137,7 @@ _Area-level coupling: one box per area (N caps), arrow A->B = some capability in
 ```mermaid
 graph LR
   a_ARCH["ARCH<br><small>7 caps</small>"]
-  a_REQ["REQ<br><small>44 caps</small>"]
+  a_REQ["REQ<br><small>45 caps</small>"]
   a_misc["misc<br><small>1 caps</small>"]
 ```
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## plugin `v2.28.0` — 2026-12-23
+
+**The HTML viewer opens for looking, and edits when you press `Edit`.** Full edition only; the
+directory edition changes its version number alone.
+
+- A drag pans the scene instead of selecting shapes, and the wheel zooms about the cursor instead
+  of scrolling. `Edit` turns Excalidraw's tools on; `Done editing` turns them off.
+- **The page opens at the scene's full width, from the top**, not with the whole scene in the window.
+  A tall diagram of stacked regions used to open at about 21 %, too small to read.
+- A label that spells `</script>` no longer breaks the page.
+- Pages already written keep their old behaviour until `render` rebuilds them.
+
 ## plugin `v2.27.1` — 2026-12-22
 
 **The skill-flow example no longer draws arrows through its own captions.** Full edition only; the

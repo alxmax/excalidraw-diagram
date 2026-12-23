@@ -43,6 +43,7 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
   <b>__TITLE__</b>
   <small>· Excalidraw scene</small>
   <span class="sp"></span>
+  <button id="edit">✎ Edit</button>
   <button id="dl">⬇ Download .excalidraw</button>
 </div>
 <div id="app"></div>
@@ -57,12 +58,14 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
 __RUNTIME__
 <script>
 const SCENE = __SCENE__;
-// The page is an editor, so the file it hands back is the scene as it stands now:
+// The page opens for looking: a drag pans and the wheel zooms, and Edit turns the tools on.
+// It is still an editor, so the file it hands back is the scene as it stands now:
 // the live elements when the renderer is up, the embedded scene only when it is not.
 // `edited` compares the scene version with the one last saved. Until the reader
-// first touches the canvas the baseline follows the scene, because loading the
-// fonts re-measures every label and bumps the version with no edit made.
+// first presses Edit the baseline follows the scene, because loading the fonts
+// re-measures every label and bumps the version with no edit made.
 let api = null, saved = null, edited = false, touched = false;
+let editing = false, unlocked = false;
 
 function current(){
   const E = window.ExcalidrawLib;
@@ -89,43 +92,77 @@ window.addEventListener("beforeunload", function(ev){
   if (edited) { ev.preventDefault(); ev.returnValue = ""; }
 });
 
+// The scene at the window's full width, never above 100%: centred when it is shorter than
+// the window, else from its top, under the menu button.
+function fitWidth(){
+  const st = api.getAppState(), side = 24, top = 72;
+  const [x0, y0, x1, y1] = window.ExcalidrawLib.getCommonBounds(api.getSceneElements());
+  const z = Math.max(0.1, Math.min(1, (st.width - 2 * side) / Math.max(1, x1 - x0)));
+  api.updateScene({appState: {zoom: {value: z},
+    scrollX: (st.width / z - x1 - x0) / 2,
+    scrollY: Math.max(top / z - y0, (st.height / z - y1 - y0) / 2)}});
+}
+
+// The wheel zooms about the cursor. Over a menu it scrolls the menu, and with a modifier
+// key it keeps what Excalidraw does: Ctrl or a pinch zooms, Shift scrolls sideways.
+function wheelZoom(ev){
+  if (!api || ev.target.tagName !== "CANVAS" || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const st = api.getAppState(), z = st.zoom.value;
+  const n = Math.min(30, Math.max(0.1, z * Math.exp(-ev.deltaY * (ev.deltaMode ? 30 : 1) * 0.0015)));
+  const px = ev.clientX - st.offsetLeft, py = ev.clientY - st.offsetTop;
+  api.updateScene({appState: {zoom: {value: n},
+    scrollX: st.scrollX + px / n - px / z, scrollY: st.scrollY + py / n - py / z}});
+}
+
 window.addEventListener("load", function(){
+  const editButton = document.getElementById("edit");
   try {
     const E = window.ExcalidrawLib;
     if (!E || !window.React || !window.ReactDOM) throw new Error("runtime not loaded");
     const root = window.ReactDOM.createRoot(document.getElementById("app"));
-    root.render(window.React.createElement(E.Excalidraw, {
-      initialData: {
-        elements: SCENE.elements,
-        appState: { viewBackgroundColor: SCENE.appState.viewBackgroundColor },
-        scrollToContent: true
-      },
+    const initialData = {
+      elements: SCENE.elements,
+      appState: { viewBackgroundColor: SCENE.appState.viewBackgroundColor },
+      scrollToContent: true
+    };
+    const render = () => root.render(window.React.createElement(E.Excalidraw, {
+      initialData: initialData,
       excalidrawAPI: function(a){ api = a; },
       onChange: function(elements){
         const v = E.getSceneVersion(elements);
-        if (!touched) saved = v;
+        if (!unlocked) saved = v;
         edited = v !== saved;
       },
-      viewModeEnabled: false,
+      viewModeEnabled: !editing,
       zenModeEnabled: false,
       gridModeEnabled: false,
       UIOptions: { canvasActions: { loadScene: false } }
     }));
+    render();
+    editButton.onclick = function(){
+      editing = !editing; unlocked = true;
+      editButton.textContent = editing ? "✓ Done editing" : "✎ Edit";
+      if (!editing && api) api.updateScene({appState: {selectedElementIds: {}}});
+      render();
+    };
     // initialData.scrollToContent centres the scene at 100%, which cuts a wide one off. A fit
     // asked for before the renderer has loaded the scene is lost, so it waits for that, up
     // to a minute, and gives way to a reader who has already moved the view.
     let waits = 600;
     (function fit(){
       if (touched) return;
-      if (api && !api.getAppState().isLoading && api.getSceneElements().length)
-        api.scrollToContent(api.getSceneElements(), {fitToViewport: true, viewportZoomFactor: 0.92});
+      if (api && !api.getAppState().isLoading && api.getSceneElements().length) fitWidth();
       else if (waits--) setTimeout(fit, 100);
     })();
+    document.getElementById("app").addEventListener("wheel", wheelZoom,
+                                                    {capture: true, passive: false});
     for (const ev of ["pointerdown", "keydown", "wheel"])
       document.getElementById("app").addEventListener(ev, function(){ touched = true; },
                                                       true);
   } catch (err) {
     console.error(err);
+    editButton.style.display = "none";
     document.getElementById("app").style.display = "none";
     document.getElementById("fallback").style.display = "block";
   }
@@ -168,6 +205,7 @@ def _runtime(offline):
 
 def html_page(title, scene, offline=None):
     # implements: REQ-EXCALIDRAW-854
+    # implements: REQ-EXCALIDRAW-864
     """The scene rendered into the standalone viewer page. `offline` defaults to the
     environment's answer (on), inlining the vendored runtime so the page opens with no
     network; `offline=False` links the CDN instead. A missing vendored runtime warns
@@ -179,7 +217,9 @@ def html_page(title, scene, offline=None):
               "writing a CDN viewer, which needs a network connection on first open.",
               file=sys.stderr)
         offline = False
-    parts = {"TITLE": title, "SCENE": json.dumps(scene), "RUNTIME": _runtime(offline)}
+    # `<` as an escape, or a label that spells </script> would end the script early.
+    parts = {"TITLE": title, "RUNTIME": _runtime(offline),
+             "SCENE": json.dumps(scene).replace("<", "\\u003c")}
     # One pass, so a placeholder occurring inside a substituted value (a scene that
     # spells __RUNTIME__ in a label, say) is left alone instead of being expanded.
     return re.sub(r"__(TITLE|SCENE|RUNTIME)__", lambda m: parts[m.group(1)],

@@ -331,6 +331,10 @@ tells unpkg who is opening it. `EXCALIDRAW_DIAGRAM_OFFLINE=0` flips the default 
 whole run. The lazily imported `vendor-*.js` chunk is deliberately not vendored, so the
 Mermaid-to-Excalidraw dialog is the one thing an offline page cannot open.
 
+**Moving and editing in the page.** The viewer opens at the scene's full width, for looking: a drag
+pans, the wheel zooms about the cursor. `Edit` turns Excalidraw's tools on, `Done editing` turns
+them off, and `Download .excalidraw` saves the scene as edited.
+
 **The SVG.** `save(svg=True)`, `scene --svg`, `render --svg` and `build_scene(svg=true)` also write
 `<name>.svg`, drawn from the scene's elements alone by `scene_svg(scene)` / `render_svg(path)`.
 Lines are clean, not hand-drawn (the rough outlines are Excalidraw's own renderer), and the
