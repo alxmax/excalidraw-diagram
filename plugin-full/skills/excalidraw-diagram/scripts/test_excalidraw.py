@@ -717,7 +717,7 @@ import ast as _ast
 try:
     _STDLIB = set(sys.stdlib_module_names)   # Python 3.10+
 except AttributeError:
-    _STDLIB = {"json", "math", "os", "random", "sys", "time", "re", "io", "typing",
+    _STDLIB = {"json", "math", "os", "random", "sys", "time", "re", "html", "io", "typing",
                "itertools", "functools", "collections", "dataclasses", "pathlib",
                "argparse", "subprocess", "tempfile", "unittest", "glob", "runpy",
                "datetime", "hashlib", "textwrap", "string", "copy", "enum", "base64",
