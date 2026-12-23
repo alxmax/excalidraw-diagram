@@ -12,7 +12,8 @@ places and nowhere else:
 
 The page is self-contained: a short script in it draws the embedded scene as SVG. It
 opens at the scene's full width, from the top, never above 100 %. The wheel, a pinch, a
-double-click and the buttons zoom, and a drag pans. It loads nothing and works offline. It draws what this edition writes
+double-click and the buttons zoom, and a drag pans. It loads nothing, sends nothing, stores nothing
+and works offline. The keys `+`, `-` and `0` zoom; no other key does anything. It draws what this skill writes
 (rectangles, ellipses, diamonds, arrows, lines and text) in clean strokes, without the
 hand-drawn wobble. To edit the diagram, open `<name>.excalidraw` in the Excalidraw editor.
 

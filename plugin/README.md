@@ -31,14 +31,24 @@ answers as usual. It writes files only when you asked for a diagram or said yes 
 
 ## What it does on your computer
 
-- **Reads** the files needed to understand what you asked about, such as a project's README.
+- **Reads** only the files in your project that the diagram you asked for is about, such as its
+  README.
 - **Writes** the two files above, in the folder you name or the current one, and nothing else.
-- **Runs nothing.** The plugin contains only written instructions, an example diagram and an
-  icon. It changes no settings.
-- **Sends nothing.** It connects to no outside service and asks for no account or key.
+- **Runs no program.** The plugin contains only written instructions, an example diagram and an
+  icon. It changes no settings and keeps nothing between conversations.
+- **Opens no network connection** and asks for no account or key.
 
-The HTML page contains a short, readable script that draws the diagram and handles moving and
-zooming. The page works offline.
+The HTML page contains one short, readable script. It runs only in your browser, when you open
+the page. It draws the diagram and lets you move and zoom it. It loads, sends and stores nothing.
+
+## Your data
+
+- The plugin collects no data, sends no data and has no service of its own. Its author receives
+  nothing from you.
+- What you describe and the files Claude reads stay in your Claude conversation, as with any other
+  request to Claude.
+- The two files are saved on your computer. They hold only what is in the diagram. Nobody else
+  sees them unless you share them.
 
 ## Limits and fixes
 

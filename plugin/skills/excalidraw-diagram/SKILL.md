@@ -14,16 +14,27 @@ description: >-
   Excalidraw editor and an .html page to look at.
 ---
 
-# Excalidraw diagram (instructions-only edition)
+# Excalidraw diagram
 
 Turn a description of a system into a real **Excalidraw scene** (`.excalidraw`), editable
 in the Excalidraw editor, plus an **HTML viewer** (`.html`): a read-only, offline picture of it that zooms and pans.
-This edition ships no code. **You write the scene JSON yourself**, so you carry the
+There is no program to run. **You write the scene JSON yourself**, so you carry the
 invariants and the seven readability checks below.
 [`references/excalidraw_format.md`](references/excalidraw_format.md) has every field;
 [`references/example_scene.json`](references/example_scene.json) is a correct scene to copy from;
 [`references/worked_examples.md`](references/worked_examples.md) has the layouts;
 [`references/viewer_template.md`](references/viewer_template.md) has the HTML page.
+
+## What this skill does and does not do
+
+- **Reads** only the files in the user's project that the requested diagram is about.
+- **Writes** exactly two files, `<name>.excalidraw` and `<name>.html`, in the folder the user
+  names or the current one.
+- **Runs no command or script.** Every check below is arithmetic on your own table.
+- **Sends no data anywhere.** It opens no network connection, changes no setting and keeps
+  nothing between conversations.
+- The HTML page holds one short script. It runs only in the user's browser, when they open the
+  page, and only draws the diagram and moves or zooms it.
 
 ## The goal
 
@@ -34,7 +45,7 @@ the flow between them, how it is invoked, how it ships. Three things pass:
    reader; a layer that tells them nothing stays out.
 2. **Readability**: a title, a one-line subtitle, one focus, a legend when colour means a
    role, a glossary for jargon, one reading direction, zero overlaps or crossings.
-3. **Self-check**: you run the seven checks below on your coordinates before saving, and
+3. **Self-check**: you work out the seven checks below on your coordinates before saving, and
    the three design checks after them.
 
 ## Workflow
@@ -42,7 +53,7 @@ the flow between them, how it is invoked, how it ships. Three things pass:
 **Ask before writing files.** If the request turns out to ask for no picture or file, answer
 it, then offer the diagram. Write nothing until the user says yes.
 
-1. **Understand the subject.** For a repo, read its README and layout first. List the
+1. **Understand the subject.** When it is the user's project, read its README and layout first. List the
    nodes, the directed edges (each with a verb), the groups and the reading direction.
 2. **State the plan before drawing.** Write down the regions, the node count per region
    (12 at most), the focal path and its one or two focal nodes, and what you cut to stay
@@ -51,11 +62,9 @@ it, then offer the diagram. Write nothing until the user says yes.
    below; never guess a coordinate by eye.
 3. **Write the elements** in paint order: frames and containers first, then shapes, each
    followed by its bound text, then arrows, each followed by its label, then free text.
-4. **Run the self-check** on the table. Fix the coordinates and re-check until all seven
+4. **Do the self-check** on the table, by calculation. Fix the coordinates and re-check until all seven
    checks are clean.
 5. **Write both files**: `<name>.excalidraw`, then `<name>.html` from the viewer template.
-   Write them in the folder the user names, or the current one. Write no other file and
-   change no setting.
    ONE scene per request; several views stack as labelled regions in it.
 
 ## Element invariants (break one and the import misbehaves)
@@ -108,7 +117,7 @@ it, then offer the diagram. Write nothing until the user says yes.
 - **9–12 nodes per region.** Past 12, split into an overview region and a detail region.
 - **Expand, don't cram.** The canvas is unlimited; never shrink type below 12px.
 
-## The seven self-checks (run all of them on your table before saving)
+## The seven self-checks (work through all of them on your table before saving)
 
 A scene that fails any of these is not delivered.
 
@@ -144,7 +153,7 @@ that every `containerId`, `elementId` and `id` resolves.
    have not decided what matters yet.
 3. **Legend whenever colour means a role.** Use a frame titled "Legend" with an 18×18
    swatch and a label per colour. One colour per distinct meaning, and every colour used.
-4. **Label cross-role edges** with a short verb phrase (`validates`, `POST /orders`).
+4. **Label cross-role edges** with a short verb phrase (`validates`, `places order`).
 5. **Real identifiers** as node names, never "Service A". Any term a newcomer cannot decode
    goes in a **Glossary** frame (term, then meaning) beside the legend.
 6. **Two-tier node text.** The name in the body font (`fontFamily: 2`); the technical
@@ -166,7 +175,7 @@ Palette (fill / stroke): grey `#e9ecef`/`#343a40` (the neutral default), orange
 
 ## The HTML viewer
 
-Copy the page in [`references/viewer_template.md`](references/viewer_template.md). Its own
+Copy the page in [`references/viewer_template.md`](references/viewer_template.md). Its
 short script draws the embedded scene as SVG, opened at full width with zoom and pan: it loads
 nothing and works offline. Substitute the title, the text's language code and the scene JSON. **Escape every `</` in the JSON as `<\/`** before embedding it, or a label
 containing `</script>` ends the script early. The page is a read-only view; the
