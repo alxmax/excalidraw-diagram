@@ -50,6 +50,12 @@ zooming. The page works offline.
 - **The HTML page does not follow later edits.** After changing the `.excalidraw` file, ask
   Claude to write the page again.
 
+## Help
+
+For a question or a bug, open an issue in the plugin's public repository,
+`alxmax/excalidraw-diagram`. Report a security problem privately, with "Report a vulnerability"
+in that repository's Security tab.
+
 ## License
 
 Apache-2.0
