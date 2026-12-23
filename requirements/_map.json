@@ -3938,7 +3938,7 @@
     },
     {
       "month": "2026-12",
-      "count": 15,
+      "count": 16,
       "first": "2026-12-07",
       "last": "2026-12-23",
       "versions": [
@@ -3956,11 +3956,20 @@
         "v2.27.1",
         "v2.28.0",
         "v2.29.0",
-        "v2.29.1"
+        "v2.29.1",
+        "v2.30.0"
       ],
-      "landmark": "v2.29.0",
-      "headline": "The HTML viewer has a button per region and can save itself",
+      "landmark": "v2.30.0",
+      "headline": "The directory edition says exactly what it does, and starts only when a picture is asked for",
       "entries": [
+        {
+          "version": "v2.30.0",
+          "date": "2026-12-23",
+          "headline": "The directory edition says exactly what it does, and starts only when a picture is asked for",
+          "body": "**The directory edition says exactly what it does, and starts only when a picture is asked for.**\nDirectory edition only; the full edition changes its version number alone.\n\n- It has a README: what you get, three example requests, what it reads and writes, what happens\n  to your data, its limits and where to get help.\n- **A plain \"explain how X works\" no longer starts the skill.** Ask for a diagram, a picture or a\n  visual explanation.\n- `SKILL.md` lists what the skill reads and writes, and says that it runs no command and sends no data.\n- The description no longer says the plugin \"ships no code\": the HTML page holds a short script,\n  and the text now says when it runs and what it does.",
+          "first_commit": "2026-12-23",
+          "last_commit": "2026-12-23"
+        },
         {
           "version": "v2.29.1",
           "date": "2026-12-23",
