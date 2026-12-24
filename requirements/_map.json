@@ -1100,7 +1100,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:201"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:202"
         }
       ],
       "test_exempt": null,
@@ -1372,7 +1372,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:269"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:271"
         },
         {
           "role": "implements",
@@ -1417,7 +1417,7 @@
       "contract": [
         "`rebuild <scene.excalidraw>` makes the diagram again beside itself, from the source as it is now. When a graph's source is gone, or was never kept, it draws the copy in the file and says so.",
         "Naming a part rebuilds the whole set. A part the source no longer has is named and left.",
-        "A scene or page changed since the builder wrote it raises `ValueError`, and nothing is written. `--force` writes over it.",
+        "A scene or page that is not as the builder wrote it raises `ValueError` before any file of its set is written. One that lost its recipe counts as changed. `--force` writes over it.",
         "A diagram a script drew raises `ValueError` naming the command. `--run` runs that script, in the folder it was first run in, inside the same process.",
         "A script that fails, or does not write the diagram, raises `ValueError`.",
         "A path in a recipe that leads outside the diagram's folder and repository raises `ValueError`.",
@@ -1435,7 +1435,7 @@
         "`rebuild()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/rebuild.py`, the `rebuild` verb in `excalidraw_engine/cli.py`, and the `rebuild` tool in `mcp_server.py`.",
         "`CasesExcalidrawRebuild` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
       ],
-      "accept": "CASE-1 — the source as it is now\n  Given  a diagram of a `graph.json` with no seed\n  When   it is rebuilt unchanged, after an edit to the file, and after the file is deleted\n  Then   the first changes no byte and the second shows the edit. The third draws the copy, with a notice\n\nCASE-2 — a part rebuilds its set\n  Given  an overview with two parts, and a source that now has one\n  When   the remaining part is rebuilt\n  Then   the overview and that part are written. A warning names the other, which is still there\n\nCASE-3 — a change made by hand is not lost\n  Given  a part moved by hand, and a page saved with an edit\n  When   the overview is rebuilt\n  Then   `ValueError` names the changed file, and it is as it was. With `--force` it is written over\n\nCASE-4 — a script runs only when asked\n  Given  a diagram drawn by a script whose input has changed since\n  When   it is rebuilt without `--run`, then with it\n  Then   the first raises `ValueError` naming the script and draws nothing. The second shows the change\n\nCASE-5 — a recipe cannot lead out of the project\n  Given  recipes that name a script, a graph or a schema in another folder, and recipes of unknown shape\n  When   each is rebuilt with `--run`\n  Then   each raises `ValueError`, and the script did not run\n\nCASE-6 — a data model is read again\n  Given  a diagram of a DDL file, to which a column is then added\n  When   it is rebuilt\n  Then   it shows the column. With the file gone, `ValueError` names it\n\nCASE-7 — the command line\n  Given  no path, two paths, an unknown flag, a diagram with no recipe, and an `.html`\n  When   `rebuild` runs on each\n  Then   the first three exit 2 with usage. The others exit 1 with one line",
+      "accept": "CASE-1 — the source as it is now\n  Given  a diagram of a `graph.json` with no seed\n  When   it is rebuilt unchanged, after an edit to the file, and after the file is deleted\n  Then   the first changes no byte and the second shows the edit. The third draws the copy, with a notice\n\nCASE-2 — a part rebuilds its set\n  Given  an overview with two parts, and a source that now has one\n  When   the remaining part is rebuilt\n  Then   the overview and that part are written. A warning names the other, which is still there\n\nCASE-3 — a change made by hand is not lost\n  Given  a part moved by hand, a page saved with an edit, files whose element with the recipe was\n         deleted, and a set drawn by the same script\n  When   the overview is rebuilt\n  Then   `ValueError` names the changed file, and it is as it was. With `--force` it is written over\n\nCASE-4 — a script runs only when asked\n  Given  a diagram drawn by a script whose input has changed since\n  When   it is rebuilt without `--run`, then with it\n  Then   the first raises `ValueError` naming the script and draws nothing. The second shows the change\n\nCASE-5 — a recipe cannot lead out of the project\n  Given  recipes that name a script, a graph or a schema in another folder, and recipes of unknown shape\n  When   each is rebuilt with `--run`\n  Then   each raises `ValueError`, and the script did not run\n\nCASE-6 — a data model is read again\n  Given  a diagram of a DDL file, to which a column is then added\n  When   it is rebuilt\n  Then   it shows the column. With the file gone, `ValueError` names it\n\nCASE-7 — the command line\n  Given  no path, two paths, an unknown flag, a diagram with no recipe, and an `.html`\n  When   `rebuild` runs on each\n  Then   the first three exit 2 with usage. The others exit 1 with one line",
       "input": "",
       "output": "",
       "desc": "",
@@ -2089,7 +2089,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:294"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:296"
         }
       ],
       "test_exempt": null,
@@ -2472,7 +2472,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:316"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:318"
         },
         {
           "role": "implements",
@@ -2656,7 +2656,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:317"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:319"
         }
       ],
       "test_exempt": null,
@@ -2780,7 +2780,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:318"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py:320"
         }
       ],
       "test_exempt": null,
@@ -4859,9 +4859,9 @@
         "pillar": "encapsulation",
         "kind": "data-clump",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/rebuild.py",
-        "line": 72,
-        "name": "_kin",
-        "detail": "folder, name, recipe travel together through 5 functions: _from_graph, _from_script, _from_tables, _kin, _look"
+        "line": 94,
+        "name": "_look",
+        "detail": "folder, name, recipe travel together through 4 functions: _from_graph, _from_script, _from_tables, _look"
       },
       {
         "pillar": "encapsulation",

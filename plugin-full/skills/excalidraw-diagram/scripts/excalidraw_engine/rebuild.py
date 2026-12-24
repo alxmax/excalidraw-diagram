@@ -8,7 +8,6 @@ the caller says so."""
 import contextlib
 import json
 import os
-import re
 import runpy
 import sys
 
@@ -18,7 +17,6 @@ from .spec import read_spec, scene_from_spec
 from .viewer import load_scene
 
 _EXT = ".excalidraw"
-_SCENE_IN_PAGE = re.compile(r'<script id="scene" type="application/json">(.*?)</script>', re.S)
 
 
 def rebuild(scene_path, run=False, force=False):
@@ -44,17 +42,12 @@ def rebuild(scene_path, run=False, force=False):
     make = _MAKERS.get(str(recipe.get("kind")))
     if make is None:
         raise ValueError("%s has a recipe of an unknown kind: %r" % (scene_path, recipe.get("kind")))
-    kin = _kin(folder, name, recipe)
-    changed = [] if force else [os.path.basename(p) for path in kin for p in _edited(path)]
-    if changed:
-        raise ValueError("%s changed since the builder wrote it, and rebuilding would lose that. "
-                         "Save it under another name, or add --force to lose it"
-                         % ", ".join(changed))
-    paths = make(recipe, folder, name, run)
-    for path in kin:
-        if path not in paths and recipe.get("kind") != "script":
-            print("WARNING [rebuild]: %s is no longer a part of %s; it was left as it is"
-                  % (os.path.basename(path), name), file=sys.stderr)
+    with recipes.guarded(not force):
+        paths = make(recipe, folder, name, run)
+    for part in _parts(_made_here(folder), [name]):
+        if os.path.join(folder, part + _EXT) not in paths and recipe.get("kind") != "script":
+            print("WARNING [rebuild]: %s%s is no longer a part of %s; it was left as it is"
+                  % (part, _EXT, name), file=sys.stderr)
     return paths
 
 
@@ -63,45 +56,28 @@ def _recipe(path):
         recipe = recipes.read(load_scene(path))
     except json.JSONDecodeError as exc:
         raise ValueError("%s is not valid JSON: %s" % (path, exc))
+    if recipe is None:              # the element that held it may have been deleted by hand
+        recipe = recipes.of(*os.path.split(os.path.splitext(path)[0]))
     if recipe is None:
         raise ValueError("%s carries no recipe: it was drawn by hand, by an older version of the "
                          "builder, or with EXCALIDRAW_DIAGRAM_RECIPE=0" % path)
     return recipe
 
 
-def _kin(folder, name, recipe):
-    """Every scene in `folder` that a rebuild of `name` makes: itself, the parts of its set,
-    or what the same script drew."""
-    out = [os.path.join(folder, name + _EXT)]
-    for entry in sorted(os.listdir(folder)):
-        path = os.path.join(folder, entry)
-        if not entry.endswith(_EXT) or path in out:
-            continue
-        try:
-            other = recipes.read(load_scene(path)) or {}
-        except (OSError, ValueError):
-            continue
-        if other.get("name") != os.path.splitext(entry)[0]:
-            continue                # a copy someone saved: a rebuild does not write it
-        same_script = recipe.get("kind") == other.get("kind") == "script" \
-            and recipe.get("source") and recipe.get("source") == other.get("source")
-        if same_script or (other.get("kind") == "part" and other.get("part_of") == name):
-            out.append(path)
+def _made_here(folder):
+    """{name: recipe} of every diagram in `folder` that carries one, read from its scene or,
+    when the scene lost it, from its page. A copy saved under another name is left out."""
+    out = {}
+    for name, ext in sorted(map(os.path.splitext, os.listdir(folder))):
+        if ext == _EXT:
+            recipe = recipes.of(folder, name)
+            if recipe and recipe.get("name", name) == name:
+                out[name] = recipe
     return out
 
 
-def _edited(path):
-    """The files of one diagram, scene and page, changed since the builder wrote them."""
-    page = os.path.splitext(path)[0] + ".html"
-    out = [path] if recipes.edited(load_scene(path)) else []
-    try:
-        with open(page, encoding="utf-8") as fh:
-            held = _SCENE_IN_PAGE.search(fh.read())
-        if held and recipes.edited(json.loads(held.group(1))):
-            out.append(page)
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        pass                        # no page, or not one of ours
-    return out
+def _parts(made, wholes):
+    return [n for n, r in made.items() if r.get("kind") == "part" and r.get("part_of") in wholes]
 
 
 def _source(recipe, folder, path, what):
@@ -181,6 +157,10 @@ def _from_script(recipe, folder, name, run):
     cwd = recipes.found(recipe["cwd"], folder) if recipe.get("cwd") else os.path.dirname(script)
     target = os.path.abspath(os.path.join(folder, here))
     before = os.stat(target).st_mtime_ns
+    # a script writes one file after another, so all it made here is looked at before it starts
+    made = _made_here(folder)
+    its_own = [n for n, r in made.items() if r.get("kind") == "script" and r.get("source") == source]
+    recipes.refuse_changed(folder, [name] + [n for n in its_own if n != name] + _parts(made, its_own))
     _note("running %s" % told)
     _run_script(script, args, cwd)
     if os.stat(target).st_mtime_ns == before:

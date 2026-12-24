@@ -133,6 +133,7 @@ def scene_from_spec(spec, out_dir, name=None, offline=None, svg=False, gates=Non
                 scene._judge(rules, warn=False)
             except ValueError as exc:
                 raise ValueError("%s: %s" % (level.name, exc))
+    recipes.refuse_changed(out_dir, [level.name for level, _s, _g in built])
     saved = [scene.save(level.name, out_dir, gates=rules, offline=offline, svg=svg)
              for level, scene, rules in built]
     _warn_dead_links([level for level, _s, _g in built], out_dir)

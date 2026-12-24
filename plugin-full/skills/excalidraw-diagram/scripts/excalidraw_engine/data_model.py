@@ -252,8 +252,10 @@ def _draw(tables, lineage, source, stem, out_dir, opts):
                                                     "each fact also has a diagram of its own"
                                                     % SPLIT_ABOVE))
     name = opts.name or stem
+    parts = stars(spec, tables, _fact_like(spec))
+    recipes.refuse_changed(out_dir, [name] + ["%s-%s" % (name, suffix) for suffix, _star in parts])
     paths = tuple(save(spec, name, _recipe(source, out_dir, opts)))
-    for suffix, star in stars(spec, tables, _fact_like(spec)):
+    for suffix, star in parts:
         try:
             paths += tuple(save(star, "%s-%s" % (name, suffix),
                                 {"kind": "part", "part_of": name}))

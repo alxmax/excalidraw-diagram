@@ -613,8 +613,8 @@ Every bullet below is binding.
 - `rebuild <scene.excalidraw>` makes the diagram again beside itself, from the source as it is now.
   When a graph's source is gone, or was never kept, it draws the copy in the file and says so.
 - Naming a part rebuilds the whole set. A part the source no longer has is named and left.
-- A scene or page changed since the builder wrote it raises `ValueError`, and nothing is written.
-  `--force` writes over it.
+- A scene or page that is not as the builder wrote it raises `ValueError` before any file of its set is
+  written. One that lost its recipe counts as changed. `--force` writes over it.
 - A diagram a script drew raises `ValueError` naming the command. `--run` runs that script, in the
   folder it was first run in, inside the same process.
 - A script that fails, or does not write the diagram, raises `ValueError`.
@@ -636,7 +636,8 @@ CASE-2 — a part rebuilds its set
   Then   the overview and that part are written. A warning names the other, which is still there
 
 CASE-3 — a change made by hand is not lost
-  Given  a part moved by hand, and a page saved with an edit
+  Given  a part moved by hand, a page saved with an edit, files whose element with the recipe was
+         deleted, and a set drawn by the same script
   When   the overview is rebuilt
   Then   `ValueError` names the changed file, and it is as it was. With `--force` it is written over
 

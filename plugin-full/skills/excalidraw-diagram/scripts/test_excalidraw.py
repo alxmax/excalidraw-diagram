@@ -2483,7 +2483,7 @@ class CasesExcalidrawRecipe(_Project):  # tested-by: REQ-EXCALIDRAW-867
         page = re.search(r'<script id="scene" type="application/json">(.*?)</script>',
                          self._file("shop.html"), re.S).group(1)
         self.assertEqual(recipes.read(json.loads(page)), got)
-        self.assertFalse(recipes.edited(json.loads(page)))
+        self.assertEqual(recipes.changed(self.out, "shop"), [])
         kept_on = [e for e in json.loads(self._file("shop.excalidraw"))["elements"]
                    if "recipe" in (e.get("customData") or {})]
         self.assertEqual(len(kept_on), 1)
@@ -2640,6 +2640,63 @@ class CasesExcalidrawRebuild(_Project):  # tested-by: REQ-EXCALIDRAW-868
         self._put("out/shop.html", page.replace('"text": "till"', '"text": "my till"'))
         with self.assertRaisesRegex(ValueError, "shop.html changed since"):
             self._rebuild()
+
+    @staticmethod
+    def _drop_recipe(scene):
+        """Delete the element that carries the recipe, as a reader who does not know it might."""
+        scene["elements"] = [e for e in scene["elements"] if "recipe" not in (e.get("customData") or {})]
+
+    def _edit_page(self, name, change):
+        page = self._file(name + ".html")
+        held = re.search(r'(<script id="scene" type="application/json">)(.*?)(</script>)', page, re.S)
+        scene = json.loads(held.group(2))
+        change(scene)
+        self._put("out/%s.html" % name, page[:held.start(2)] + json.dumps(scene) + page[held.end(2):])
+
+    def test_a_change_that_took_the_recipe_with_it_is_not_lost(self):  # verifies: REQ-EXCALIDRAW-868#CASE-3
+        part = {"nodes": [{"id": "coin"}]}
+        for names in (["shop.html"], ["shop.excalidraw"], ["shop-till.html"],
+                      ["shop-till.excalidraw", "shop-till.html"]):
+            self._graph(dict(self.GRAPH, seed=1, details={"till": part}))
+            for file in names:
+                name, ext = os.path.splitext(file)
+                (self._edit if ext == ".excalidraw" else self._edit_page)(name, self._drop_recipe)
+            files = {n: self._file(n) for n in os.listdir(self.out)}
+            with self.assertRaisesRegex(ValueError, "%s changed since" % ", ".join(names)):
+                self._rebuild()
+            self.assertEqual({n: self._file(n) for n in files}, files)
+            self._rebuild(force=True)
+            self.assertEqual(self._rebuild()[1], "")
+
+    def test_a_new_part_does_not_replace_a_drawing_of_the_same_name(self):  # verifies: REQ-EXCALIDRAW-868#CASE-3
+        self._graph()
+        self._put("out/shop-till.excalidraw", {"type": "excalidraw", "elements": [{"id": "mine"}]})
+        self._put("shop.json", dict(self.GRAPH, details={"till": {"nodes": [{"id": "coin"}]}}))
+        before = self._file("shop.excalidraw")
+        with self.assertRaisesRegex(ValueError, "shop-till.excalidraw changed since"):
+            self._rebuild()
+        self.assertEqual(self._file("shop.excalidraw"), before)
+        self.assertIn("mine", self._file("shop-till.excalidraw"))
+
+    def test_every_set_of_the_same_script_is_looked_at_first(self):  # verifies: REQ-EXCALIDRAW-868#CASE-3
+        spec = dict(self.GRAPH, seed=1, details={"till": {"nodes": [{"id": "coin"}]}})
+        script = self._put("make_all.py", "from excalidraw_builder import scene_from_spec\n"
+                           "for name in ('garden', 'shop'):\n    scene_from_spec(%r, 'out', name=name)\n" % spec)
+        self._run(script)
+        self._edit("shop-till", lambda s: s["elements"][0].update(x=500))
+        files = {n: (self._file(n), os.stat(os.path.join(self.out, n)).st_mtime_ns) for n in os.listdir(self.out)}
+        with self.assertRaisesRegex(ValueError, "^shop-till.excalidraw changed since"):
+            self._rebuild("garden", run=True)
+        self.assertEqual(files, {n: (self._file(n), os.stat(os.path.join(self.out, n)).st_mtime_ns) for n in files})
+        # nothing in the file says who made it any more: the save itself refuses
+        for change in (self._edit, self._edit_page):
+            change("shop-till", self._drop_recipe)
+        mine = self._file("shop-till.excalidraw")
+        with self.assertRaisesRegex(ValueError, "shop-till.excalidraw, shop-till.html changed since"):
+            self._rebuild("garden", run=True)
+        self.assertEqual(self._file("shop-till.excalidraw"), mine)
+        self._rebuild("garden", run=True, force=True)
+        self.assertNotEqual(self._file("shop-till.excalidraw"), mine)
 
     def test_a_script_runs_only_when_asked(self):  # verifies: REQ-EXCALIDRAW-868#CASE-4
         self._put("label.txt", "Till")

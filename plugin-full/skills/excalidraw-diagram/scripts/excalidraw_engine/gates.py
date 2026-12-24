@@ -176,6 +176,7 @@ class GatesMixin(object):
         Everything is rendered before the first write, and the scene counts as saved only
         after the last one, so a failed write can be retried with the same scene."""
         # implements: REQ-EXCALIDRAW-867
+        recipes.refuse_changed(out_dir, [basename])
         recipe = self._recipe or recipes.from_script(out_dir)
         scene = recipes.with_recipe(self.to_dict(), recipe and recipes.for_file(
             recipe, basename, svg, offline is False), os.path.join(out_dir, basename + ".excalidraw"))

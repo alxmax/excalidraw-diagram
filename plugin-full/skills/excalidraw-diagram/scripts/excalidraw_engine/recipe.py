@@ -7,6 +7,7 @@ the source belongs with it: a file that is sent to someone else must not tell th
 its author keeps things. rebuild.py reads it back.
 """
 
+import contextlib
 import datetime
 import hashlib
 import json
@@ -19,6 +20,7 @@ from .viewer import load_scene
 KEY = "recipe"
 SCRIPTS = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 _STAMP = ("made", "commit")
+_SCENE_IN_PAGE = re.compile(r'<script id="scene" type="application/json">(.*?)</script>', re.S)
 _RUN = _STAMP + ("cwd", "arguments")    # how one run went; the rest is what the diagram is
 
 
@@ -152,6 +154,19 @@ def read(scene):
     return None
 
 
+def of(folder, name):
+    """The recipe of the diagram `name`, from its scene or else from its page; None when
+    neither has one."""
+    for ext, held in ((".excalidraw", load_scene), (".html", _in_page)):
+        try:
+            recipe = read(held(os.path.join(folder, name + ext)))
+        except (OSError, ValueError, AttributeError):
+            continue
+        if recipe is not None:
+            return recipe
+    return None
+
+
 def _without(el):
     """`el` as it was before a recipe was put on it."""
     data = el.get("customData")
@@ -169,10 +184,52 @@ def drawing(scene):
     return hashlib.sha256(json.dumps(shown, sort_keys=True).encode("utf-8")).hexdigest()[:16]
 
 
-def edited(scene):
-    """Whether the scene was changed after the builder wrote it."""
-    recipe = read(scene)
-    return recipe is not None and recipe.get("drawing") != drawing(scene)
+def changed(folder, name):
+    """The files of the diagram `name`, its scene and its page, that are there and are not as
+    the builder wrote them. One that cannot be read, or holds no recipe, counts: the element
+    that carried it may be what someone deleted."""
+    out, written = [], None
+    for ext, held in ((".excalidraw", load_scene), (".html", _in_page)):
+        path = os.path.join(folder, name + ext)
+        if not os.path.exists(path):
+            continue
+        try:
+            scene = held(path)
+            written = written or (read(scene) or {}).get("drawing")
+            same = written is not None and drawing(scene) == written
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            same = False
+        if not same:
+            out.append(name + ext)
+    return out
+
+
+def _in_page(path):
+    """The scene a viewer page holds."""
+    with open(path, encoding="utf-8") as fh:
+        return json.loads(_SCENE_IN_PAGE.search(fh.read()).group(1))
+
+
+_guarding = [False]
+
+
+@contextlib.contextmanager
+def guarded(on=True):
+    """While this is open, a save refuses to write over a diagram that was changed by hand."""
+    was, _guarding[0] = _guarding[0], on
+    try:
+        yield
+    finally:
+        _guarding[0] = was
+
+
+def refuse_changed(folder, names):
+    """ValueError when guarded() is open and a diagram in `names` was changed by hand. Called
+    with every name of a set before its first file is written."""
+    lost = [f for name in names for f in changed(folder, name)] if _guarding[0] else []
+    if lost:
+        raise ValueError("%s changed since the builder wrote it, and rebuilding would lose that. "
+                         "Save it under another name, or add --force to lose it" % ", ".join(lost))
 
 
 def for_file(recipe, name, svg, cdn):
