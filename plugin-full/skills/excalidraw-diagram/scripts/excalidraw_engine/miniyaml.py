@@ -77,8 +77,9 @@ def _split_flow(text):
     return [p.strip() for p in parts if p.strip()]
 
 
-def _scalar(text, number):
-    """One scalar or flow collection, from its source text."""
+def _scalar(text, number, raw=False):
+    """One scalar or flow collection, from its source text. `raw` leaves a number, true and
+    false as the text they are written as."""
     if text[:1] in "&*!" and text[:2] != "{{":
         raise ValueError("yaml line %d: anchors, aliases and tags are not supported: %s"
                          % (number, text))
@@ -90,18 +91,21 @@ def _scalar(text, number):
             return body.replace("''", "'")
         return re.sub(r"\\(.)", lambda m: {"n": "\n", "t": "\t"}.get(m.group(1), m.group(1)), body)
     if text.startswith("[") and text.endswith("]"):
-        return [_scalar(p, number) for p in _split_flow(text[1:-1])]
+        return [_scalar(p, number, raw) for p in _split_flow(text[1:-1])]
     if text.startswith("{") and text.endswith("}") and not text.startswith("{{"):
         out = {}
         for part in _split_flow(text[1:-1]):
             m = _KEY.match(part)
             if not m:
                 raise ValueError("yaml line %d: cannot read the flow map entry %r" % (number, part))
-            out[_unquote(m.group(1), number)] = _scalar(m.group(2), number) if m.group(2) else None
+            out[_unquote(m.group(1), number)] = \
+                _scalar(m.group(2), number, raw) if m.group(2) else None
         return out
     low = text.lower()
     if low in ("~", "null"):
         return None
+    if raw:
+        return text
     if low in ("true", "false"):
         return low == "true"
     if _NUMBER.match(text):
@@ -114,8 +118,8 @@ def _unquote(key, number):
 
 
 class _Reader(object):
-    def __init__(self, lines):
-        self.lines, self.i = lines, 0
+    def __init__(self, lines, raw=False):
+        self.lines, self.i, self.raw = lines, 0, raw
 
     def peek(self):
         return self.lines[self.i] if self.i < len(self.lines) else None
@@ -127,7 +131,7 @@ class _Reader(object):
         if _KEY.match(content):
             return self.map(indent)
         self.i += 1
-        return _scalar(content, number)
+        return _scalar(content, number, self.raw)
 
     def list(self, indent):
         out = []
@@ -145,7 +149,7 @@ class _Reader(object):
                 out.append(self.map(self.lines[self.i][0]))
             else:
                 self.i += 1
-                out.append(_scalar(item, number))
+                out.append(_scalar(item, number, self.raw))
         return out
 
     def map(self, indent):
@@ -173,7 +177,7 @@ class _Reader(object):
         if rest and _BLOCK.match(rest):
             return self.block_scalar(indent, rest)
         if rest:
-            return _scalar(rest, number)
+            return _scalar(rest, number, self.raw)
         if nxt and nxt[0] > indent:
             return self.block(nxt[0])
         if nxt and nxt[0] == indent and (nxt[1] == "-" or nxt[1].startswith("- ")):
@@ -188,8 +192,9 @@ class _Reader(object):
         return ("\n" if style[0] == "|" else " ").join(rows)
 
 
-def parse_yaml(text):
-    """The Python value (dict, list, scalar or None) a YAML document holds.
+def parse_yaml(text, raw=False):
+    """The Python value (dict, list, scalar or None) a YAML document holds, with `raw` every
+    number, true and false as its text.
 
     Raises ValueError, naming the line, for anything outside the subset in the module
     docstring."""
@@ -197,7 +202,7 @@ def parse_yaml(text):
     lines = _lines(text)
     if not lines:
         return None
-    reader = _Reader(lines)
+    reader = _Reader(lines, raw)
     value = reader.block(lines[0][0])
     if reader.peek():
         raise ValueError("yaml line %d: unexpected content: %r"

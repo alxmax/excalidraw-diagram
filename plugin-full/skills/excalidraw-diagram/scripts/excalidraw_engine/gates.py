@@ -161,14 +161,13 @@ class GatesMixin(object):
             if mode == "error":
                 raise ValueError(f"{len(hits)} {gate.problem}{gate.detail(hits)}"
                                  f"{gate.remedy}")
-            if not warn:
-                continue
-            print(f"WARNING [{gate.name}]: {gate.problem}{gate.detail(hits)}",
-                  file=sys.stderr)
             if gate.name == "node_budget":
                 # on an element, because an editor drops the top-level keys it does not know
                 el = next((e for e in self.elements if e.get("customData")), self.elements[0])
                 el["customData"] = dict(el.get("customData") or {}, oversize=gates.oversize)
+            if warn:
+                print(f"WARNING [{gate.name}]: {gate.problem}{gate.detail(hits)}",
+                      file=sys.stderr)
 
     def _write(self, basename, out_dir, offline=None, svg=False):
         """Write <basename>.excalidraw + .html (+ .svg when asked); return the paths.
@@ -177,7 +176,8 @@ class GatesMixin(object):
         after the last one, so a failed write can be retried with the same scene."""
         # implements: REQ-EXCALIDRAW-867
         recipes.refuse_changed(out_dir, [basename])
-        recipe = self._recipe or recipes.from_script(out_dir)
+        recipes.refuse_redrawn(out_dir, {basename: self})
+        recipe = recipes.for_purpose(self._recipe or recipes.from_script(out_dir), self._purpose)
         scene = recipes.with_recipe(self.to_dict(), recipe and recipes.for_file(
             recipe, basename, svg, offline is False), os.path.join(out_dir, basename + ".excalidraw"))
         files = [(".excalidraw", json.dumps(scene, ensure_ascii=False, indent=2)),

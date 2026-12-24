@@ -57,14 +57,13 @@ and flow, never a generic template. Pretty-but-shallow fails. Three things pass:
   ONE `takeaway()` line under the subtitle, and at most two margin `note()`s saying
   *why*, each on a dashed leader that crosses no other lane or frame. Template: [`examples/make_explainer.py`](examples/make_explainer.py);
   worked example 6 in `references/worked_examples.md` shows the shape.
-- Not this, if they want a static image with no sketch aesthetic — but if they
-  said Excalidraw, use this.
+- Not this for a static image with no sketch aesthetic, unless they said Excalidraw.
 
 ## Two ways in
 
 | Path | Use it when | How |
 |---|---|---|
-| **`scene --from-json`** | the subject is a graph you can describe — parts and connections — and you do not care where each box lands; a Mermaid flowchart already is one, so translate it with `references/mermaid_to_graph.md` rather than pasting an image | write `graph.json` (schema in `references/builder_api.md`) with `"edge_style": "orthogonal"`, then `python scripts/excalidraw_builder.py scene --from-json graph.json -o out/` (`python3` where there is no `python`); add `--svg` for a clean-line `.svg` too, and `"details"` to split a large system into linked diagrams |
+| **`scene --from-json`** | the subject is a graph you can describe — parts and connections — and you do not care where each box lands; a Mermaid flowchart already is one, so translate it with `references/mermaid_to_graph.md` rather than pasting an image | write `graph.json` (schema in `references/builder_api.md`) with `"edge_style": "orthogonal"`, then `python scripts/excalidraw_builder.py scene --from-json graph.json -o out/` (`python3` where there is no `python`); add `--svg` for a clean-line `.svg` too, `"details"` to split a large system into linked diagrams, and `"values"` for a port or a version that `rebuild` reads from its file again |
 | **A generator script** | the layout itself carries meaning: stacked layers, a lane per tool, a poster | write Python against the `Scene` API — position as `at=(x, y)`, colour as `paint=`, type as `font=` — and run it |
 
 Four more verbs: **`rebuild <scene.excalidraw>` makes an existing diagram again from its source as it is now** (every file keeps its recipe; `--run` for one a script drew): use it to bring a diagram up to date, instead of drawing a new one; `render <scene.excalidraw> [out_dir]` rebuilds the `.html` for a scene edited elsewhere; `discover <repo> [out.py]` scaffolds a poster stub; `data-model --from-ddl <schema.sql> | --from-dbt <project> [--mapping map.md] [--lineage] [-o out/] [--name Title] [--columns] [--roles roles.yml]` draws SQL tables or dbt models with roles and review findings, and a dbt project can also write a source-to-target mapping (`references/builder_api.md`).
@@ -136,7 +135,9 @@ is the operational definition of "clean", not a matter of taste.
 1. **Zero overlaps, zero crossings.** `save()` raises on overlap already; for
    crossings use `route_under()`/`path()` and `Gates(crossing="error")`.
 2. **Title + one-line subtitle.** Open with `s.title(...)` and one `s.label(...)`
-   sentence saying what the diagram shows and its reading direction.
+   sentence saying what the diagram shows and its reading direction. One kept in a repo also
+   states its `purpose`: `"reference"`, made again from its source and dated when drawn, or
+   `"decision"` with its `date`, which `rebuild` leaves as it was. Ask when you cannot tell.
 3. **One focus.** Fills default to neutral grey. One accent colour
    (`paint="accent"`) marks the headline path and at most 2 focal nodes. Role
    colours, at most 4, appear only where colour carries a meaning the legend
@@ -179,8 +180,7 @@ per region, frame and file) always refuses; three only warn, under `strict()` to
 
 *You must check these — the builder cannot:*
 - [ ] Title + one-line subtitle stating what it shows and the reading direction
-- [ ] Legend present if colour encodes a role, listing every colour used
-- [ ] Glossary present if any acronym / project term needs decoding
+- [ ] Legend if colour encodes a role, listing every colour; glossary if a term needs decoding
 - [ ] Every cross-role / non-obvious arrow is labelled
 - [ ] Node names are real identifiers, not placeholders
 - [ ] One focus: grey by default, ≤2 accent nodes, ≤4 role colours

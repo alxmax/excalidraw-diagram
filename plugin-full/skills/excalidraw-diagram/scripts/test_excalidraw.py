@@ -13,6 +13,8 @@
 # tested-by: REQ-EXCALIDRAW-866
 # tested-by: REQ-EXCALIDRAW-867
 # tested-by: REQ-EXCALIDRAW-868
+# tested-by: REQ-EXCALIDRAW-869
+# tested-by: REQ-EXCALIDRAW-870
 """Regression gate for the excalidraw-diagram skill.
 
 This is the operational definition of "professional / understandable" for a
@@ -2847,6 +2849,304 @@ class CasesExcalidrawRebuild(_Project):  # tested-by: REQ-EXCALIDRAW-868
             code, _out, err = main(args)
             self.assertEqual((code, err.count("\n")), (1, 1), args)
             self.assertIn(says, err)
+
+
+class CasesExcalidrawFileValues(_Project):  # tested-by: REQ-EXCALIDRAW-869
+    COMPOSE = """\
+services:
+  api:
+    image: shop/api:1.10
+    ports:
+      - "8000:80"   # public
+  shop.db: {image: "postgres:16", replicas: 010, on: true}
+volumes:
+  data:
+"""
+
+    def _with(self, sublabel="port {{port}}", **values):
+        values = values or {"port": {"file": "docker-compose.yml", "at": "services.api.ports.0"}}
+        return dict(self.GRAPH, seed=5, values=values,
+                    nodes=[{"id": "till", "sublabel": sublabel}, {"id": "bank"}])
+
+    def _texts(self, name="shop"):
+        return [e["text"] for e in json.loads(self._file(name + ".excalidraw"))["elements"] if "text" in e]
+
+    def test_a_changed_file_changes_the_text(self):  # verifies: REQ-EXCALIDRAW-869#CASE-1
+        self._put("docker-compose.yml", self.COMPOSE)
+        self._graph(self._with())
+        self.assertIn("port 8000:80", self._texts())
+        before = self._file("shop.excalidraw")
+        self._put("docker-compose.yml", "# a comment\n" + self.COMPOSE)
+        self._rebuild()
+        self.assertEqual(self._file("shop.excalidraw"), before)
+        self._put("docker-compose.yml", self.COMPOSE.replace("8000:80", "9100:80"))
+        self._rebuild()
+        self.assertIn("port 9100:80", self._texts())
+
+    def test_a_file_is_named_from_where_the_description_is(self):  # verifies: REQ-EXCALIDRAW-869#CASE-1
+        self._put("docker-compose.yml", self.COMPOSE)
+        self._put("shop.json", self._with())
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.repo)
+        eb.scene_from_json("shop.json", "new/folder")       # a bare name: its folder is "."
+        self.assertEqual(eb.main(["rebuild", "new/folder/shop.excalidraw"]), 0)
+        # in memory there is no such place, so it is the output folder
+        eb.scene_from_spec(self._with(port={"file": "../docker-compose.yml", "match": "public"}), "out", name="shop")
+        self.assertIn("port public", self._texts())
+
+    @unittest.skipUnless(hasattr(os, "symlink") and os.name == "posix", "needs a symlink")
+    def test_a_linked_folder_leads_to_the_file_that_was_checked(self):  # verifies: REQ-EXCALIDRAW-869#CASE-6
+        self._put("deep/docs/x", "")
+        self._put("deep/v.json", {"v": "right"})
+        self._put("v.json", {"v": "wrong"})
+        os.symlink(os.path.join(self.repo, "deep", "docs"), os.path.join(self.repo, "docs"))
+        folder = os.path.join(self.repo, "docs")
+        eb.scene_from_spec(dict(self.GRAPH, title="{{v}}", values={"v": {"file": "../v.json", "at": "v"}}),
+                           folder, name="shop")
+        eb.rebuild(os.path.join(folder, "shop.excalidraw"))
+        with open(os.path.join(folder, "shop.excalidraw"), encoding="utf-8") as fh:
+            self.assertIn('"text": "right"', fh.read())
+
+    def test_every_text_of_the_set_can_hold_one(self):  # verifies: REQ-EXCALIDRAW-869#CASE-1
+        self._put("v.json", {"v": "7"})
+        hole = "{{ v }}"
+        self._graph({
+            "values": {"v": {"file": "v.json", "at": "v"}}, "title": "t" + hole, "subtitle": "s" + hole,
+            "takeaway": "w" + hole, "glossary": [["g" + hole, "m" + hole]],
+            "nodes": [{"id": "a", "label": "l" + hole, "sublabel": "u" + hole, "link": "http://x/" + hole},
+                      {"id": "b", "label": "{{v}}{{v}}"}],
+            "edges": [{"src": "a", "dst": "b", "label": "e" + hole}],
+            "groups": [{"label": "r" + hole, "members": ["b"]}],
+            "notes": [{"target": "b", "text": "n" + hole}],
+            "details": {"b": {"nodes": [{"id": "c", "label": "d" + hole}]}}})
+        shown = " ".join(self._texts())
+        for text in ("t7", "s7", "w7", "g7", "m7", "l7", "u7", "77", "e7", "r7", "n7"):
+            self.assertIn(text, shown)
+        self.assertIn("http://x/7", self._file("shop.excalidraw"))
+        self.assertIn("d7", self._texts("shop-b"))
+        self.assertNotIn("{{", shown)
+
+    def test_the_text_is_the_one_in_the_file(self):  # verifies: REQ-EXCALIDRAW-869#CASE-2
+        yml = self._put("c.yml", self.COMPOSE)
+        js = self._put("p.json", '{"version": 1.10, "private": true, "a": [{"b": "x y"}], "n": NaN}')
+        env = self._put(".env", "PORT=8000\nOTHER_PORT=1\n")
+        for path, at, match, text in (
+                (yml, "services.api.image", None, "shop/api:1.10"),
+                (yml, ["services", "shop.db", "replicas"], None, "010"),
+                (yml, ["services", "shop.db", "on"], None, "true"),
+                (yml, "services.api.ports.0", r"^\d+", "8000"),
+                (yml, None, r"image: shop/api:(\S+)", "1.10"),
+                (js, "version", None, "1.10"), (js, "private", None, "true"), (js, "a.0.b", None, "x y"),
+                (js, "n", None, "NaN"),
+                (env, None, r"^PORT=(.*)$", "8000")):
+            self.assertEqual(eb.read_value(path, at, match), text)
+
+    def test_a_value_that_is_not_there_is_an_error(self):  # verifies: REQ-EXCALIDRAW-869#CASE-3
+        yml = self._put("c.yml", self.COMPOSE)
+        env = self._put(".env", "A=1\nB=2\nC=1\nEMPTY=\nLONG=%s\n" % ("x" * 300))
+        anchors = self._put("a.yml", "x: &a\n  p: 1\n")
+        binary = os.path.join(self.repo, "b.bin")
+        with open(binary, "wb") as fh:
+            fh.write(b"\xff\xfe\x00")
+        for path, at, match, says in (
+                (yml, "services.web.ports", None, "no 'web' in services, which has: api, shop.db"),
+                (yml, "services.api.ports.3", None, "no '3' in services.api.ports, which has: 0"),
+                (yml, "services.api", None, "an object with: image, ports"),
+                (yml, "services.api.ports", None, "a list"),
+                (yml, "volumes.data", None, "is empty"),
+                (yml, "services.api.image.x", None, "nothing inside it"),
+                (env, "A", None, "'at' reads .json"), (anchors, "x.p", None, "use 'match'"),
+                (env, None, r"=(\d)", "2 different values"), (env, None, "^Z=(.*)", "finds nothing"),
+                (env, None, "(A)=(1)", "2 groups"), (env, None, "(", "not a regular expression"),
+                (env, None, "^EMPTY=(.*)", "is empty"), (env, None, "^LONG=(.*)", "too long"),
+                (env, None, r"A=1\nB=2", "too long"), (env, None, None, "say where"),
+                (binary, None, "x", "not a text file")):
+            with self.assertRaises(ValueError) as caught:
+                eb.read_value(path, at, match)
+            self.assertIn(says, str(caught.exception))
+            self.assertIn(os.path.basename(path), str(caught.exception))
+        self.assertEqual(eb.read_value(env, match=r"^[AC]=(\d)"), "1")      # twice, and the same
+
+    def test_a_malformed_value_is_refused_before_a_file_is_read(self):  # verifies: REQ-EXCALIDRAW-869#CASE-4
+        ok = {"file": "none.yml", "at": "x"}
+        for spec, says in (
+                (self._with(port=ok, other=ok), "values['other'] is used nowhere"),
+                (self._with("{{prt}}", port=ok), "{{prt}} is not one of its values: port"),
+                (self._with(port={"at": "x"}), "needs a 'file'"),
+                (self._with(port={"file": "x.yml"}), "needs 'at' or 'match'"),
+                (self._with(port=dict(ok, path="x")), "unknown key 'path'"),
+                (self._with(port="8000"), "needs a 'file'"),
+                (dict(self._with(), values=[1]), "'values' must be an object"),
+                (dict(self._with(), name="{{port}}"), "stands in 'name'"),
+                (dict(self._with(), details={"bank": dict(self._with())}), "'values' go at the top"),
+                (self._with(port=ok), "none.yml cannot be read")):
+            with self.assertRaises(ValueError) as caught:
+                self._graph(spec)
+            self.assertIn(says, str(caught.exception))
+            self.assertEqual(os.listdir(self.out), [])
+        self._graph(dict(self.GRAPH, title="{{ ref('till') }} {{x}}"))      # no values: a plain text
+        self.assertIn("{{ ref('till') }} {{x}}", self._texts())
+
+    def test_the_copy_in_the_diagram_reads_the_file_again(self):  # verifies: REQ-EXCALIDRAW-869#CASE-5
+        self._put("docker-compose.yml", self.COMPOSE)
+        self._graph(self._with(port={"file": "docker-compose.yml", "at": "services.api.ports.0",
+                                     "match": "^[0-9]+"}))
+        self.assertEqual(self._recipe()["graph"]["values"]["port"],
+                         {"file": "../docker-compose.yml", "at": "services.api.ports.0",
+                          "match": "^[0-9]+", "was": "8000"})
+        os.remove(os.path.join(self.repo, "shop.json"))
+        self._put("docker-compose.yml", self.COMPOSE.replace("8000", "9100"))
+        _files, err = self._rebuild()
+        self.assertIn("reading values from ../docker-compose.yml", err)
+        self.assertIn("port 9100", self._texts())
+        os.remove(os.path.join(self.repo, "docker-compose.yml"))
+        before = self._file("shop.excalidraw")
+        _files, err = self._rebuild()
+        self.assertIn("{{port}} stays 9100, as it was", err)
+        self.assertEqual(self._file("shop.excalidraw"), before)
+
+    def test_a_copy_cannot_read_outside_the_project(self):  # verifies: REQ-EXCALIDRAW-869#CASE-6
+        os.makedirs(os.path.join(self.top, "a client of mine"))
+        secret = os.path.join(self.top, "a client of mine", "s.env")
+        with open(secret, "w") as fh:
+            fh.write("KEY=hunter2\n")
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self._graph(self._with(port={"file": secret, "match": "KEY=(.*)"}))
+        self.assertIn("is outside this project", err.getvalue())
+        self.assertEqual(self._recipe()["graph"]["values"]["port"],
+                         {"outside": "s.env", "match": "KEY=(.*)", "was": "hunter2"})
+        self.assertNotIn("a client of mine", self._file("shop.excalidraw") + self._file("shop.html"))
+        os.remove(os.path.join(self.repo, "shop.json"))
+        self.assertIn("s.env is not here", self._rebuild()[1])
+        for path in ("../../a client of mine/s.env", secret):
+            self._edit("shop", lambda s: recipes.read(s)["graph"]["values"].update(
+                port={"file": path, "match": "KEY=(.*)", "was": "x"}))
+            with self.assertRaisesRegex(ValueError, "outside this folder and its repository"):
+                self._rebuild(force=True)
+
+
+class CasesExcalidrawPurpose(_Project):  # tested-by: REQ-EXCALIDRAW-870
+    DECISION = dict(_Project.GRAPH, seed=6, purpose="decision", date="2026-05-31")
+    REFERENCE = dict(_Project.GRAPH, seed=6, purpose="reference")
+
+    def _line(self, name="shop"):
+        return [e["text"] for e in json.loads(self._file(name + ".excalidraw"))["elements"]
+                if re.match("Decision of|Reference,", e.get("text", ""))]
+
+    def test_the_kind_and_the_day_are_over_the_title(self):  # verifies: REQ-EXCALIDRAW-870#CASE-1
+        self._graph(self.DECISION)
+        self.assertEqual(self._line(), ["Decision of 2026-05-31"])
+        with mock.patch.object(recipes, "_today", return_value="2026-06-01"):
+            eb.scene_from_json(self._put("shop.json", self.REFERENCE), self.out, svg=True)
+        self.assertEqual(self._line(), ["Reference, drawn 2026-06-01"])
+        self.assertIn("Reference, drawn 2026-06-01", self._file("shop.svg"))
+        self.assertIn("Reference, drawn 2026-06-01", self._file("shop.html"))
+        self.assertNotIn(recipes.UNDATED, self._file("shop.html").split('id="scene"')[1][:200000])
+        tops = {e["text"]: e["y"] for e in json.loads(self._file("shop.excalidraw"))["elements"] if "text" in e}
+        self.assertLess(tops["Reference, drawn 2026-06-01"], tops["Shop"])
+        self._graph()
+        self.assertEqual(self._line(), [])
+
+    def test_a_reference_is_dated_when_its_drawing_changes(self):  # verifies: REQ-EXCALIDRAW-870#CASE-2
+        with mock.patch.object(recipes, "_today", return_value="2026-06-01"):
+            self._graph(self.REFERENCE)
+        before = self._file("shop.excalidraw")
+        self._rebuild()
+        self.assertEqual(self._file("shop.excalidraw"), before)
+        self._put("shop.json", dict(self.REFERENCE, title="New shop"))
+        with mock.patch.object(recipes, "_today", return_value="2026-07-02"):
+            self._rebuild()
+        self.assertEqual(self._line(), ["Reference, drawn 2026-07-02"])
+        self._edit("shop", lambda s: [e.update(text="Reference, drawn 2030-01-01") for e in s["elements"]
+                                      if "drawn" in (e.get("customData") or {})])
+        with self.assertRaisesRegex(ValueError, "shop.excalidraw changed since"):
+            self._rebuild()
+
+    def test_the_day_stays_when_only_the_recipe_changes(self):  # verifies: REQ-EXCALIDRAW-870#CASE-2
+        self._put("v.env", "PORT=8000\n")
+        def spec(match):
+            return dict(self.REFERENCE, title="{{p}}", values={"p": {"file": "v.env", "match": match}})
+        with mock.patch.object(recipes, "_today", return_value="2026-06-01"):
+            self._graph(spec("8000"))
+        self._put(".git/refs/heads/main", "d" * 40 + "\n")
+        self._put("shop.json", spec("[0-9]+"))
+        self._rebuild()                                     # another rule, the same text
+        got = self._recipe()
+        self.assertEqual(got["graph"]["values"]["p"]["match"], "[0-9]+")
+        self.assertEqual((got["made"], got["commit"]), ("2026-06-01", "a" * 7))
+        self.assertEqual(self._line(), ["Reference, drawn 2026-06-01"])
+        self._edit("shop", lambda s: recipes.read(s).pop("made"))       # a recipe someone broke
+        self._graph(spec("[0-9]+"))
+        self.assertRegex(self._line()[0], r"drawn 20\d\d-")
+
+    def test_a_decision_is_not_redrawn_under_its_date(self):  # verifies: REQ-EXCALIDRAW-870#CASE-3
+        spec = dict(self.DECISION, details={"till": {"nodes": [{"id": "coin"}]}})
+        self._graph(spec)
+        self.assertEqual(self._line("shop-till"), ["Decision of 2026-05-31"])
+        files = {n: self._file(n) for n in os.listdir(self.out)}
+        self._rebuild()                                     # nothing new to show
+        self._put("shop.json", dict(spec, details={"till": {"nodes": [{"id": "note"}]}}))
+        with self.assertRaisesRegex(ValueError, "shop-till shows a decision of 2026-05-31"):
+            self._rebuild()
+        self.assertEqual({n: self._file(n) for n in files}, files)
+        self._put("shop.json", dict(spec, date="2026-08-01", title="Shop, again"))
+        self._rebuild()                                     # a new decision
+        self.assertEqual(self._line(), ["Decision of 2026-08-01"])
+        self._put("shop.json", dict(spec, date="2026-08-01", title="Shop, rewritten"))
+        self._rebuild(force=True)
+        self.assertIn("rewritten", self._file("shop.excalidraw"))
+
+    def test_a_reference_needs_a_source(self):  # verifies: REQ-EXCALIDRAW-870#CASE-4
+        def refused(says, spec=None):
+            with self.assertRaisesRegex(ValueError, says):
+                eb.scene_from_spec(spec or self.REFERENCE, self.out, name="shop")
+            self.assertEqual(os.listdir(self.out), [])
+        refused("its description is in no file")
+        refused("its description is in no file", dict(self.REFERENCE, details={"till": {"nodes": [{"id": "x"}]}}))
+        refused("its description is in no file", dict(self.DECISION, details={
+            "till": {"purpose": "reference", "nodes": [{"id": "x"}]}}))
+        with mock.patch.dict(os.environ, EXCALIDRAW_DIAGRAM_RECIPE="0"):
+            with self.assertRaisesRegex(ValueError, "RECIPE=0"):
+                self._graph(self.REFERENCE)
+        elsewhere = os.path.join(self.top, "elsewhere", "shop.json")
+        os.makedirs(os.path.dirname(elsewhere))
+        shutil.copy(os.path.join(self.repo, "shop.json"), elsewhere)
+        with self.assertRaisesRegex(ValueError, "shop.json is outside its folder"):
+            eb.scene_from_json(elsewhere, self.out)
+        self.assertEqual(os.listdir(self.out), [])
+        # a description in memory that reads a file of the project can be brought up to date
+        self._put("v.json", {"v": "7"})
+        eb.scene_from_spec(dict(self.REFERENCE, title="{{v}}", values={"v": {"file": "../v.json", "at": "v"}}),
+                           self.out, name="shop")
+        self.assertEqual(len(self._line()), 1)
+
+    def test_a_script_says_its_purpose(self):  # verifies: REQ-EXCALIDRAW-870#CASE-5
+        self._put("label.txt", "Till")
+        script = self._put("make_till.py", SCRIPT.replace("s.box", "s.purpose('reference', (0, -60))\ns.box"))
+        self._run(script)
+        self.assertEqual(len(self._line("till")), 1)
+        done = subprocess.run([sys.executable, "-X", "utf8", script, "out", "--more"], cwd=self.repo,
+                              env=dict(os.environ, PYTHONPATH=HERE), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.assertIn(b"its script was given arguments", done.stdout)
+        scene = eb.Scene(seed=1)
+        scene.purpose("decision", (0, 0), date="2026-05-31")
+        with self.assertRaisesRegex(ValueError, "one purpose"):
+            scene.purpose("reference", (0, 0))
+
+    def test_a_purpose_that_says_too_little_is_refused(self):  # verifies: REQ-EXCALIDRAW-870#CASE-6
+        for keys, says in (({"purpose": "plan"}, "'decision' or 'reference', not 'plan'"),
+                           ({"purpose": ["decision"]}, "'decision' or 'reference'"),
+                           ({"purpose": "decision"}, "needs its date"),
+                           ({"purpose": "decision", "date": "31.05.2026"}, "needs its date"),
+                           ({"purpose": "decision", "date": "2026-02-30"}, "needs its date"),
+                           ({"purpose": "reference", "date": "2026-05-31"}, "takes no date"),
+                           ({"date": "2026-05-31"}, "belongs to a 'purpose'")):
+            with self.assertRaises(ValueError) as caught:
+                self._graph(dict(self.GRAPH, **keys))
+            self.assertIn(says, str(caught.exception))
+            self.assertIn("shop.json", str(caught.exception))
+        self.assertEqual(os.listdir(self.out), [])
 
 
 if __name__ == "__main__":

@@ -202,7 +202,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:741"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:743"
         },
         {
           "role": "implements",
@@ -235,7 +235,17 @@
       "risks": [],
       "clauses": 5,
       "covered": 5,
-      "clarify": []
+      "clarify": [
+        {
+          "rule": "case-monoculture",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "4 of 5 Given lines open on the same word (\"scene\"). Do the cases cover the other kinds of input a caller can supply?",
+          "suggest": "Read the Givens in context: a repeated word need not be a repeated kind of input. Add a case from the caller's side only if a kind is missing."
+        }
+      ]
     },
     {
       "id": "REQ-EXCALIDRAW-845",
@@ -272,7 +282,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:741"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:743"
         },
         {
           "role": "implements",
@@ -330,7 +340,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:889"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:891"
         },
         {
           "role": "implements",
@@ -399,7 +409,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1647"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1649"
         },
         {
           "role": "implements",
@@ -458,7 +468,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1743"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1745"
         },
         {
           "role": "implements",
@@ -577,7 +587,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:196"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:198"
         },
         {
           "role": "implements",
@@ -646,11 +656,11 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:196"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:198"
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1027"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1029"
         },
         {
           "role": "implements",
@@ -734,7 +744,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1908"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1910"
         },
         {
           "role": "implements",
@@ -812,7 +822,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1984"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1986"
         },
         {
           "role": "implements",
@@ -889,7 +899,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2057"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2059"
         },
         {
           "role": "implements",
@@ -939,6 +949,8 @@
         "The CLI exposes four verbs, each a single unambiguous entry point: no-arg runs the CI smoke test, `render` rebuilds a viewer HTML from an existing `.excalidraw` file, and `discover` scaffolds a generator stub from a repo. Any other verb exits 2 with usage. [[REQ-EXCALIDRAW-848]]",
         "`scene --from-json <graph.json>` lays out a coordinate-free graph description and writes both output files, so a caller gets a diagram without writing Python. [[REQ-EXCALIDRAW-850]]",
         "Every diagram keeps what it was made from [[REQ-EXCALIDRAW-867]], and `rebuild` makes it again from that source as it is now. [[REQ-EXCALIDRAW-868]]",
+        "A text in a graph description can take its value from a file, read again at each rebuild. [[REQ-EXCALIDRAW-869]]",
+        "A diagram can say its purpose over its title: a reference with the day it was drawn, or a decision with its date. [[REQ-EXCALIDRAW-870]]",
         "An MCP server offers the same entry points as tools to an assistant, so no client has to shell out to the CLI. [[REQ-EXCALIDRAW-852]]",
         "A system too large for one picture is described as an overview whose nodes hold diagrams of their own, and one run writes the linked set. [[REQ-EXCALIDRAW-865]]",
         "A scene can also be written as a standalone `<name>.svg`, on request, from `save()`, the CLI and the MCP tool, so a diagram can go into a document or a slide. [[REQ-EXCALIDRAW-856]]"
@@ -973,7 +985,9 @@
         "REQ-EXCALIDRAW-856",
         "REQ-EXCALIDRAW-865",
         "REQ-EXCALIDRAW-867",
-        "REQ-EXCALIDRAW-868"
+        "REQ-EXCALIDRAW-868",
+        "REQ-EXCALIDRAW-869",
+        "REQ-EXCALIDRAW-870"
       ],
       "members": [
         {
@@ -1028,7 +1042,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:550"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:552"
         },
         {
           "role": "implements",
@@ -1092,15 +1106,15 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1474"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1476"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:119"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:136"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:202"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:225"
         }
       ],
       "test_exempt": null,
@@ -1207,7 +1221,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1807"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1809"
         },
         {
           "role": "implements",
@@ -1276,11 +1290,11 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2229"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2231"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/canvas.py:167"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/canvas.py:168"
         },
         {
           "role": "implements",
@@ -1288,7 +1302,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:120"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:137"
         }
       ],
       "test_exempt": null,
@@ -1336,7 +1350,7 @@
         "The recipe names its `kind`: `graph`, `data-model`, `script`, or `part` of a linked set. It also names the `source`, relative to the diagram.",
         "A source path is written only when the source is in the diagram's repository, or one of the two folders holds the other. Otherwise the recipe has the file's name alone, under `outside`.",
         "`made` is the day and `commit` the short id checked out in the repository that holds the diagram. The id is read from the files of `.git`, and no program is started.",
-        "The same drawing from the same source keeps the recipe already in the file, so no byte changes.",
+        "The same drawing keeps the day and the commit already in the file. From the same source it keeps the whole recipe, so no byte changes.",
         "A graph description is kept whole, with the seed it was drawn with.",
         "A script's recipe says whether it had arguments. It never holds them.",
         "`EXCALIDRAW_DIAGRAM_RECIPE=0` leaves the recipe out."
@@ -1368,7 +1382,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2476"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2478"
         },
         {
           "role": "implements",
@@ -1376,7 +1390,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/gates.py:178"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/gates.py:177"
         },
         {
           "role": "implements",
@@ -1452,7 +1466,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2580"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2582"
         },
         {
           "role": "implements",
@@ -1478,6 +1492,167 @@
           "where": "Cases",
           "quote": "",
           "question": "There are 8 clauses and 7 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        }
+      ]
+    },
+    {
+      "id": "REQ-EXCALIDRAW-869",
+      "layer": "feature",
+      "level": "code",
+      "status": "draft",
+      "area": "REQ",
+      "title": "A text takes its value from a file",
+      "intent": "A port typed into a diagram is right until the configuration changes, and then it is wrong in a picture that people believe. The description now names the file and the place, and each rebuild reads it again. A guess would be worse than the old number, so a value that cannot be found is an error.",
+      "contract": [
+        "`values` maps a name to a `file` and to where the value is: `at`, `match` or both. `{{name}}` in a text of any diagram of the set draws it.",
+        "`at` leads through the keys and positions of a JSON or YAML file. `match` is a regular expression over a text file, or over what `at` found.",
+        "The value is the text in the file, so `1.10` stays `1.10`.",
+        "A missing key, two different matches, or a value that is not one short line raises `ValueError` naming the file.",
+        "A value used nowhere, an unknown `{{name}}`, or one in an id, a colour or a file name raises `ValueError` before any file is read.",
+        "A description without `values` is drawn as it is, braces included.",
+        "The copy in the recipe names each file relative to the diagram and keeps the value it had. A file outside the project is kept by its name alone.",
+        "When a file is not there, a value with a kept text is drawn as it was, with a notice.",
+        "A rebuild from the copy names the files it reads, and raises `ValueError` for one outside the project."
+      ],
+      "verify": [],
+      "notes": [
+        "`match` comes from the description, or from the copy in a diagram. A hostile pattern can make the rebuild slow, and cannot do more.",
+        "The YAML reader is the one for dbt files. It refuses anchors and tags, and the error points to `match`."
+      ],
+      "current_impl": [
+        "`plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/values.py`; `parse_yaml(raw=True)` in `excalidraw_engine/miniyaml.py`; the check of a copy in `_look_at_values()`, `excalidraw_engine/rebuild.py`.",
+        "`CasesExcalidrawFileValues` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
+      ],
+      "accept": "CASE-1 — a changed file changes the text\n  Given  a box with the port of a compose file\n  When   the port changes in the file and the diagram is rebuilt\n  Then   the box shows the new port. A comment added to the file changes no byte\n\nCASE-2 — the text is the one in the file\n  Given  a YAML, a JSON and an `.env` file with a version `1.10`, a number `010` and a port\n  When   `read_value()` reads each by `at`, by `match` or by both\n  Then   it returns the characters in the file\n\nCASE-3 — a value that is not there is an error\n  Given  a wrong key, a list, an empty value, a pattern with two results and one with none\n  When   `read_value()` reads each\n  Then   `ValueError` names the file, and for a wrong key the ones that are there\n\nCASE-4 — a malformed value is refused\n  Given  an unused value, a misspelled name, a value with no place, and a name inside `name`\n  When   each description is built\n  Then   `ValueError` names the entry, and nothing is written\n\nCASE-5 — the copy in the diagram reads the file again\n  Given  a diagram whose `graph.json` is gone\n  When   the port changes and it is rebuilt, and again with the compose file gone\n  Then   the first shows the new port. The second keeps it, with a notice\n\nCASE-6 — a copy cannot read outside the project\n  Given  a value from a folder outside the project, and a copy edited to name that folder\n  When   the diagram is built, then rebuilt from the edited copy\n  Then   the folder is not named in the files. The rebuild raises `ValueError`",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "ARCH-EXCALIDRAW-032"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "tested-by",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:16"
+        },
+        {
+          "role": "tested-by",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2854"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/values.py:1"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [
+        {
+          "signal": "unreviewed",
+          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
+        }
+      ],
+      "clauses": 6,
+      "covered": 6,
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 9 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
+        }
+      ]
+    },
+    {
+      "id": "REQ-EXCALIDRAW-870",
+      "layer": "feature",
+      "level": "code",
+      "status": "draft",
+      "area": "REQ",
+      "title": "A diagram says how far to trust it",
+      "intent": "A diagram drawn for one decision looks the same as one kept up to date, so a reader takes both for the present state. The author now says which it is, and the title shows it with a date. The two are held to what they claim: a reference can be made again, and a decision stays as it was.",
+      "contract": [
+        "`\"purpose\"` is `\"decision\"` or `\"reference\"`. Anything else raises `ValueError`. Without it nothing is drawn.",
+        "A decision needs a `date` written `YYYY-MM-DD`. The line over the title reads \"Decision of\" and the date.",
+        "A reference takes no date. Its line reads \"Reference, drawn\" and the day in the recipe, which changes only when the drawing does.",
+        "Every diagram of a linked set carries the line, unless a part has a purpose of its own.",
+        "A reference raises `ValueError` when it could never be made again: with no source in the project and no value read from one, with script arguments the file does not keep, or with no recipe.",
+        "While `rebuild` runs, a decision that would be drawn differently under the same date raises `ValueError` before any file of its set is written. `--force` draws over it.",
+        "`Scene.purpose()` draws the same line in a generator. A second one raises `ValueError`."
+      ],
+      "verify": [],
+      "notes": [
+        "The day is that of the last change, not of the last check. A rebuild that changes nothing leaves it.",
+        "The line is in English, as \"Takeaway:\" and the legend's heading are.",
+        "The `data-model` command has no purpose: its diagrams are drawn from the schema they show."
+      ],
+      "current_impl": [
+        "`as_purpose()` and `purpose()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py`; `for_purpose()` and `refuse_redrawn()` in `excalidraw_engine/recipe.py`.",
+        "`CasesExcalidrawPurpose` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
+      ],
+      "accept": "CASE-1 — the kind and the day are over the title\n  Given  a decision with a date, a reference, and a description with no purpose\n  When   each is saved\n  Then   the first two show their line above the title, in the scene, the page and the SVG. The third has none\n\nCASE-2 — a reference is dated when its drawing changes\n  Given  a reference drawn on one day\n  When   it is rebuilt on another, unchanged, with another way to find the same value, and with a new title\n  Then   the first changes no byte, and the second keeps the day. The third shows the new day\n\nCASE-3 — a decision is not redrawn under its date\n  Given  a decision with a part, whose source then changes\n  When   it is rebuilt with the same date, with a new date, and with `--force`\n  Then   the first raises `ValueError` and writes nothing. The other two are drawn\n\nCASE-4 — a reference needs a source\n  Given  a reference described in memory, one from a file outside the project, and one with no recipe\n  When   each is saved\n  Then   each raises `ValueError` with the reason, and nothing is written\n\nCASE-5 — a script says its purpose\n  Given  a generator that calls `purpose(\"reference\", ...)`\n  When   it runs with no argument, and with one the file does not keep\n  Then   the first shows the line, and the second raises `ValueError`\n\nCASE-6 — a purpose that says too little is refused\n  Given  an unknown purpose, a decision with no date or a wrong one, and a date with no purpose\n  When   each is built from a file\n  Then   `ValueError` names the file and what is missing",
+      "input": "",
+      "output": "",
+      "desc": "",
+      "depends_on": [],
+      "used_by": [],
+      "satisfies": [
+        "ARCH-EXCALIDRAW-032"
+      ],
+      "satisfied_by": [],
+      "members": [
+        {
+          "role": "tested-by",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:17"
+        },
+        {
+          "role": "tested-by",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:3029"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:40"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:93"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/recipe.py:249"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/recipe.py:278"
+        }
+      ],
+      "test_exempt": null,
+      "milestone": null,
+      "priority": "",
+      "risks": [
+        {
+          "signal": "unreviewed",
+          "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
+        }
+      ],
+      "clauses": 6,
+      "covered": 6,
+      "clarify": [
+        {
+          "rule": "clause-without-case",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "There are 7 clauses and 6 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
@@ -1532,7 +1707,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1048"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1050"
         }
       ],
       "test_exempt": null,
@@ -1588,19 +1763,19 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2119"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2121"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:23"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:29"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:60"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:83"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:74"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:112"
         },
         {
           "role": "implements",
@@ -1734,7 +1909,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1116"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1118"
         },
         {
           "role": "implements",
@@ -1796,7 +1971,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1116"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1118"
         },
         {
           "role": "implements",
@@ -2529,7 +2704,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/miniyaml.py:196"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/miniyaml.py:201"
         }
       ],
       "test_exempt": null,
@@ -3526,15 +3701,15 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:196"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:198"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:192"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:230"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:218"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py:256"
         }
       ],
       "test_exempt": null,
@@ -3543,7 +3718,17 @@
       "risks": [],
       "clauses": 5,
       "covered": 5,
-      "clarify": []
+      "clarify": [
+        {
+          "rule": "case-monoculture",
+          "severity": "advisory",
+          "basis": "wording",
+          "where": "Cases",
+          "quote": "",
+          "question": "5 of 5 Given lines open on the same word (\"scene\"). Do the cases cover the other kinds of input a caller can supply?",
+          "suggest": "Read the Givens in context: a repeated word need not be a repeated kind of input. Add a case from the caller's side only if a kind is missing."
+        }
+      ]
     },
     {
       "id": "REQ-EXCALIDRAW-859",
@@ -3584,7 +3769,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1604"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1606"
         },
         {
           "role": "implements",
@@ -3810,6 +3995,14 @@
     ],
     [
       "REQ-EXCALIDRAW-868",
+      "ARCH-EXCALIDRAW-032"
+    ],
+    [
+      "REQ-EXCALIDRAW-869",
+      "ARCH-EXCALIDRAW-032"
+    ],
+    [
+      "REQ-EXCALIDRAW-870",
       "ARCH-EXCALIDRAW-032"
     ],
     [
@@ -4291,7 +4484,7 @@
     },
     {
       "month": "2026-12",
-      "count": 19,
+      "count": 20,
       "first": "2026-12-07",
       "last": "2026-12-24",
       "versions": [
@@ -4313,11 +4506,20 @@
         "v2.30.0",
         "v2.30.1",
         "v2.31.0",
-        "v2.32.0"
+        "v2.32.0",
+        "v2.33.0"
       ],
-      "landmark": "v2.32.0",
-      "headline": "A diagram keeps its recipe, and `rebuild` makes it again",
+      "landmark": "v2.33.0",
+      "headline": "A text can come from a file, and a diagram says how far to trust it",
       "entries": [
+        {
+          "version": "v2.33.0",
+          "date": "2026-12-24",
+          "headline": "A text can come from a file, and a diagram says how far to trust it",
+          "body": "**A text can come from a file, and a diagram says how far to trust it.** Full edition only; the\ndirectory edition changes its version number alone.\n\n- `\"values\"` in a graph description names a file and a place in it. `{{name}}` in a text draws what\n  is there: a port from `docker-compose.yml`, a version from `package.json`, or, with a regular\n  expression, a line of any text file. `rebuild` reads the file again.\n- A value that is not there is an error. The diagram keeps the last value, for the day its file is gone.\n- `\"purpose\": \"reference\"` puts the day the diagram was last drawn over its title. It is refused when\n  the diagram could never be made again.\n- `\"purpose\": \"decision\"`, with a `date`, puts that date over the title. `rebuild` does not draw a\n  decision differently under the same date.\n- `Scene.purpose()` and `read_value()` do the same in a generator script.\n- Both are optional. A description without them draws the same diagram as before.",
+          "first_commit": "2026-12-24",
+          "last_commit": "2026-12-24"
+        },
         {
           "version": "v2.32.0",
           "date": "2026-12-24",
@@ -4804,15 +5006,15 @@
     }
   ],
   "design": {
-    "files": 38,
+    "files": 39,
     "clean_files": 32,
-    "score": 84,
+    "score": 82,
     "candidates": {
-      "encapsulation": 4,
+      "encapsulation": 5,
       "abstraction": 2,
       "inheritance": 0,
       "polymorphism": 0,
-      "standards": 1
+      "standards": 2
     },
     "findings": [
       {
@@ -4827,7 +5029,7 @@
         "pillar": "encapsulation",
         "kind": "data-clump",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py",
-        "line": 34,
+        "line": 57,
         "name": "title",
         "detail": "at, font, text travel together through 4 functions: label, note, takeaway, title"
       },
@@ -4859,7 +5061,7 @@
         "pillar": "encapsulation",
         "kind": "data-clump",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/rebuild.py",
-        "line": 94,
+        "line": 95,
         "name": "_look",
         "detail": "folder, name, recipe travel together through 4 functions: _from_graph, _from_script, _from_tables, _look"
       },
@@ -4870,6 +5072,22 @@
         "line": 83,
         "name": "_tiers",
         "detail": "rect, text, ts travel together through 3 functions: _native, _polygon, _tiers"
+      },
+      {
+        "pillar": "encapsulation",
+        "kind": "long-parameter-list",
+        "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py",
+        "line": 123,
+        "name": "scene_from_spec",
+        "detail": "`scene_from_spec` takes 8 parameters (over 7)"
+      },
+      {
+        "pillar": "standards",
+        "kind": "line-too-long",
+        "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py",
+        "line": 133,
+        "name": "spec.py",
+        "detail": "1 line(s) wider than 120 columns, first at line 133"
       }
     ],
     "advice": {
@@ -4881,16 +5099,16 @@
     }
   },
   "health": {
-    "score": 81,
-    "total": 57,
-    "scored": 57,
+    "score": 78,
+    "total": 59,
+    "scored": 59,
     "healthy": 46,
     "exempt": 0,
     "deprecated": 0,
     "confirmed": 53,
-    "implemented": 56,
-    "tested": 49,
-    "drafts": 4,
+    "implemented": 58,
+    "tested": 51,
+    "drafts": 6,
     "orphans": 0,
     "untested": 7,
     "open_intent": 0,
@@ -4976,6 +5194,20 @@
         "why": [
           "not confirmed"
         ]
+      },
+      {
+        "id": "REQ-EXCALIDRAW-869",
+        "status": "draft",
+        "why": [
+          "not confirmed"
+        ]
+      },
+      {
+        "id": "REQ-EXCALIDRAW-870",
+        "status": "draft",
+        "why": [
+          "not confirmed"
+        ]
       }
     ],
     "exempt_ids": [],
@@ -4983,10 +5215,10 @@
   },
   "trace": {
     "coverage": {
-      "code_files": 42,
-      "tagged_files": 42,
-      "production_files": 38,
-      "drift_files": 32
+      "code_files": 43,
+      "tagged_files": 43,
+      "production_files": 39,
+      "drift_files": 33
     },
     "suggestions": {
       "REQ-DATAMODEL-914": {
@@ -5030,7 +5262,7 @@
     "vacuous": [
       {
         "file": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py",
-        "line": 235,
+        "line": 237,
         "test": "test_save_crossing_check_warn_default_does_not_raise",
         "kind": "no assertion",
         "cases": [
@@ -5040,7 +5272,7 @@
       },
       {
         "file": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py",
-        "line": 446,
+        "line": 448,
         "test": "test_save_short_arrow_allow_escape",
         "kind": "no assertion",
         "cases": [
