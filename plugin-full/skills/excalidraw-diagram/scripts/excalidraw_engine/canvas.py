@@ -67,6 +67,8 @@ class Canvas(object):
         self._rng = random.Random(seed) if seed is not None else random
         self._fixed_time = 1_700_000_000_000 if seed is not None else None
         self._saved = False
+        # what the scene is made from (recipe.py); None: the script that is running
+        self._recipe = None
 
     # -- id / randomness ---------------------------------------------------
     def _rand(self):

@@ -11,6 +11,8 @@
 # tested-by: REQ-EXCALIDRAW-862
 # tested-by: REQ-EXCALIDRAW-865
 # tested-by: REQ-EXCALIDRAW-866
+# tested-by: REQ-EXCALIDRAW-867
+# tested-by: REQ-EXCALIDRAW-868
 """Regression gate for the excalidraw-diagram skill.
 
 This is the operational definition of "professional / understandable" for a
@@ -43,6 +45,7 @@ sys.path.insert(0, HERE)
 
 import excalidraw_builder as eb  # noqa: E402
 from excalidraw_engine import assets  # noqa: E402
+from excalidraw_engine import recipe as recipes  # noqa: E402
 from excalidraw_engine.viewer import html_page  # noqa: E402
 from excalidraw_engine.discover import render_stub  # noqa: E402
 from excalidraw_engine.geometry import polyline_midpoint, text_extent  # noqa: E402
@@ -731,7 +734,7 @@ except AttributeError:
     _STDLIB = {"json", "math", "os", "random", "sys", "time", "re", "html", "io", "typing",
                "itertools", "functools", "collections", "dataclasses", "pathlib",
                "argparse", "subprocess", "tempfile", "unittest", "urllib", "glob", "runpy",
-               "datetime", "hashlib", "textwrap", "string", "copy", "enum", "base64",
+               "contextlib", "datetime", "hashlib", "textwrap", "string", "copy", "enum", "base64",
                "xml"}
 
 
@@ -2409,6 +2412,441 @@ class CasesExcalidrawLevels(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-865
         for name, scene in scenes.items():
             for text, href in self._links(scene).items():
                 self.assertIn(href, names, (name, text))
+
+
+class _Project(unittest.TestCase):
+    """A folder laid out like a repository, with diagrams in out/."""
+
+    GRAPH = {"title": "Shop", "nodes": [{"id": "till"}, {"id": "bank"}],
+             "edges": [{"src": "till", "dst": "bank"}]}
+
+    def setUp(self):
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        self.top = os.path.realpath(holder.name)
+        self.repo, self.out = os.path.join(self.top, "repo"), os.path.join(self.top, "repo", "out")
+        os.makedirs(self.out)
+        self._put(".git/HEAD", "ref: refs/heads/main\n")
+        self._put(".git/refs/heads/main", "a" * 40 + "\n")
+
+    def _put(self, path, text):
+        path = os.path.join(self.repo, *path.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text if isinstance(text, str) else json.dumps(text))
+        return path
+
+    def _file(self, name):
+        with open(os.path.join(self.out, name), encoding="utf-8") as fh:
+            return fh.read()
+
+    def _recipe(self, name="shop"):
+        return recipes.read(json.loads(self._file(name + ".excalidraw")))
+
+    def _edit(self, name, change):
+        """`change(scene)`, saved as an editor would save it."""
+        scene = json.loads(self._file(name + ".excalidraw"))
+        change(scene)
+        self._put("out/%s.excalidraw" % name, scene)
+
+    def _graph(self, spec=None, path="shop.json"):
+        eb.scene_from_json(self._put(path, spec or self.GRAPH), self.out)
+
+    def _run(self, script, *args, cwd=None, env=None):
+        done = subprocess.run([sys.executable, "-X", "utf8", script] + list(args), cwd=cwd or self.repo,
+                              env=dict(os.environ, PYTHONPATH=HERE, **(env or {})),
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.assertEqual(done.returncode, 0, done.stdout)
+
+    def _rebuild(self, name="shop", **kw):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            paths = eb.rebuild(os.path.join(self.out, name + ".excalidraw"), **kw)
+        return [os.path.basename(p) for p in paths], err.getvalue()
+
+
+SCRIPT = """import sys
+from excalidraw_builder import Gates, Scene
+s = Scene(seed=3)
+s.box(open("label.txt").read(), (0, 0))
+s.save("till", out_dir=sys.argv[1] if len(sys.argv) > 1 else "out", gates=Gates.strict())
+"""
+
+
+class CasesExcalidrawRecipe(_Project):  # tested-by: REQ-EXCALIDRAW-867
+    def test_a_described_graph_keeps_its_source_and_a_copy(self):  # verifies: REQ-EXCALIDRAW-867#CASE-1
+        self._graph()
+        got = self._recipe()
+        self.assertEqual((got["kind"], got["source"]), ("graph", "../shop.json"))
+        self.assertEqual(dict(self.GRAPH, seed=got["graph"]["seed"]), got["graph"])
+        self.assertGreater(got["graph"]["seed"], 0)         # the look it was drawn with
+        page = re.search(r'<script id="scene" type="application/json">(.*?)</script>',
+                         self._file("shop.html"), re.S).group(1)
+        self.assertEqual(recipes.read(json.loads(page)), got)
+        self.assertEqual(recipes.changed(self.out, "shop"), [])
+        kept_on = [e for e in json.loads(self._file("shop.excalidraw"))["elements"]
+                   if "recipe" in (e.get("customData") or {})]
+        self.assertEqual(len(kept_on), 1)
+
+    def test_a_description_json_cannot_hold_is_drawn_without_a_copy(self):  # verifies: REQ-EXCALIDRAW-867#CASE-1
+        spec = dict(self.GRAPH, nodes=[{"id": "till", "font": eb.Font(15)}, {"id": "bank"}])
+        eb.scene_from_spec(spec, self.out, name="shop")
+        self.assertIsNone(self._recipe()["graph"])
+
+    def test_a_path_that_does_not_belong_is_not_written_down(self):  # verifies: REQ-EXCALIDRAW-867#CASE-2
+        elsewhere = os.path.join(self.top, "a client of mine", "shop.json")
+        os.makedirs(os.path.dirname(elsewhere))
+        shutil.copy(self._put("shop.json", self.GRAPH), elsewhere)
+        eb.scene_from_json(elsewhere, self.out)
+        self.assertEqual(self._recipe()["outside"], "shop.json")
+        self.assertNotIn("source", self._recipe())
+        for ext in (".excalidraw", ".html"):
+            self.assertNotIn("a client of mine", self._file("shop" + ext))
+        # with no repository, a folder and what is under it still belong together
+        shutil.rmtree(os.path.join(self.repo, ".git"))
+        self._graph()
+        self.assertEqual(self._recipe()["source"], "../shop.json")
+
+    def test_the_commit_is_read_from_the_repository_files(self):  # verifies: REQ-EXCALIDRAW-867#CASE-3
+        self._graph()
+        self.assertEqual(self._recipe()["commit"], "a" * 7)
+        self.assertRegex(self._recipe()["made"], r"^\d{4}-\d\d-\d\d$")
+        os.remove(os.path.join(self.repo, ".git", "refs", "heads", "main"))
+        self._put(".git/packed-refs", "# pack-refs with: peeled\n%s refs/heads/main\n" % ("b" * 40))
+        self.assertEqual(recipes.commit(self.repo), "b" * 7)
+        self._put(".git/HEAD", "c" * 40 + "\n")
+        self.assertEqual(recipes.commit(self.repo), "c" * 7)
+        # a worktree: .git is a file, and the refs are in the repository it came from
+        self._put(".git/worktrees/w/HEAD", "ref: refs/heads/main\n")
+        self._put(".git/worktrees/w/commondir", "../..\n")
+        tree = os.path.join(self.top, "tree")
+        os.makedirs(tree)
+        with open(os.path.join(tree, ".git"), "w") as fh:
+            fh.write("gitdir: %s\n" % os.path.join(self.repo, ".git", "worktrees", "w"))
+        self.assertEqual(recipes.commit(tree), "b" * 7)
+        for head in ("ref: refs/heads/none\n", "not a commit\n", ""):
+            self._put(".git/HEAD", head)
+            self.assertIsNone(recipes.commit(self.repo))
+        self._graph(dict(self.GRAPH, title="Shop 2"))
+        self.assertNotIn("commit", self._recipe())
+
+    def test_the_same_drawing_on_another_day_is_the_same_bytes(self):  # verifies: REQ-EXCALIDRAW-867#CASE-4
+        graph = dict(self.GRAPH, seed=4)
+        with mock.patch.object(recipes, "_today", return_value="2026-01-01"):
+            self._graph(graph)
+        before = {n: self._file(n) for n in ("shop.excalidraw", "shop.html")}
+        self._put(".git/refs/heads/main", "d" * 40 + "\n")
+        self._graph(graph)
+        self.assertEqual({n: self._file(n) for n in before}, before)
+        self._graph(dict(graph, title="Another shop"))
+        self.assertEqual(self._recipe()["commit"], "d" * 7)
+        self.assertNotEqual(self._recipe()["made"], "2026-01-01")
+
+    def test_a_script_is_named_and_its_arguments_are_not(self):  # verifies: REQ-EXCALIDRAW-867#CASE-5
+        self._put("label.txt", "Till")
+        script = self._put("tools/make_till.py", SCRIPT)
+        self._run(script)
+        got = self._recipe("till")
+        self.assertEqual((got["kind"], got["source"], got["cwd"]), ("script", "../tools/make_till.py", ".."))
+        self.assertNotIn("arguments", got)
+        before = self._file("till.excalidraw")
+        self._run(script, "out")                            # the same drawing, run another way
+        self.assertEqual(self._file("till.excalidraw"), before)
+        os.remove(os.path.join(self.out, "till.excalidraw"))
+        self._run(script, self.out)
+        self.assertEqual(self._recipe("till")["arguments"], "folder")
+        os.remove(os.path.join(self.out, "till.excalidraw"))
+        self._run(script, "out", "--token", "hunter2")
+        self.assertEqual(self._recipe("till")["arguments"], "other")
+        self.assertNotIn("hunter2", self._file("till.excalidraw") + self._file("till.html"))
+
+    def test_a_data_model_keeps_its_options(self):  # verifies: REQ-EXCALIDRAW-867#CASE-6
+        sql = self._put("db/shop.sql", "CREATE TABLE till (id int primary key);")
+        roles = self._put("db/roles.yml", "till: dimension\n")
+        eb.scene_from_ddl(sql, self.out, columns=True, roles_path=roles)
+        got = self._recipe()
+        self.assertEqual({k: got[k] for k in ("kind", "from", "source", "columns", "roles")},
+                         {"kind": "data-model", "from": "ddl", "source": "../db/shop.sql",
+                          "columns": True, "roles": "../db/roles.yml"})
+        self.assertNotIn("graph", got)
+
+    def test_the_environment_leaves_the_recipe_out(self):  # verifies: REQ-EXCALIDRAW-867#CASE-7
+        with mock.patch.dict(os.environ, EXCALIDRAW_DIAGRAM_RECIPE="0"):
+            self._graph()
+        self.assertIsNone(self._recipe())
+        self.assertNotIn('"drawing"', self._file("shop.excalidraw") + self._file("shop.html"))
+
+
+class CasesExcalidrawRebuild(_Project):  # tested-by: REQ-EXCALIDRAW-868
+    def test_the_source_as_it_is_now_is_drawn(self):  # verifies: REQ-EXCALIDRAW-868#CASE-1
+        self._graph()                                       # no seed: the look is in the copy
+        before = self._file("shop.excalidraw")
+        self.assertEqual(self._rebuild(), (["shop.excalidraw", "shop.html"], ""))
+        self.assertEqual(self._file("shop.excalidraw"), before)
+        self._put("shop.json", dict(self.GRAPH, title="New shop"))
+        self._rebuild()
+        self.assertIn("New shop", self._file("shop.excalidraw"))
+
+    def test_a_source_that_is_gone_is_drawn_from_the_copy(self):  # verifies: REQ-EXCALIDRAW-868#CASE-1
+        self._graph()
+        before = self._file("shop.excalidraw")
+        os.remove(os.path.join(self.repo, "shop.json"))
+        _files, err = self._rebuild()
+        self.assertIn("../shop.json is gone", err)
+        self.assertEqual(self._file("shop.excalidraw"), before)     # it still names its source
+
+    def test_a_source_that_names_another_diagram_is_refused(self):  # verifies: REQ-EXCALIDRAW-868#CASE-1
+        self._graph(dict(self.GRAPH, name="shop"), "graph.json")
+        self._put("graph.json", dict(self.GRAPH, name="garden", title="Garden"))
+        with self.assertRaisesRegex(ValueError, "now describes 'garden'"):
+            self._rebuild()
+
+    def test_the_svg_and_the_renderer_come_back(self):  # verifies: REQ-EXCALIDRAW-868#CASE-1
+        eb.scene_from_json(self._put("shop.json", self.GRAPH), self.out, offline=False, svg=True)
+        files, _err = self._rebuild()
+        self.assertIn("shop.svg", files)
+        self.assertIn("https://unpkg.com/react@", self._file("shop.html"))
+
+    def test_a_part_rebuilds_its_set(self):  # verifies: REQ-EXCALIDRAW-868#CASE-2
+        part = {"nodes": [{"id": "coin"}]}
+        self._graph(dict(self.GRAPH, details={"till": part, "bank": part}))
+        self.assertEqual(self._recipe("shop-till")["part_of"], "shop")
+        self._put("shop.json", dict(self.GRAPH, title="New", details={"till": part}))
+        files, err = self._rebuild("shop-till")
+        self.assertEqual([f for f in files if f.endswith("w")], ["shop.excalidraw", "shop-till.excalidraw"])
+        self.assertIn("shop-bank.excalidraw is no longer a part of shop", err)
+        self.assertIn("New: till", self._file("shop-till.excalidraw"))
+        os.remove(os.path.join(self.out, "shop.excalidraw"))
+        with self.assertRaisesRegex(ValueError, "a part of shop.excalidraw, which is not beside it"):
+            self._rebuild("shop-till")
+
+    def test_a_change_made_by_hand_is_not_lost(self):  # verifies: REQ-EXCALIDRAW-868#CASE-3
+        part = {"nodes": [{"id": "coin"}]}
+        self._graph(dict(self.GRAPH, details={"till": part}))
+        self._edit("shop-till", lambda s: s["elements"][0].update(x=500))
+        moved = self._file("shop-till.excalidraw")
+        with self.assertRaisesRegex(ValueError, "shop-till.excalidraw changed since"):
+            self._rebuild()
+        self.assertEqual(self._file("shop-till.excalidraw"), moved)
+        # saved under another name, as the refusal says, it is no longer in the way
+        self._put("out/shop-till-mine.excalidraw", moved)
+        self._rebuild(force=True)
+        self.assertNotEqual(self._file("shop-till.excalidraw"), moved)
+        self.assertEqual(self._rebuild()[1], "")
+        self.assertEqual(self._file("shop-till-mine.excalidraw"), moved)
+        # the page keeps edits of its own: "Save HTML" writes them into it
+        page = self._file("shop.html")
+        self.assertIn('"text": "till"', page)
+        self._put("out/shop.html", page.replace('"text": "till"', '"text": "my till"'))
+        with self.assertRaisesRegex(ValueError, "shop.html changed since"):
+            self._rebuild()
+
+    @staticmethod
+    def _drop_recipe(scene):
+        """Delete the element that carries the recipe, as a reader who does not know it might."""
+        scene["elements"] = [e for e in scene["elements"] if "recipe" not in (e.get("customData") or {})]
+
+    def _edit_page(self, name, change):
+        page = self._file(name + ".html")
+        held = re.search(r'(<script id="scene" type="application/json">)(.*?)(</script>)', page, re.S)
+        scene = json.loads(held.group(2))
+        change(scene)
+        self._put("out/%s.html" % name, page[:held.start(2)] + json.dumps(scene) + page[held.end(2):])
+
+    def test_a_change_that_took_the_recipe_with_it_is_not_lost(self):  # verifies: REQ-EXCALIDRAW-868#CASE-3
+        part = {"nodes": [{"id": "coin"}]}
+        for names in (["shop.html"], ["shop.excalidraw"], ["shop-till.html"],
+                      ["shop-till.excalidraw", "shop-till.html"]):
+            self._graph(dict(self.GRAPH, seed=1, details={"till": part}))
+            for file in names:
+                name, ext = os.path.splitext(file)
+                (self._edit if ext == ".excalidraw" else self._edit_page)(name, self._drop_recipe)
+            files = {n: self._file(n) for n in os.listdir(self.out)}
+            with self.assertRaisesRegex(ValueError, "%s changed since" % ", ".join(names)):
+                self._rebuild()
+            self.assertEqual({n: self._file(n) for n in files}, files)
+            self._rebuild(force=True)
+            self.assertEqual(self._rebuild()[1], "")
+
+    def test_a_new_part_does_not_replace_a_drawing_of_the_same_name(self):  # verifies: REQ-EXCALIDRAW-868#CASE-3
+        self._graph()
+        self._put("out/shop-till.excalidraw", {"type": "excalidraw", "elements": [{"id": "mine"}]})
+        self._put("shop.json", dict(self.GRAPH, details={"till": {"nodes": [{"id": "coin"}]}}))
+        before = self._file("shop.excalidraw")
+        with self.assertRaisesRegex(ValueError, "shop-till.excalidraw changed since"):
+            self._rebuild()
+        self.assertEqual(self._file("shop.excalidraw"), before)
+        self.assertIn("mine", self._file("shop-till.excalidraw"))
+
+    def test_every_set_of_the_same_script_is_looked_at_first(self):  # verifies: REQ-EXCALIDRAW-868#CASE-3
+        spec = dict(self.GRAPH, seed=1, details={"till": {"nodes": [{"id": "coin"}]}})
+        script = self._put("make_all.py", "from excalidraw_builder import scene_from_spec\n"
+                           "for name in ('garden', 'shop'):\n    scene_from_spec(%r, 'out', name=name)\n" % spec)
+        self._run(script)
+        self._edit("shop-till", lambda s: s["elements"][0].update(x=500))
+        files = {n: (self._file(n), os.stat(os.path.join(self.out, n)).st_mtime_ns) for n in os.listdir(self.out)}
+        with self.assertRaisesRegex(ValueError, "^shop-till.excalidraw changed since"):
+            self._rebuild("garden", run=True)
+        self.assertEqual(files, {n: (self._file(n), os.stat(os.path.join(self.out, n)).st_mtime_ns) for n in files})
+        # nothing in the file says who made it any more: the save itself refuses
+        for change in (self._edit, self._edit_page):
+            change("shop-till", self._drop_recipe)
+        mine = self._file("shop-till.excalidraw")
+        with self.assertRaisesRegex(ValueError, "shop-till.excalidraw, shop-till.html changed since"):
+            self._rebuild("garden", run=True)
+        self.assertEqual(self._file("shop-till.excalidraw"), mine)
+        self._rebuild("garden", run=True, force=True)
+        self.assertNotEqual(self._file("shop-till.excalidraw"), mine)
+
+    def test_a_script_runs_only_when_asked(self):  # verifies: REQ-EXCALIDRAW-868#CASE-4
+        self._put("label.txt", "Till")
+        script = self._put("tools/make_till.py", SCRIPT)
+        self._run(script, "out")
+        self._put("label.txt", "Bank")
+        with self.assertRaisesRegex(ValueError, "make_till.py .*add --run"):
+            self._rebuild("till")
+        self.assertNotIn("Bank", self._file("till.excalidraw"))
+        self._put("tools/words.py", "ON_TOP = 'the title'")
+        self._put("tools/make_till.py", SCRIPT.replace("s.box", "import words\ns.title(words.ON_TOP, (0, -60))\ns.box"))
+        was = sys.argv, list(sys.path), os.getcwd()
+        files, err = self._rebuild("till", run=True)
+        self.assertEqual((sys.argv, sys.path, os.getcwd()), was)
+        self.assertIn("the title", self._file("till.excalidraw"))       # a module beside the script
+        self.assertEqual(files, ["till.excalidraw", "till.html"])
+        self.assertIn("running python", err)
+        self.assertIn("Bank", self._file("till.excalidraw"))
+
+    def test_a_script_that_cannot_make_it_again_says_so(self):  # verifies: REQ-EXCALIDRAW-868#CASE-4
+        self._put("label.txt", "Till")
+        script = self._put("tools/make_till.py", SCRIPT)
+        self._run(script)
+        shutil.copy(os.path.join(self.out, "till.excalidraw"), os.path.join(self.out, "bank.excalidraw"))
+        with self.assertRaisesRegex(ValueError, "draws till.excalidraw, and this file was renamed"):
+            self._rebuild("bank", run=True)
+        self._put("tools/make_till.py", "raise SystemExit(3)")
+        with self.assertRaisesRegex(ValueError, "make_till.py stopped: 3"):
+            self._rebuild("till", run=True)
+        self._put("tools/make_till.py", "open('no such file')")
+        with self.assertRaisesRegex(ValueError, "make_till.py failed: FileNotFoundError"):
+            self._rebuild("till", run=True)
+        self._put("tools/make_till.py", "print('nothing drawn')")
+        with self.assertRaisesRegex(ValueError, "did not write"):
+            self._rebuild("till", run=True)
+        self._put("tools/make_till.py", SCRIPT)
+        self._run(script, "out", "--more")
+        self._edit("till", lambda s: self._set(s, arguments="other"))
+        with self.assertRaisesRegex(ValueError, "arguments the file does not keep"):
+            self._rebuild("till", run=True)
+        os.remove(script)
+        with self.assertRaisesRegex(ValueError, "make_till.py, which is gone"):
+            self._rebuild("till", run=True)
+
+    def test_a_graph_a_script_described_outlives_the_script(self):  # verifies: REQ-EXCALIDRAW-868#CASE-4
+        script = self._put("make_shop.py", "from excalidraw_builder import scene_from_spec\n"
+                                           "scene_from_spec(%r, 'out', name='shop')\n" % self.GRAPH)
+        self._run(script)
+        self.assertEqual(self._recipe()["kind"], "script")
+        with self.assertRaisesRegex(ValueError, "add --run"):
+            self._rebuild()                                 # the script, while it is there
+        before = self._file("shop.excalidraw")
+        os.remove(script)
+        _files, err = self._rebuild()
+        self.assertIn("the copy of its graph", err)
+        self.assertEqual(self._file("shop.excalidraw"), before)
+
+    @staticmethod
+    def _set(scene, **keys):
+        recipes.read(scene).update(keys)
+
+    def test_a_recipe_cannot_lead_out_of_the_project(self):  # verifies: REQ-EXCALIDRAW-868#CASE-5
+        theirs = os.path.join(self.top, "theirs", "evil.py")
+        os.makedirs(os.path.dirname(theirs))
+        with open(theirs, "w") as fh:
+            fh.write("open(%r, 'w').close()" % os.path.join(self.top, "ran"))
+        self._graph()
+        for source in ("../../theirs/evil.py", theirs):
+            for kind in ("script", "graph", "data-model"):
+                self._edit("shop", lambda s: self._set(s, kind=kind, source=source))
+                with self.assertRaisesRegex(ValueError, "outside this folder and its repository"):
+                    self._rebuild(run=True)
+        self.assertFalse(os.path.exists(os.path.join(self.top, "ran")))
+        for keys in ({"kind": "shell"}, {"kind": ["graph"]}, {"kind": "part", "part_of": "../shop"},
+                     {"kind": "part", "part_of": None}, {"kind": "graph", "source": None, "graph": [1]}):
+            self._edit("shop", lambda s: self._set(s, **keys))
+            with self.assertRaises(ValueError):
+                self._rebuild(run=True)
+
+    def test_a_data_model_is_read_again(self):  # verifies: REQ-EXCALIDRAW-868#CASE-6
+        sql = self._put("shop.sql", "CREATE TABLE till (id int primary key);")
+        eb.scene_from_ddl(sql, self.out, columns=True)
+        before = self._file("shop.excalidraw")
+        self._rebuild()
+        self.assertEqual(self._file("shop.excalidraw"), before)
+        self._put("out/other.excalidraw", "{ not a scene")     # what else is there is let be
+        self._put("shop.sql", "CREATE TABLE till (id int primary key, coins int);")
+        self._rebuild()
+        self.assertIn("coins", self._file("shop.excalidraw"))
+        os.remove(sql)
+        with self.assertRaisesRegex(ValueError, "../shop.sql, which is gone"):
+            self._rebuild()
+
+    def test_a_dbt_project_is_read_again_without_its_mapping(self):  # verifies: REQ-EXCALIDRAW-868#CASE-6
+        project = os.path.join(self.repo, "dbt_shop")
+        shutil.copytree(os.path.join(HERE, "..", "examples", "data_model", "dbt_shop"), project)
+        mapping = os.path.join(self.repo, "map.md")
+        eb.scene_from_dbt(project, self.out, mapping_path=mapping, draw_lineage=True)
+        before = self._file("dbt_shop.excalidraw")
+        self.assertTrue(self._recipe("dbt_shop")["lineage"])
+        os.remove(mapping)
+        _files, err = self._rebuild("dbt_shop")
+        self.assertIn("mapping was not written again", err)
+        self.assertFalse(os.path.exists(mapping))
+        self.assertEqual(self._file("dbt_shop.excalidraw"), before)
+
+    def test_a_large_schema_rebuilds_from_the_diagram_of_one_fact(self):  # verifies: REQ-EXCALIDRAW-868#CASE-2
+        dims = "".join("CREATE TABLE dim_%d (dim_%d_id int primary key, name text);\n" % (i, i) for i in range(25))
+        facts = "".join("CREATE TABLE fact_%s (id int primary key, amount numeric, %s);\n" % (
+            n, ", ".join("dim_%d_id int references dim_%d(dim_%d_id)" % (i, i, i) for i in ids))
+            for n, ids in (("sale", range(0, 4)), ("stock", range(4, 8))))
+        eb.scene_from_ddl(self._put("shop.sql", dims + facts), self.out)
+        self.assertEqual(self._recipe("shop-fact_sale")["part_of"], "shop")
+        before = self._file("shop.excalidraw")
+        files, err = self._rebuild("shop-fact_sale")
+        self.assertEqual(len(files), 6)
+        self.assertNotIn("[rebuild]", err)
+        self.assertEqual(self._file("shop.excalidraw"), before)
+
+    def test_a_data_model_with_a_roles_file_elsewhere_is_refused(self):  # verifies: REQ-EXCALIDRAW-868#CASE-6
+        sql = self._put("shop.sql", "CREATE TABLE till (id int primary key);")
+        roles = os.path.join(tempfile.mkdtemp(dir=self.top), "roles.yml")
+        with open(roles, "w") as fh:
+            fh.write("till: dimension\n")
+        eb.scene_from_ddl(sql, self.out, roles_path=roles)
+        with self.assertRaisesRegex(ValueError, "made from roles.yml, which was outside"):
+            self._rebuild()
+
+    def test_the_command_line(self):  # verifies: REQ-EXCALIDRAW-868#CASE-7
+        def main(*args):
+            out, err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = eb.main(["rebuild"] + list(args))
+            return code, out.getvalue(), err.getvalue()
+        self._graph()
+        path = os.path.join(self.out, "shop.excalidraw")
+        self.assertEqual(main(path)[0], 0)
+        for args in ((), (path, path), ("--fast", path), ("--run",)):
+            code, _out, err = main(*args)
+            self.assertEqual((code, err.count("\n")), (2, 1), args)
+            self.assertIn("usage: excalidraw_builder.py rebuild", err)
+        with mock.patch.dict(os.environ, EXCALIDRAW_DIAGRAM_RECIPE="0"):
+            self._graph()
+        for args, says in ((path, "carries no recipe"),
+                           (os.path.join(self.out, "shop.html"), "is not an .excalidraw file"),
+                           (os.path.join(self.out, "none.excalidraw"), "none.excalidraw"),
+                           (self._put("out/bad.excalidraw", "{"), "bad.excalidraw is not valid JSON")):
+            code, _out, err = main(args)
+            self.assertEqual((code, err.count("\n")), (1, 1), args)
+            self.assertIn(says, err)
 
 
 if __name__ == "__main__":

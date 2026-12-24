@@ -46,6 +46,7 @@ One `scene --from-json` run writes the whole set into one folder: `library`, `li
 - **A neighbour is one box** with `"link": "<name>-<node>.html"`. A link to a file that is not
   there is a warning. `link` also takes a web address.
 - **The set is judged whole.** If one diagram fails a gate, the error names it and no file is written.
+- **`rebuild` on any of them rebuilds the set** from the `graph.json` as it is now.
 - **Keep the files together.** The links are relative: they work in the `.html` and `.svg` files of
   one folder, not in an `.excalidraw` opened on excalidraw.com.
 

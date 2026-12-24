@@ -1,5 +1,23 @@
 # Changelog
 
+## plugin `v2.32.0` — 2026-12-24
+
+**A diagram keeps its recipe, and `rebuild` makes it again.** Full edition only; the directory
+edition changes its version number alone.
+
+- Every saved diagram keeps what it was made from: the `graph.json`, SQL file, dbt project or script,
+  the day, and the commit. A graph description is also kept whole, so it is not lost with its file.
+- `rebuild <scene.excalidraw>` draws the diagram again, in place, from the source as it is now. A
+  part of a linked set rebuilds the set.
+- When nothing changed, no byte changes. The day and the commit say when the drawing last changed.
+- A diagram changed by hand since is refused; `--force` writes over it.
+- A diagram a script drew names the script. `--run` runs it.
+- `rebuild` is an MCP tool as well. It never runs a script.
+- A path outside the diagram's folder and repository is not written down.
+  `EXCALIDRAW_DIAGRAM_RECIPE=0` leaves the whole recipe out.
+- **Diagrams saved from now on differ from the committed ones** by the recipe, once. Those made
+  before have none, so make them once more from their source.
+
 ## plugin `v2.31.0` — 2026-12-24
 
 **A diagram too large to read is refused, and a large system is drawn as linked diagrams.**

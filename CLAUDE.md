@@ -179,7 +179,8 @@ plugin-full/skills/excalidraw-diagram/
   scripts/excalidraw_builder.py            the import name + CLI (a facade)
   scripts/excalidraw_engine/               the builder: style, geometry, canvas, shapes,
                                            connectors, arrange, annotate, pack, checks,
-                                           gates, scene, viewer, discover, levels, spec, cli
+                                           gates, scene, viewer, discover, levels, spec,
+                                           recipe, rebuild, cli
   scripts/mcp_server.py                    the MCP server (stdio JSON-RPC)
   scripts/test_excalidraw.py               the builder's tests, every example included
   scripts/test_mcp_server.py               the MCP server's tests

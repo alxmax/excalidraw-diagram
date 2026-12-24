@@ -15,6 +15,7 @@ the examples and every generated stub use; this package is how it is organised.
     complete    left_out(): is everything pack() was given in the drawing
     checks      the seven inspection checks and the four design checks
     gates       Gates and save()
+    recipe      what a diagram was made from, kept in its file
     levels      a large system as an overview and the diagrams it opens
     scene       Scene, assembled from the above
     assets      the vendored Excalidraw runtime the offline viewer inlines
@@ -22,6 +23,7 @@ the examples and every generated stub use; this package is how it is organised.
     svg         the scene as a standalone SVG: scene_svg(), render_svg()
     discover    discover_stub()
     spec        scene_from_spec() / scene_from_json()
+    rebuild     rebuild(): make a diagram again from its recipe
     cli         the command line
     selftest    the no-argument smoke run
 
@@ -46,6 +48,7 @@ from .discover import discover_components, discover_stub, render_stub
 from .gates import Gates
 from .geometry import Rect, fit_text
 from .pack import PackOptions
+from .rebuild import rebuild
 from .scene import Scene
 from .spec import scene_from_json, scene_from_spec
 from .style import DASHED, FILL, STROKE, Font, Paint
@@ -54,6 +57,6 @@ from .viewer import html_page, render_html
 
 __all__ = [
     "DASHED", "FILL", "Font", "Gates", "PackOptions", "Paint", "Rect", "STROKE", "Scene",
-    "discover_components", "discover_stub", "fit_text", "html_page", "render_html",
+    "discover_components", "discover_stub", "fit_text", "html_page", "rebuild", "render_html",
     "render_stub", "render_svg", "scene_from_dbt", "scene_from_ddl", "scene_from_json", "scene_from_spec", "scene_svg",
 ]

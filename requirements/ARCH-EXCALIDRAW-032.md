@@ -12,15 +12,17 @@ satisfies: [SYS-DIAGRAM-001]
 # Excalidraw builder entry points: CLI verbs and MCP tools
 
 ## Description
-> A diagram gets rebuilt from four different starting points: a description of
+> A diagram gets made from five different starting points: a description of
 > a graph that has no coordinates yet, a generator script, a hand-edited
-> `.excalidraw` file, or a repo that needs a scaffold. Each is a different
+> `.excalidraw` file, an older diagram whose source has moved on, or a repo that
+> needs a scaffold. Each is a different
 > question, so each gets its own verb rather than one verb guessing which was
 > meant. The no-arg form is CI's own health check and is never shadowed.
 
 Every bullet below is binding.
 - The CLI exposes four verbs, each a single unambiguous entry point: no-arg runs the CI smoke test, `render` rebuilds a viewer HTML from an existing `.excalidraw` file, and `discover` scaffolds a generator stub from a repo. Any other verb exits 2 with usage. [[REQ-EXCALIDRAW-848]]
 - `scene --from-json <graph.json>` lays out a coordinate-free graph description and writes both output files, so a caller gets a diagram without writing Python. [[REQ-EXCALIDRAW-850]]
+- Every diagram keeps what it was made from [[REQ-EXCALIDRAW-867]], and `rebuild` makes it again from that source as it is now. [[REQ-EXCALIDRAW-868]]
 - An MCP server offers the same entry points as tools to an assistant, so no client has to shell out to the CLI. [[REQ-EXCALIDRAW-852]]
 - A system too large for one picture is described as an overview whose nodes hold diagrams of their own, and one run writes the linked set. [[REQ-EXCALIDRAW-865]]
 - A scene can also be written as a standalone `<name>.svg`, on request, from `save()`, the CLI and the MCP tool, so a diagram can go into a document or a slide. [[REQ-EXCALIDRAW-856]]
@@ -256,9 +258,10 @@ Every bullet below is binding.
 - `mcp_server.py` answers `initialize`, `ping`, `tools/list` and `tools/call`, and
   sends no reply to a notification. It negotiates a protocol version the client
   offers when it supports one, else answers with its latest.
-- `tools/list` names exactly five tools: `build_scene` for a graph description,
-  `render_html` for a scene path, `discover_repo` for a repository, `data_model`
-  for a SQL script or a dbt project, and `graph_schema` for the description format.
+- `tools/list` names exactly six tools: `build_scene` for a graph description,
+  `render_html` for a scene path, `rebuild` for a diagram with a recipe, `discover_repo` for a
+  repository, `data_model` for a SQL script or a dbt project, and `graph_schema` for the description format.
+- The `rebuild` tool never runs a script. For a diagram a script drew it is a tool error naming the script.
 - A tool whose input is valid but whose work fails returns `isError: true` with a
   one-line message. An unknown tool or an invalid argument is a JSON-RPC error
   instead.
@@ -275,7 +278,7 @@ CASE-1 — the handshake and the tool list
          `tools/list`
   When   the server handles them
   Then   it answers the request with its capabilities, sends nothing for the
-         notification, and lists exactly the five tools
+         notification, and lists exactly the six tools
 
 CASE-2 — build_scene writes both files
   Given  a three-node graph description and an output directory
@@ -305,10 +308,10 @@ CASE-6 — stdout carries only protocol
          line, and then stdin closes
   Then   every stdout line parses as JSON-RPC and the process exits 0
 
-CASE-7 — data_model draws what the command draws
-  Given  a DDL file, a dbt project, and calls that name neither, both, or a dbt option with a DDL file
-  When   `data_model` runs on each
-  Then   the first two write their scenes, and the dbt mapping when asked. The others are tool errors that write nothing
+CASE-7 — data_model and rebuild do what the commands do
+  Given  a DDL file, a dbt project, calls that name neither or both, a scene the server built, and one a script drew
+  When   `data_model` runs on the first ones, and `rebuild` on the scenes
+  Then   each valid source is drawn, and the built scene is unchanged. The others are tool errors, and the script does not run
 
 ## Context
 **Notes**
@@ -499,4 +502,175 @@ CASE-8 — a click opens the next diagram
   click in `excalidraw_engine/viewer.py`; the `<a>` in `excalidraw_engine/svg.py`.
 - `references/levels.md`, and `references/levels_example.json`, an invented system of five modules.
 - `CasesExcalidrawLevels` in
+  `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.
+
+
+--------------------
+
+
+---
+id: REQ-EXCALIDRAW-867
+status: draft
+level: code
+layer: feature
+owner: Alex
+satisfies: [ARCH-EXCALIDRAW-032]
+---
+
+# A diagram keeps the recipe it was made from
+
+## Description
+> A saved diagram said nothing about its origin. Once its `graph.json` or script was gone, or the code
+> had moved on, the only way to bring it up to date was to draw it again. The file now carries its
+> own recipe, and gives away no more than that when it is shared.
+
+Every bullet below is binding.
+- `save()` keeps the recipe in the `customData` of one element, in the `.excalidraw` and in the
+  page. An editor keeps that field and drops unknown top-level keys.
+- The recipe names its `kind`: `graph`, `data-model`, `script`, or `part` of a linked set. It also
+  names the `source`, relative to the diagram.
+- A source path is written only when the source is in the diagram's repository, or one of the two
+  folders holds the other. Otherwise the recipe has the file's name alone, under `outside`.
+- `made` is the day and `commit` the short id checked out in the repository that holds the diagram.
+  The id is read from the files of `.git`, and no program is started.
+- The same drawing from the same source keeps the recipe already in the file, so no byte changes.
+- A graph description is kept whole, with the seed it was drawn with.
+- A script's recipe says whether it had arguments. It never holds them.
+- `EXCALIDRAW_DIAGRAM_RECIPE=0` leaves the recipe out.
+
+## Cases
+CASE-1 — a described graph keeps its source and a copy
+  Given  a `graph.json` with no seed, built into a folder of the same project
+  When   the saved scene and the page are read
+  Then   both hold the same recipe on one element, with the relative path, the description and a seed
+
+CASE-2 — a path that does not belong is not written down
+  Given  a `graph.json` in another folder of the disk, whose name is a client's
+  When   it is built into the project
+  Then   the recipe holds `graph.json` under `outside`. The folder's name is nowhere in the files
+
+CASE-3 — the commit comes from the repository's files
+  Given  a branch in a file of its own, a packed branch, a detached commit, a worktree, and a broken HEAD
+  When   `commit()` reads each
+  Then   the first four give the short id, and the last gives none
+
+CASE-4 — the same drawing on another day is the same bytes
+  Given  a seeded diagram saved on one day and commit
+  When   it is saved again on another, unchanged and then with a new title
+  Then   the first save changes no byte. The second carries the new day and commit
+
+CASE-5 — a script is named and its arguments are not
+  Given  a generator run with no argument, with the output folder, and with a token beside it
+  When   the recipes are read
+  Then   each names the script. The last says there were other arguments, and the token is nowhere
+
+CASE-6 — a data model keeps its options
+  Given  a DDL file drawn with its columns and a roles file
+  When   the recipe is read
+  Then   it names both files and the option
+
+CASE-7 — the recipe can be left out
+  Given  `EXCALIDRAW_DIAGRAM_RECIPE=0`
+  When   a diagram is saved
+  Then   neither file holds a recipe
+
+## Context
+**Notes**
+- An overview's recipe holds the descriptions of its parts, since one source makes the set. Sharing
+  the overview alone therefore shares the text of the parts. `references/builder_api.md` says so.
+- Git is not run because a repository can configure programs that git starts. A repository that stores
+  its branches in another format gives no commit.
+- Local changes that are not committed are not noted.
+
+**Current implementation**
+- `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/recipe.py`; the write in
+  `Scene._write()`, `excalidraw_engine/gates.py`; the copy in `_with_copy()`,
+  `excalidraw_engine/spec.py`; the options in `_recipe()`, `excalidraw_engine/data_model.py`.
+- `CasesExcalidrawRecipe` in
+  `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.
+
+
+--------------------
+
+
+---
+id: REQ-EXCALIDRAW-868
+status: draft
+level: code
+layer: feature
+owner: Alex
+satisfies: [ARCH-EXCALIDRAW-032]
+---
+
+# rebuild: a diagram made again from its recipe
+
+## Description
+> A diagram goes stale when its source changes, and nobody draws it twice. `rebuild` makes it again
+> with one command. It writes over a file, and it reads a file that may come from someone else, so it
+> refuses to lose a change made by hand and to run a script nobody asked for.
+
+Every bullet below is binding.
+- `rebuild <scene.excalidraw>` makes the diagram again beside itself, from the source as it is now.
+  When a graph's source is gone, or was never kept, it draws the copy in the file and says so.
+- Naming a part rebuilds the whole set. A part the source no longer has is named and left.
+- A scene or page that is not as the builder wrote it raises `ValueError` before any file of its set is
+  written. One that lost its recipe counts as changed. `--force` writes over it.
+- A diagram a script drew raises `ValueError` naming the command. `--run` runs that script, in the
+  folder it was first run in, inside the same process.
+- A script that fails, or does not write the diagram, raises `ValueError`.
+- A path in a recipe that leads outside the diagram's folder and repository raises `ValueError`.
+- A data model is read again with the same options. The mapping file is not written again, and a
+  notice says so.
+- `rebuild` with no path, two paths or an unknown flag prints usage and exits 2. A refusal exits 1 with
+  one line.
+
+## Cases
+CASE-1 — the source as it is now
+  Given  a diagram of a `graph.json` with no seed
+  When   it is rebuilt unchanged, after an edit to the file, and after the file is deleted
+  Then   the first changes no byte and the second shows the edit. The third draws the copy, with a notice
+
+CASE-2 — a part rebuilds its set
+  Given  an overview with two parts, and a source that now has one
+  When   the remaining part is rebuilt
+  Then   the overview and that part are written. A warning names the other, which is still there
+
+CASE-3 — a change made by hand is not lost
+  Given  a part moved by hand, a page saved with an edit, files whose element with the recipe was
+         deleted, and a set drawn by the same script
+  When   the overview is rebuilt
+  Then   `ValueError` names the changed file, and it is as it was. With `--force` it is written over
+
+CASE-4 — a script runs only when asked
+  Given  a diagram drawn by a script whose input has changed since
+  When   it is rebuilt without `--run`, then with it
+  Then   the first raises `ValueError` naming the script and draws nothing. The second shows the change
+
+CASE-5 — a recipe cannot lead out of the project
+  Given  recipes that name a script, a graph or a schema in another folder, and recipes of unknown shape
+  When   each is rebuilt with `--run`
+  Then   each raises `ValueError`, and the script did not run
+
+CASE-6 — a data model is read again
+  Given  a diagram of a DDL file, to which a column is then added
+  When   it is rebuilt
+  Then   it shows the column. With the file gone, `ValueError` names it
+
+CASE-7 — the command line
+  Given  no path, two paths, an unknown flag, a diagram with no recipe, and an `.html`
+  When   `rebuild` runs on each
+  Then   the first three exit 2 with usage. The others exit 1 with one line
+
+## Context
+**Notes**
+- A hand edit is found by a digest of the drawing, kept in the recipe. Opening a scene in the editor
+  and saving it with no edit also counts, because the editor measures every text again.
+- A copy saved under another name is neither checked nor written.
+- The script runs in the same process because the full edition promises to start no other program.
+- Edits saved from the real page were refused in Chrome on 2026-12-24, the scene and the page.
+
+**Current implementation**
+- `rebuild()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/rebuild.py`, the
+  `rebuild` verb in `excalidraw_engine/cli.py`, and the `rebuild` tool in `mcp_server.py`.
+- `CasesExcalidrawRebuild` in
   `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.

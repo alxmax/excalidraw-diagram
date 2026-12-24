@@ -13,6 +13,7 @@ import os
 import sys
 
 from . import explain
+from . import recipe as recipes
 from .classify import classify_tables
 from .dbt import read_dbt
 from .mapping import mapping_markdown
@@ -211,14 +212,16 @@ class DrawOptions(object):
 
 class DbtOptions(DrawOptions):
     """DrawOptions plus the two a dbt project adds. draw_lineage: draw each ref() as a dashed
-    "ref" line. mapping_path: also write the source-to-target mapping to that path."""
+    "ref" line. mapping_path: also write the source-to-target mapping to that path. mapped:
+    one was written when the diagram was first made, for the recipe of a rebuilt one."""
 
-    __slots__ = ("mapping_path", "draw_lineage")
+    __slots__ = ("mapping_path", "draw_lineage", "mapped")
     warehouse = True        # dbt builds the tables of a warehouse, whatever they are called
 
-    def __init__(self, mapping_path=None, draw_lineage=False, **drawing):
+    def __init__(self, mapping_path=None, draw_lineage=False, mapped=False, **drawing):
         DrawOptions.__init__(self, **drawing)
         self.mapping_path, self.draw_lineage = mapping_path, draw_lineage
+        self.mapped = mapped or bool(mapping_path)
 
 
 def _draw(tables, lineage, source, stem, out_dir, opts):
@@ -241,21 +244,44 @@ def _draw(tables, lineage, source, stem, out_dir, opts):
     # right-angle advice would only repeat what the layout chose; a schema is as wide as its
     # tables make it and is read by zooming, so its text size is not advised on either, and
     # the node budget does not apply: stars.py is how a large schema is split
-    def save(graph, name):
+    def save(graph, name, recipe):
         return scene_from_spec(graph, out_dir, name=name, offline=opts.offline, svg=opts.svg,
+                               recipe=recipe,
                                gates=Gates(advisory="error", orthogonal="off", small_text="off",
                                            oversize="a schema is drawn whole; past %d tables "
                                                     "each fact also has a diagram of its own"
                                                     % SPLIT_ABOVE))
     name = opts.name or stem
-    paths = tuple(save(spec, name))
-    for suffix, star in stars(spec, tables, _fact_like(spec)):
+    parts = stars(spec, tables, _fact_like(spec))
+    recipes.refuse_changed(out_dir, [name] + ["%s-%s" % (name, suffix) for suffix, _star in parts])
+    paths = tuple(save(spec, name, _recipe(source, out_dir, opts)))
+    for suffix, star in parts:
         try:
-            paths += tuple(save(star, "%s-%s" % (name, suffix)))
+            paths += tuple(save(star, "%s-%s" % (name, suffix),
+                                {"kind": "part", "part_of": name}))
         except ValueError as exc:       # the whole schema is drawn; a star only adds to it
             print("WARNING [data-model]: no diagram of its own for %s: %s" % (suffix, exc),
                   file=sys.stderr)
     return paths
+
+
+def _recipe(source, out_dir, opts):
+    """What rebuild.py needs to draw `source` again with `opts`. The mapping is only noted:
+    a rebuild writes the diagram, never a file somewhere else."""
+    # implements: REQ-EXCALIDRAW-867
+    dbt = isinstance(opts, DbtOptions)
+    more = {"from": "dbt" if dbt else "ddl"}
+    if opts.columns:
+        more["columns"] = True
+    if opts.roles_path:
+        roles = recipes.from_source("", opts.roles_path, out_dir)
+        more.update({"roles": roles["source"]} if "source" in roles
+                    else {"roles_outside": roles["outside"]})
+    if dbt and opts.draw_lineage:
+        more["lineage"] = True
+    if dbt and opts.mapped:
+        more["mapping"] = True
+    return recipes.from_source("data-model", source, out_dir, **more)
 
 
 def scene_from_ddl(ddl_path, out_dir=None, **options):

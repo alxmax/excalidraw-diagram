@@ -14,8 +14,8 @@
       "reason": "a node budget that refuses, and large systems as linked diagrams, agreed on 2026-12-24"
     },
     "ARCH-EXCALIDRAW-032": {
-      "hash": "e214d565737e",
-      "reason": "a node budget that refuses, and large systems as linked diagrams, agreed on 2026-12-24"
+      "hash": "34dac83acb80",
+      "reason": "a diagram keeps its recipe and rebuild makes it again, agreed on 2026-12-24"
     },
     "ARCH-EXCALIDRAW-033": {
       "hash": "63ce80ee2482",
@@ -86,8 +86,8 @@
       "reason": "2.0.0: the Scene API takes at/paint/font/Gates values, the builder became the excalidraw_engine package, and the MCP server was added; contracts renamed to match, obligations unchanged, and REQ-853/REQ-852 added"
     },
     "REQ-EXCALIDRAW-845": {
-      "hash": "04a900ddf822",
-      "reason": "v2.22.6: keywords in strings, several keys per ALTER, self keys, refused groups, named entries, process-independent seeds, retryable save"
+      "hash": "b3c7f6cb7389",
+      "reason": "a diagram keeps its recipe and rebuild makes it again, agreed on 2026-12-24"
     },
     "REQ-EXCALIDRAW-846": {
       "hash": "4307cd77a38f",
@@ -114,8 +114,8 @@
       "reason": "text sizes raised and small_text judged on the whole region"
     },
     "REQ-EXCALIDRAW-852": {
-      "hash": "b6c0b081ef2b",
-      "reason": "v2.24.0: data_model MCP tool, stars for large schemas, crossing gate follows routed edges, viewer fit waits for the renderer"
+      "hash": "b9efb372b909",
+      "reason": "a diagram keeps its recipe and rebuild makes it again, agreed on 2026-12-24"
     },
     "REQ-EXCALIDRAW-853": {
       "hash": "36ec376383e1",

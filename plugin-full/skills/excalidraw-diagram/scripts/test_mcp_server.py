@@ -58,10 +58,11 @@ class TestProtocol(unittest.TestCase):
     def test_ping(self):  # verifies: REQ-EXCALIDRAW-852#CASE-1
         self.assertEqual(request("ping")["result"], {})
 
-    def test_tools_list_names_the_five_tools(self):  # verifies: REQ-EXCALIDRAW-852#CASE-1
+    def test_tools_list_names_the_six_tools(self):  # verifies: REQ-EXCALIDRAW-852#CASE-1
         tools = request("tools/list")["result"]["tools"]
         self.assertEqual(sorted(t["name"] for t in tools),
-                         ["build_scene", "data_model", "discover_repo", "graph_schema", "render_html"])
+                         ["build_scene", "data_model", "discover_repo", "graph_schema", "rebuild",
+                          "render_html"])
         for tool in tools:
             self.assertEqual(tool["inputSchema"]["type"], "object")
             self.assertFalse(tool["inputSchema"]["additionalProperties"])
@@ -74,7 +75,7 @@ class TestProtocol(unittest.TestCase):
             self.assertTrue(all(isinstance(v, bool) for v in annotations.values()), name)
             self.assertFalse(annotations["openWorldHint"], name)
         self.assertTrue(tools["graph_schema"]["readOnlyHint"])
-        for name in ("build_scene", "render_html", "discover_repo", "data_model"):
+        for name in ("build_scene", "render_html", "rebuild", "discover_repo", "data_model"):
             self.assertFalse(tools[name]["readOnlyHint"], name)
 
     def test_unknown_method(self):  # verifies: REQ-EXCALIDRAW-852#CASE-1
@@ -113,6 +114,29 @@ class TestTools(unittest.TestCase):
             path = os.path.join(self.tmp, "tiny" + ext)
             self.assertTrue(os.path.isfile(path))
             self.assertIn(path, result["content"][0]["text"])
+
+    def test_rebuild_draws_again_and_runs_no_script(self):  # verifies: REQ-EXCALIDRAW-852#CASE-7
+        call("build_scene", {"graph": GRAPH, "out_dir": self.tmp})
+        path = os.path.join(self.tmp, "tiny.excalidraw")
+        with open(path, encoding="utf-8") as fh:
+            before = fh.read()
+        result = call("rebuild", {"scene_path": path})
+        self.assertFalse(result["isError"], result)
+        with open(path, encoding="utf-8") as fh:
+            self.assertEqual(fh.read(), before)
+        script = os.path.join(self.tmp, "make.py")
+        with open(script, "w", encoding="utf-8") as fh:
+            fh.write("raise SystemExit('it ran')")
+        scene = json.loads(before)
+        for el in scene["elements"]:
+            if "recipe" in (el.get("customData") or {}):
+                el["customData"]["recipe"].update(kind="script", source="make.py")
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(scene, fh)
+        result = call("rebuild", {"scene_path": path})
+        self.assertTrue(result["isError"])
+        self.assertIn("make.py", result["content"][0]["text"])
+        self.assertNotIn("it ran", result["content"][0]["text"])
 
     def test_data_model_draws_sql_and_dbt(self):  # verifies: REQ-EXCALIDRAW-852#CASE-7
         data = os.path.join(os.path.dirname(os.path.abspath(mcp_server.__file__)),

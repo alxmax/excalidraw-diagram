@@ -321,7 +321,7 @@ between the same two share it). It builds the same graph description
 | `s.bounds()` / `s.rect(node_id)` | `(min_x, min_y, max_x, max_y)` of everything / one node's `Rect` |
 | `s.check_overlaps()` `check_arrow_crossings()` `check_legend_coverage()` `check_text_overflow()` `check_text_overlaps()` `check_short_arrows()` `check_arrow_label_fit()` | the seven checks, each a list of offenders, `[]` when clean. `check_overlaps()` also names a box inside an `enclose()` frame that was not enclosed; `check_arrow_crossings()` also names an arrow through a frame caption, and judges an elbow arrow, a note leader or an edge `pack()` routed along its actual legs. A connector may cut at most 12px of another box |
 | `s.check_focus()` `check_node_budget()` `check_orthogonal_arrows()` `check_small_text()` | the four design checks. `check_focus()`: `[(kind, count, names)]` for more than 2 accent-coloured shapes or more than 4 role fills beside neutral grey and the accent. `check_node_budget()`: `[(region, count)]` for a `section()` region (the whole scene without one) or an `enclose()` frame past 12 nodes, and for the whole file past 40. `check_orthogonal_arrows()`: `[(src, dst)]` for a bound arrow with a diagonal leg. `check_small_text()`: `[(region, body px, px shown, px that would read)]` for a region whose median text falls under 6.5px when it is shrunk to fit a 1500 by 800 window |
-| `s.save(basename, out_dir=".", gates=None, offline=None, svg=False) → (excalidraw, html[, svg])` | runs the gates and writes both files, once; `svg=True` also writes `<basename>.svg` and returns it third |
+| `s.save(basename, out_dir=".", gates=None, offline=None, svg=False) → (excalidraw, html[, svg])` | runs the gates and writes both files, once, with the recipe `rebuild` reads; `svg=True` also writes `<basename>.svg` and returns it third |
 | `fit_text(text, size=14, max_chars=20, min_size=(120, 48)) → (wrapped, w, h)` | wrap a label and size a box that will not overflow; a `\n` in `text` is kept as a line break |
 
 **Gates.** `Gates(advisory="warn", hard="error", design="warn", oversize=None, **per_gate)` sets each
@@ -346,6 +346,37 @@ Mermaid-to-Excalidraw dialog is the one thing an offline page cannot open.
 pans, the wheel zooms about the cursor. `Edit` turns Excalidraw's tools on, `Done editing` turns
 them off. `Save HTML` and `Download .excalidraw` save the scene as edited. Each `section()` heading
 gets a button that shows its region; the button's text stops at the first `(`, `:` or double space.
+
+**The recipe, and `rebuild`.** Every `save()` keeps in the file what the diagram was made from: `kind`
+(`graph`, `data-model`, `script`, or `part` of a linked set), the `source`, `made` (the day) and
+`commit` (the one checked out in the diagram's repository). It is in the `customData.recipe` of one element,
+in the `.excalidraw` and in the `.html`.
+
+```bash
+python scripts/excalidraw_builder.py rebuild out/library.excalidraw
+```
+
+| It was made from | `rebuild` |
+|---|---|
+| a `graph.json` | reads the file as it is now; when it is gone, draws the copy kept in the diagram |
+| `build_scene`, or a description in memory | draws the copy |
+| SQL or dbt | reads the schema and the roles file as they are now; it does not write a `--mapping` again |
+| a generator script | names the script and stops. `--run` runs it, with the output folder as its argument if it was given one |
+| an overview with `details` | rebuilds the whole set, also when you name one part. A part no longer in the source is named and left |
+
+- **The same drawing is the same bytes.** When nothing changed, the date and the commit stay too, so
+  they say when the drawing last changed.
+- **Changes made by hand are not lost.** A scene or a page saved from the editor since is refused.
+  Save it under another name, or add `--force`.
+- **A path is kept only inside the project**: the diagram's repository, or a folder that holds the
+  other. Otherwise the file keeps the source's name alone. A script's arguments are never kept.
+- **A diagram you share carries its recipe**: the relative path, and the whole description, so an
+  overview holds the text of its parts. `EXCALIDRAW_DIAGRAM_RECIPE=0` leaves it out.
+- **A diagram from someone else** cannot point outside its folder and repository, and never runs a
+  script by itself. Read the script before you add `--run`.
+
+`rebuild(path, run=False, force=False)` is the same call from Python; `rebuild` is the MCP tool, which
+never runs a script.
 
 **The SVG.** `save(svg=True)`, `scene --svg`, `render --svg` and `build_scene(svg=true)` also write
 `<name>.svg`, drawn from the scene's elements alone by `scene_svg(scene)` / `render_svg(path)`.
@@ -375,6 +406,7 @@ you have already placed.
 `scripts/mcp_server.py` (registered by the plugin's `.mcp.json`) offers the entry
 points to an MCP client over stdio: `build_scene(graph, out_dir, name?, svg?)`, which writes the
 whole linked set for a graph with `details`, `render_html(scene_path, out_dir?)`,
+`rebuild(scene_path, force?)`,
 `discover_repo(repo, out_path?)`,
 `data_model(ddl_path | dbt_project, out_dir, name?, columns?, roles_path?, lineage?, mapping_path?, svg?)`, and
 `graph_schema()`, which returns the `jsonc` block above. A failed gate comes back as

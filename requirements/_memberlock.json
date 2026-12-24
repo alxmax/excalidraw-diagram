@@ -2,10 +2,10 @@
   "_schema": 2,
   "members": {
     "ARCH-DATAMODEL-036": {
-      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py": "cc2d264338859951019c84128bc3530e413e08d1b7e3053c0ec738a1b0131eb2"
+      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py": "bf4c80470882801486ef765cd98428b7c93dd778d9ba1a2ccbf7d0b1435958ea"
     },
     "ARCH-EXCALIDRAW-030": {
-      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/__init__.py": "31a5dcd76ff125ed5aa37dc143accc6989b82b9999500a05ad5b0a779efd784f"
+      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/__init__.py": "b698ecd649acbc3e3d670a4b03ca954036f22133a4bf48292328fdc6edfe840d"
     },
     "ARCH-RELEASE-035": {
       "scripts/check_versions.py": "a47d97ec6a50cb416e5091dff114ea4944160375b3d0369b6ebad1785f8572e6"
@@ -74,16 +74,16 @@
       "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/style.py#TextStyle": "dabc0589b12e289630acda4b94c4a23c02c0e01ed72981566afddebe23aaec17"
     },
     "REQ-EXCALIDRAW-848": {
-      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/cli.py#main": "8e4fafcd960087b0e81e68333cad6d0eaec51b1f20b4fccc6bb82ef845504f68",
+      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/cli.py#main": "f5ab2d98e853697c4512e33dd9507246c51115cb784d955a6483a47c632eae98",
       "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/discover.py#discover_stub": "f5907ccf771e431fd14c2dd9a8b0f0dede38f4335f1d233eb68dbb2e7f577721",
       "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/selftest.py": "78d5b4b5a14fac5775759b00ceec53993d877c088faa82606dd1e2f3507a184b",
       "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/viewer.py#render_html": "b5ba031bfcf06400f1838cb5fbe73119e590beff05b11f8e27b75a24c9fe9d56"
     },
     "REQ-EXCALIDRAW-850": {
-      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py#scene_from_json": "b7ad8a64ae6cb9ed20d29e5c1a6fc03619fb9e294dd443d06821e39e1fa4affc"
+      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py#scene_from_json": "1de06a7f81d700a5d7b767b3deced71dfb47616535928014b4622e371ccb2e3f"
     },
     "REQ-EXCALIDRAW-852": {
-      "plugin-full/skills/excalidraw-diagram/scripts/mcp_server.py": "2056f5de890fe48396f7c9510ff63d5ea2efb5b7f4b417b70165b5f2527f576f"
+      "plugin-full/skills/excalidraw-diagram/scripts/mcp_server.py": "884dc5bee4277502d3cad146aa024476ff8e3bfcc3aced67a258972def9578a2"
     },
     "REQ-EXCALIDRAW-853": {
       "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/arrange.py#_item": "e797e1ab89bd77f1b448638eaffc87fa241ef5e7ef2f9cf4dcfd26db25181408",
@@ -110,6 +110,13 @@
     },
     "REQ-EXCALIDRAW-865": {
       "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/levels.py": "df310137c989e474c8044577d941d1e75be2be426a9f90741a71df3ee5960305"
+    },
+    "REQ-EXCALIDRAW-867": {
+      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py#_recipe": "6c5271780e7f56c6db629beedd3f4d7770198603ef7b2448fc4a53e4b724d7a1",
+      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/recipe.py": "f5a26d07de3da1a8fca3afe4f8f70a7f3b7bc39b34be712ad2c39737530a9870"
+    },
+    "REQ-EXCALIDRAW-868": {
+      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/rebuild.py": "24c6f61743ac4ae5485152248cf8fec9bc4f38fb9de0b447787b62b65706c229"
     },
     "REQ-RELEASE-855": {
       "scripts/check_versions.py#main": "acf1e7f01556b116cba8af82d58b940769ef1656b21155b8beee12134d2943b6"
