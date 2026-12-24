@@ -109,7 +109,7 @@
       "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/complete.py#left_out": "372ccde36e2eea00bc76c6404e9d4ad51acd291801c56148c166691c1265819d"
     },
     "REQ-EXCALIDRAW-865": {
-      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/levels.py": "cc615ecfb44ec32aa7e40886a861e3b170a5514c26e834802e8dfd62354f962f"
+      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/levels.py": "df310137c989e474c8044577d941d1e75be2be426a9f90741a71df3ee5960305"
     },
     "REQ-RELEASE-855": {
       "scripts/check_versions.py#main": "acf1e7f01556b116cba8af82d58b940769ef1656b21155b8beee12134d2943b6"

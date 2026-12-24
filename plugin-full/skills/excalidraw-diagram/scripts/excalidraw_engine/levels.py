@@ -52,23 +52,26 @@ def _page(name):
     return quote(name + ".html")
 
 
-def _detail(spec, node, graph):
-    """`graph` with the look, the colours and the title it takes from `spec` and `node`."""
+def _detail(spec, node, graph, roles):
+    """`graph` with the look and the title it takes from `spec` and `node`, and with those
+    of the `roles` above it that its own nodes use."""
     child = {k: spec[k] for k in _LOOK if k in spec}
     child.update(graph)
-    fills = {n.get("fill") for n in graph["nodes"]}
-    roles = {k: v for k, v in (spec.get("roles") or {}).items() if k in fills}
-    if "roles" not in graph and roles:
-        child["roles"] = roles
+    fills = {str(n.get("fill")) for n in graph["nodes"]}
+    used = {k: v for k, v in roles.items() if k in fills}
+    used.update(graph.get("roles") or {})
+    if used:
+        child["roles"] = used
     label = " ".join(str(node.get("label") or node["id"]).split())
     child.setdefault("title", "%s: %s" % (spec["title"], label) if spec.get("title") else label)
     return child
 
 
-def levels(spec, name, where, check, back=None, taken=None):
+def levels(spec, name, where, check, back=None, taken=None, roles=None):
     """[Level]: `spec`, then every diagram its `details` open, depth first. `check(graph,
     where)` raises ValueError on a malformed description and returns its nodes. `taken` holds
-    the file names of the whole set: "a" > "b-c" and "a-b" > "c" would both be a-b-c."""
+    the file names of the whole set: "a" > "b-c" and "a-b" > "c" would both be a-b-c.
+    `roles` holds every colour named on the way down, also those this diagram does not use."""
     taken = {name.lower()} if taken is None else taken
     by_id = {str(n.get("id")): n for n in check(spec, where)}
     links = {}
@@ -81,6 +84,7 @@ def levels(spec, name, where, check, back=None, taken=None):
     details = spec.get("details") or {}
     if not isinstance(details, dict):
         raise ValueError("%s: 'details' must be an object of node id: graph" % where)
+    roles = dict(roles or {}, **(spec.get("roles") or {}))
     out = [Level(name, spec, links, back)]
     parts = suffixes((str((g.get("name") if isinstance(g, dict) else None) or nid)
                       for nid, g in details.items()), name + "-", taken)
@@ -92,6 +96,7 @@ def levels(spec, name, where, check, back=None, taken=None):
             raise ValueError("%s: its node already has a link; a node opens one thing" % here)
         check(graph, here)
         links[nid] = _page("%s-%s" % (name, part))
-        out += levels(_detail(spec, by_id[nid], graph), "%s-%s" % (name, part), here, check,
-                      back=(_page(name), spec.get("title") or name), taken=taken)
+        out += levels(_detail(spec, by_id[nid], graph, roles), "%s-%s" % (name, part), here,
+                      check, back=(_page(name), spec.get("title") or name), taken=taken,
+                      roles=roles)
     return out

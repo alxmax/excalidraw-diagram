@@ -1234,7 +1234,8 @@
         "`details` in a graph description maps a node id to a graph description. Each becomes a scene of its own, named `<name>-<node id>`, or `<name>-<its own name>` when it has one.",
         "The node a detail belongs to links to the detail's `.html`. The detail carries a line above its title that links back to the diagram it came from.",
         "A detail may hold `details` itself. It is split by the same rules, to any depth.",
-        "A detail takes `seed`, `accent`, `edge_style` and the roles its nodes use from the description above it, unless it sets them. Its title defaults to the title above it and the node's label.",
+        "A detail takes `seed`, `accent` and `edge_style` from the description above it, unless it sets them.",
+        "A detail takes every role its nodes use from the nearest description above that declares it. Its title defaults to the title above it and the node's label.",
         "No two diagrams of a set share a file name, at any depth and in any letter case.",
         "Every scene of the set passes the gates before the first file is written. A refusal names the diagram at fault, and the output folder stays as it was.",
         "A `details` key that is no node, a detail that is not a graph, or a node with both a detail and a `link` raises `ValueError` naming the place.",
@@ -1254,7 +1255,7 @@
         "`references/levels.md`, and `references/levels_example.json`, an invented system of five modules.",
         "`CasesExcalidrawLevels` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
       ],
-      "accept": "CASE-1 — details become linked diagrams\n  Given  a description of three nodes with `details` for two of them\n  When   `scene_from_spec()` builds it\n  Then   three scenes are written, the overview first. Each detailed node links to its diagram,\n         and each detail links back\n\nCASE-2 — a detail looks like the diagram above it\n  Given  a detail that sets no title, seed or roles, under a description that sets them\n  When   the set is built\n  Then   the detail's title is \"<title>: <node label>\", and its legend lists only the roles its\n         nodes use\n\nCASE-3 — a detail is split the same way\n  Given  a detail that holds `details` for one of its nodes\n  When   the set is built\n  Then   the inner diagram is named after both nodes and links back to the detail\n\nCASE-4 — a set is written whole or not at all\n  Given  a set whose second diagram holds 13 nodes\n  When   it is built\n  Then   `ValueError` names that diagram, and the output folder is empty\n\nCASE-5 — a malformed set names the place\n  Given  a detail for an unknown node, a detail with no nodes, and a node with both a detail and a link\n  When   each is built from a file\n  Then   each raises `ValueError` naming the file and the entry, and nothing is written\n\nCASE-6 — a dead link is named\n  Given  a node whose `link` names a file that is not in the output folder\n  When   the set is built\n  Then   the files are written, and a warning names the node and the missing file\n\nCASE-7 — a link never runs code\n  Given  an element linked to `javascript:alert(1)`, plain or with a line break inside the scheme\n  When   it is set with `link()`, or arrives in a scene edited elsewhere and is drawn as SVG\n  Then   `link()` raises `ValueError`, and the SVG holds no such address\n\nCASE-8 — a click opens the next diagram\n  Given  the `.html` of an overview, on a wide screen and on a phone\n  When   a reader clicks or taps a linked box\n  Then   the page of that part opens in the same tab",
+      "accept": "CASE-1 — details become linked diagrams\n  Given  a description of three nodes with `details` for two of them\n  When   `scene_from_spec()` builds it\n  Then   three scenes are written, the overview first. Each detailed node links to its diagram,\n         and each detail links back\n\nCASE-2 — a detail looks like the diagram above it\n  Given  a detail that sets no title, seed or roles, under a description that sets them\n  When   the set is built\n  Then   the detail's title is \"<title>: <node label>\", and its legend lists only the roles its\n         nodes use\n\nCASE-3 — a detail is split the same way\n  Given  a detail that holds `details` for one of its nodes, and an inner node painted in a role that\n         only the overview uses\n  When   the set is built\n  Then   the inner diagram is named after both nodes and links back to the detail. The node has the\n         overview's colour\n\nCASE-4 — a set is written whole or not at all\n  Given  a set whose second diagram holds 13 nodes\n  When   it is built\n  Then   `ValueError` names that diagram, and the output folder is empty\n\nCASE-5 — a malformed set names the place\n  Given  a detail for an unknown node, a detail with no nodes, and a node with both a detail and a link\n  When   each is built from a file\n  Then   each raises `ValueError` naming the file and the entry, and nothing is written\n\nCASE-6 — a dead link is named\n  Given  a node whose `link` names a file that is not in the output folder\n  When   the set is built\n  Then   the files are written, and a warning names the node and the missing file\n\nCASE-7 — a link never runs code\n  Given  an element linked to `javascript:alert(1)`, plain or with a line break inside the scheme\n  When   it is set with `link()`, or arrives in a scene edited elsewhere and is drawn as SVG\n  Then   `link()` raises `ValueError`, and the SVG holds no such address\n\nCASE-8 — a click opens the next diagram\n  Given  the `.html` of an overview, on a wide screen and on a phone\n  When   a reader clicks or taps a linked box\n  Then   the page of that part opens in the same tab",
       "input": "",
       "output": "",
       "desc": "",
@@ -1304,7 +1305,7 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "There are 11 clauses and 8 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "question": "There are 12 clauses and 8 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         },
         {
@@ -1313,7 +1314,7 @@
           "basis": "count",
           "where": "Description",
           "quote": "",
-          "question": "This requirement carries 11 clauses and 8 cases (advisory limits 10 and 7). Which of them is a separate requirement?",
+          "question": "This requirement carries 12 clauses and 8 cases (advisory limits 10 and 7). Which of them is a separate requirement?",
           "suggest": "Split the ones that could change for a different reason."
         }
       ]

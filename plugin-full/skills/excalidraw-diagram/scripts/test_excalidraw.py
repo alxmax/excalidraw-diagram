@@ -2282,6 +2282,22 @@ class CasesExcalidrawLevels(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-865
         again, _f, _e = self._build(self._spec(basket=self._part(), till=self._part()))
         self.assertEqual(again["shop-basket.excalidraw"], scenes["shop-basket.excalidraw"])  # the seed came too
 
+    def test_a_colour_reaches_a_part_through_one_that_does_not_use_it(self):  # verifies: REQ-EXCALIDRAW-865#CASE-3
+        def fills(scene):
+            return [e.get("backgroundColor") for e in scene["elements"]]
+        deep = {"nodes": [{"id": "who", "fill": "person"}, {"id": "own", "fill": "part"}]}
+        scenes, _files, err = self._build(self._spec(
+            till=self._part(roles={"part": "violet"}, details={"a": deep})))
+        self.assertEqual(err, "")
+        middle, last = scenes["shop-till.excalidraw"], scenes["shop-till-a.excalidraw"]
+        self.assertNotIn("person", [e.get("text") for e in middle["elements"]])
+        self.assertIn("person", [e.get("text") for e in last["elements"]])      # its legend row
+        self.assertIn(eb.FILL[self._spec()["roles"]["person"]], fills(last))
+        self.assertIn(eb.FILL["violet"], fills(last))       # the nearest one that sets it wins
+        # a detail that sets one role still takes the others its nodes use
+        scenes, _files, _err = self._build(self._spec(till=dict(deep, roles={"part": "violet"})))
+        self.assertIn(eb.FILL[self._spec()["roles"]["person"]], fills(scenes["shop-till.excalidraw"]))
+
     def test_a_detail_is_split_the_same_way(self):  # verifies: REQ-EXCALIDRAW-865#CASE-3
         scenes, files, _err = self._build(self._spec(
             till=self._part(details={"a": self._part(name="card")})))

@@ -423,8 +423,9 @@ Every bullet below is binding.
 - The node a detail belongs to links to the detail's `.html`. The detail carries a line above its
   title that links back to the diagram it came from.
 - A detail may hold `details` itself. It is split by the same rules, to any depth.
-- A detail takes `seed`, `accent`, `edge_style` and the roles its nodes use from the description
-  above it, unless it sets them. Its title defaults to the title above it and the node's label.
+- A detail takes `seed`, `accent` and `edge_style` from the description above it, unless it sets them.
+- A detail takes every role its nodes use from the nearest description above that declares it. Its
+  title defaults to the title above it and the node's label.
 - No two diagrams of a set share a file name, at any depth and in any letter case.
 - Every scene of the set passes the gates before the first file is written. A refusal names the
   diagram at fault, and the output folder stays as it was.
@@ -451,9 +452,11 @@ CASE-2 — a detail looks like the diagram above it
          nodes use
 
 CASE-3 — a detail is split the same way
-  Given  a detail that holds `details` for one of its nodes
+  Given  a detail that holds `details` for one of its nodes, and an inner node painted in a role that
+         only the overview uses
   When   the set is built
-  Then   the inner diagram is named after both nodes and links back to the detail
+  Then   the inner diagram is named after both nodes and links back to the detail. The node has the
+         overview's colour
 
 CASE-4 — a set is written whole or not at all
   Given  a set whose second diagram holds 13 nodes
