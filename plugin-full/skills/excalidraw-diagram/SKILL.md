@@ -6,10 +6,10 @@ description: >-
   whenever the user asks for an Excalidraw diagram, a hand-drawn / whiteboard
   style schematic, an architecture poster, a flowchart, a sub-agent or pipeline
   diagram, or says things like "draw the architecture", "make a schema",
-  "diagram this repo", "schemă excalidraw", or "put the diagram in an HTML".
-  Also trigger when asked to visualise how components, agents, requirements, or
-  modules connect — even if the word "Excalidraw" is not used but a sketchy /
-  editable diagram is wanted — and when someone does not understand a system
+  "diagram this repo", "update this diagram", "schemă excalidraw", or "put the
+  diagram in an HTML". Also trigger when asked to visualise how components, agents,
+  requirements, or modules connect — even if the word "Excalidraw" is not used but a
+  sketchy / editable diagram is wanted — and when someone does not understand a system
   and a picture would teach it: "explain how X works", "I don't understand X",
   "nu înțeleg cum merge X", "walk me through this". Produces a valid .excalidraw
   file that imports into excalidraw.com plus a browser-openable .html.
@@ -67,8 +67,8 @@ and flow, never a generic template. Pretty-but-shallow fails. Three things pass:
 | **`scene --from-json`** | the subject is a graph you can describe — parts and connections — and you do not care where each box lands; a Mermaid flowchart already is one, so translate it with `references/mermaid_to_graph.md` rather than pasting an image | write `graph.json` (schema in `references/builder_api.md`) with `"edge_style": "orthogonal"`, then `python scripts/excalidraw_builder.py scene --from-json graph.json -o out/` (`python3` where there is no `python`); add `--svg` for a clean-line `.svg` too, and `"details"` to split a large system into linked diagrams |
 | **A generator script** | the layout itself carries meaning: stacked layers, a lane per tool, a poster | write Python against the `Scene` API — position as `at=(x, y)`, colour as `paint=`, type as `font=` — and run it |
 
-Three more verbs: `render <scene.excalidraw> [out_dir]` rebuilds the `.html` for a scene edited elsewhere; `discover <repo> [out.py]` scaffolds a poster stub; `data-model --from-ddl <schema.sql> | --from-dbt <project> [--mapping map.md] [--lineage] [-o out/] [--name Title] [--columns] [--roles roles.yml]` draws SQL tables or dbt models with roles and review findings, and a dbt project can also write a source-to-target mapping (`references/builder_api.md`).
-**No arguments is the smoke test CI depends on — never shadow it.** An MCP client gets every verb as a tool (`build_scene`, `render_html`, `discover_repo`, `data_model`, `graph_schema`).
+Four more verbs: **`rebuild <scene.excalidraw>` makes an existing diagram again from its source as it is now** (every file keeps its recipe; `--run` for one a script drew): use it to bring a diagram up to date, instead of drawing a new one; `render <scene.excalidraw> [out_dir]` rebuilds the `.html` for a scene edited elsewhere; `discover <repo> [out.py]` scaffolds a poster stub; `data-model --from-ddl <schema.sql> | --from-dbt <project> [--mapping map.md] [--lineage] [-o out/] [--name Title] [--columns] [--roles roles.yml]` draws SQL tables or dbt models with roles and review findings, and a dbt project can also write a source-to-target mapping (`references/builder_api.md`).
+**No arguments is the smoke test CI depends on — never shadow it.** An MCP client gets every verb as a tool (`build_scene`, `render_html`, `rebuild`, `discover_repo`, `data_model`, `graph_schema`).
 
 ## Workflow
 
@@ -175,7 +175,7 @@ per region, frame and file) always refuses; three only warn, under `strict()` to
 
 *The builder enforces these:*
 - [ ] `save(..., gates=Gates.strict())`
-- [ ] `Scene(seed=<int>)` if the diagram is committed
+- [ ] `Scene(seed=<int>)` if committed; its `graph.json` or script kept in the project, for `rebuild`
 
 *You must check these — the builder cannot:*
 - [ ] Title + one-line subtitle stating what it shows and the reading direction

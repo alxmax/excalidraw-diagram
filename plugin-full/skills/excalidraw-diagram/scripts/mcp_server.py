@@ -43,7 +43,8 @@ INSTRUCTIONS = (
     "Draw Excalidraw diagrams without coordinates: call graph_schema once to learn the "
     "graph description, then build_scene with nodes and edges; the builder lays it out, "
     "runs its readability gates, and writes a .excalidraw scene plus an HTML viewer. "
-    "To draw database tables from SQL or dbt, call data_model instead. "
+    "To draw database tables from SQL or dbt, call data_model instead; to bring an existing "
+    "diagram up to date with its source, call rebuild. "
     "A failed gate comes back as a tool error naming the fix."
 )
 _CWD_NOTE = " Relative paths resolve against the server process's working directory."
@@ -82,6 +83,13 @@ def tool_render_html(args):
     html = eb.render_html(os.path.abspath(args["scene_path"]),
                           os.path.abspath(out_dir) if out_dir else None)
     return "wrote %s" % os.path.abspath(html)
+
+
+def tool_rebuild(args):
+    """Make a diagram again from the recipe in its file; return every written path. Never
+    runs a script: which one is named by the file, and the file may be anyone's."""
+    paths = eb.rebuild(os.path.abspath(args["scene_path"]), force=bool(args.get("force")))
+    return "\n".join("wrote %s" % os.path.abspath(p) for p in paths)
 
 
 def tool_discover_repo(args):
@@ -169,6 +177,15 @@ TOOLS = {
                  "out_dir": _str("Directory for the .html (default: beside the scene).")},
                 ("scene_path",)),
         tool_render_html),
+    "rebuild": (
+        "Make a diagram again, in place, from the recipe in its .excalidraw file: its graph.json, "
+        "SQL or dbt source as it is now, or the copy of the graph kept in the file. A part of a "
+        "linked set rebuilds the set. For a diagram a script drew, it names the script to run and "
+        "runs nothing." + _CWD_NOTE,
+        _schema({"scene_path": _str("Path to the .excalidraw file."),
+                 "force": _bool("Write over changes made by hand since (default: false).")},
+                ("scene_path",)),
+        tool_rebuild),
     "discover_repo": (
         "Scan a repository and write a runnable Python generator stub with one box per "
         "discovered component, to be completed by hand." + _CWD_NOTE,
@@ -200,14 +217,15 @@ TOOLS = {
         tool_graph_schema),
 }
 
-# MCP tool annotations. Four tools write files and replace a same-named file without
-# asking, so they are destructive; the same input writes the same bytes, so all five are
+# MCP tool annotations. Five tools write files and replace a same-named file without
+# asking, so they are destructive; the same input writes the same drawing, so all six are
 # idempotent; none reaches beyond the local machine.
 _WRITES_FILES = {"readOnlyHint": False, "destructiveHint": True,
                  "idempotentHint": True, "openWorldHint": False}
 ANNOTATIONS = {
     "build_scene": _WRITES_FILES,
     "render_html": _WRITES_FILES,
+    "rebuild": _WRITES_FILES,
     "discover_repo": _WRITES_FILES,
     "data_model": _WRITES_FILES,
     "graph_schema": {"readOnlyHint": True, "destructiveHint": False,

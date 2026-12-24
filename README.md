@@ -118,11 +118,23 @@ s.arrow(a, b, label="request")
 s.save("auth_flow", out_dir="out", gates=Gates.strict())
 ```
 
+## Bringing a diagram up to date
+
+Every diagram keeps its recipe: the `graph.json`, SQL file, dbt project or script it was made from,
+the day and the commit. One command makes it again from that source as it is now:
+
+```
+python plugin-full/skills/excalidraw-diagram/scripts/excalidraw_builder.py rebuild docs/auth_flow.excalidraw
+```
+
+Nothing changed in the source means nothing changes in the file. A diagram you edited by hand is
+refused, not overwritten, and a script runs only when you add `--run`.
+
 ## MCP tools
 
 Installing the plugin also registers an MCP server (`plugin-full/.mcp.json`), so an assistant
 can call the builder as tools instead of shelling out: `build_scene` takes the same graph
-description as `scene --from-json`, plus `render_html`, `discover_repo`, `data_model` for a SQL
+description as `scene --from-json`, plus `render_html`, `rebuild`, `discover_repo`, `data_model` for a SQL
 script or dbt project, and `graph_schema` for the description format. It speaks JSON-RPC over stdio and, like the builder, needs
 nothing but Python.
 

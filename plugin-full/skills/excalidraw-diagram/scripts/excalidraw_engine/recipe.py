@@ -1,0 +1,218 @@
+# implements: REQ-EXCALIDRAW-867
+"""What a diagram was made from, kept in its own file, so that it can be made again.
+
+The recipe sits in the `customData` of one element, because an editor drops the top-level
+keys it does not know. It names the source by a path relative to the diagram, and only when
+the source belongs with it: a file that is sent to someone else must not tell them where
+its author keeps things. rebuild.py reads it back.
+"""
+
+import datetime
+import hashlib
+import json
+import os
+import re
+import sys
+
+from .viewer import load_scene
+
+KEY = "recipe"
+SCRIPTS = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+_STAMP = ("made", "commit")
+_RUN = _STAMP + ("cwd", "arguments")    # how one run went; the rest is what the diagram is
+
+
+def _inside(path, folder):
+    try:
+        shared = os.path.commonpath([path, folder])
+    except ValueError:              # two drives
+        return False
+    return os.path.normcase(shared) == os.path.normcase(folder)
+
+
+def repository(path):
+    """The nearest folder at or above `path` that holds a .git, or None."""
+    path = os.path.realpath(path)
+    while not os.path.exists(os.path.join(path, ".git")):
+        path, below = os.path.dirname(path), path
+        if path == below:
+            return None
+    return path
+
+
+def _belongs(path, folder):
+    """Whether `path` belongs with a diagram in `folder`: the same repository, or one of
+    the two folders holding the other."""
+    root = repository(folder)
+    return bool(root and _inside(path, root)) or _inside(path, folder) \
+        or _inside(folder, os.path.dirname(path))
+
+
+def kept(path, folder):
+    """`path` relative to `folder`, or None when it does not belong with it."""
+    path, folder = os.path.realpath(path), os.path.realpath(folder)
+    if not _belongs(path, folder):
+        return None
+    return os.path.relpath(path, folder).replace(os.sep, "/")
+
+
+def found(relative, folder):
+    """The path a recipe's `relative` stands for. ValueError when it leads anywhere
+    kept() would not have written: the recipe may come from someone else's file."""
+    folder = os.path.realpath(folder)
+    path = os.path.realpath(os.path.join(folder, str(relative)))
+    if not _belongs(path, folder):
+        raise ValueError("the recipe names %s, outside this folder and its repository"
+                         % relative)
+    return path
+
+
+def _first_line(*parts):
+    with open(os.path.join(*parts), encoding="utf-8") as fh:
+        return fh.readline().strip()
+
+
+def commit(root):
+    """The short id of the commit checked out in `root`, or None. Read from the files of
+    .git: a diagram starts no other program, and git runs what a repository configures."""
+    git = os.path.join(root, ".git")
+    try:
+        if os.path.isfile(git):                             # a worktree or a submodule
+            git = os.path.join(root, _first_line(git).split("gitdir:", 1)[1].strip())
+        head = _first_line(git, "HEAD")
+        if head.startswith("ref: "):
+            head = _resolved(git, head[5:])
+    except (OSError, ValueError, IndexError):
+        return None
+    return head[:7] if re.match(r"[0-9a-f]{40,64}$", head) else None
+
+
+def _resolved(git, ref):
+    """The commit id behind `ref`: a file of its own, or a line of packed-refs. A worktree
+    keeps both in the repository it was made from, which its `commondir` names."""
+    shared = git
+    if os.path.isfile(os.path.join(git, "commondir")):
+        shared = os.path.join(git, _first_line(git, "commondir"))
+    for base in (git, shared):
+        if os.path.isfile(os.path.join(base, ref)):
+            return _first_line(base, ref)
+    with open(os.path.join(shared, "packed-refs"), encoding="utf-8") as fh:
+        return next((line.split()[0] for line in fh if line.rstrip().endswith(" " + ref)), "")
+
+
+def from_source(kind, path, folder, **more):
+    """A recipe of `kind` made from the file at `path`, for a diagram in `folder`."""
+    where = kept(path, folder)
+    place = {"source": where} if where else {"outside": os.path.basename(path)}
+    return dict({"kind": kind}, **dict(place, **more))
+
+
+def from_script(folder):
+    """The recipe of a scene the running script draws itself, or None when no script is
+    running: a prompt, or the builder's own command line. The arguments are not written
+    down, only whether there were any beside the output folder."""
+    path = getattr(sys.modules.get("__main__"), "__file__", None)
+    if not path or not os.path.isfile(path) or _inside(os.path.realpath(path), SCRIPTS):
+        return None
+    recipe = from_source("script", path, folder)
+    if "outside" in recipe:
+        return recipe
+    try:
+        recipe.update({"cwd": c for c in [kept(os.getcwd(), folder)] if c})
+    except OSError:                     # the folder it was started in is gone
+        pass
+    args = sys.argv[1:]
+    if args:
+        only = len(args) == 1 and os.path.realpath(args[0]) == os.path.realpath(folder)
+        recipe["arguments"] = "folder" if only else "other"
+    return recipe
+
+
+def plain(value):
+    """A copy of `value` as JSON would give it back, or None when it holds something JSON
+    cannot: a caller in Python may put a Font or a Paint in a description."""
+    try:
+        return json.loads(json.dumps(value))
+    except (TypeError, ValueError):
+        return None
+
+
+def _home(elements):
+    """The index of the element the recipe is kept on."""
+    return next((i for i, e in enumerate(elements) if e.get("customData")), 0)
+
+
+def read(scene):
+    """The recipe in a scene, or None."""
+    elements = scene.get("elements") if isinstance(scene, dict) else None
+    for el in elements if isinstance(elements, list) else ():
+        data = el.get("customData") if isinstance(el, dict) else None
+        if isinstance(data, dict) and isinstance(data.get(KEY), dict):
+            return data[KEY]
+    return None
+
+
+def _without(el):
+    """`el` as it was before a recipe was put on it."""
+    data = el.get("customData")
+    if not isinstance(data, dict) or KEY not in data:
+        return el
+    rest = {k: v for k, v in data.items() if k != KEY}
+    return dict(el, customData=rest) if rest else \
+        {k: v for k, v in el.items() if k != "customData"}
+
+
+def drawing(scene):
+    """A short digest of what the scene shows, the recipe left out."""
+    shown = [[_without(e) for e in scene["elements"]],
+             (scene.get("appState") or {}).get("viewBackgroundColor")]
+    return hashlib.sha256(json.dumps(shown, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+
+
+def edited(scene):
+    """Whether the scene was changed after the builder wrote it."""
+    recipe = read(scene)
+    return recipe is not None and recipe.get("drawing") != drawing(scene)
+
+
+def for_file(recipe, name, svg, cdn):
+    """`recipe` with how its files are written. One source makes a part or a script's scene
+    under a name of its own, so that is kept too: a copy saved under another is not it."""
+    recipe = {k: v for k, v in recipe.items() if k not in ("name", "svg", "cdn")}
+    if recipe["kind"] in ("part", "script") and "outside" not in recipe:
+        recipe["name"] = name
+    recipe.update({k: True for k, on in (("svg", svg), ("cdn", cdn)) if on})
+    return recipe
+
+
+def _today():
+    return datetime.date.today().isoformat()
+
+
+def _what(recipe):
+    return {k: v for k, v in recipe.items() if k not in _RUN}
+
+
+def with_recipe(scene, recipe, path):
+    """`scene` carrying `recipe`, stamped with the day and the commit, for the file at
+    `path`. The same drawing from the same source keeps the recipe already in that file:
+    making it again changes no byte, and the stamp says when the drawing last changed."""
+    if not recipe or not scene["elements"] \
+            or os.environ.get("EXCALIDRAW_DIAGRAM_RECIPE", "1").lower() in ("0", "false", "no"):
+        return scene
+    recipe = dict({k: v for k, v in recipe.items() if k not in _STAMP}, drawing=drawing(scene))
+    try:
+        old = read(load_scene(path)) or {}
+    except (OSError, ValueError):
+        old = {}
+    if _what(old) == _what(recipe) and old.get("arguments") != "other":
+        recipe = old
+    else:
+        root = repository(os.path.dirname(os.path.abspath(path)))
+        recipe["made"] = _today()
+        recipe.update({"commit": c for c in [root and commit(root)] if c})
+    elements = list(scene["elements"])
+    i = _home(elements)
+    elements[i] = dict(elements[i], customData=dict(elements[i].get("customData") or {},
+                                                    **{KEY: recipe}))
+    return dict(scene, elements=elements)

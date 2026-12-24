@@ -6,6 +6,7 @@ import json
 import os
 import sys
 
+from . import recipe as recipes
 from .svg import scene_svg
 from .viewer import html_page
 
@@ -174,7 +175,10 @@ class GatesMixin(object):
 
         Everything is rendered before the first write, and the scene counts as saved only
         after the last one, so a failed write can be retried with the same scene."""
-        scene = self.to_dict()
+        # implements: REQ-EXCALIDRAW-867
+        recipe = self._recipe or recipes.from_script(out_dir)
+        scene = recipes.with_recipe(self.to_dict(), recipe and recipes.for_file(
+            recipe, basename, svg, offline is False), os.path.join(out_dir, basename + ".excalidraw"))
         files = [(".excalidraw", json.dumps(scene, ensure_ascii=False, indent=2)),
                  (".html", html_page(basename, scene, offline))]
         if svg:

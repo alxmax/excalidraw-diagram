@@ -155,7 +155,7 @@ Every bullet below is binding.
 - `.save(basename, out_dir, gates)` writes both `<basename>.excalidraw` (the
   scene JSON) and `<basename>.html` (a self-contained viewer) in one call and
   raises `RuntimeError` if called more than once on the same `Scene`.
-- `Scene(seed=<int>)` produces byte-identical output across re-runs, in the same process or another.
+- `Scene(seed=<int>)` produces byte-identical output across re-runs, in the same process or another. The day and the commit in the recipe change only with the drawing. [[REQ-EXCALIDRAW-867]]
 - A scene counts as saved only once every file is written, so `.save()` can be retried after a failed write.
 - The builder has no external dependencies — stdlib only.
 

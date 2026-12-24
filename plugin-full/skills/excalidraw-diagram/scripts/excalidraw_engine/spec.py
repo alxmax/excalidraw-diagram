@@ -31,9 +31,11 @@ Python API. A caller who wants control over the layout writes a generator instea
 
 import json
 import os
+import random
 import sys
 from urllib.parse import unquote
 
+from . import recipe as recipes
 from .gates import Gates
 from .levels import levels
 from .pack import PackOptions
@@ -102,23 +104,29 @@ def _nodes(spec, where):
     return _checked(spec, where)[0]
 
 
-def scene_from_spec(spec, out_dir, name=None, offline=None, svg=False, gates=None):
+def scene_from_spec(spec, out_dir, name=None, offline=None, svg=False, gates=None, recipe=None):
     """Build and save a scene from a graph description held in memory, and one more for
     every graph its `details` hold.
 
     `name` overrides the description's own "name", `offline` the viewer's
     renderer (see `html_page`), and `svg=True` also writes the .svg. Saves with
     `gates`, by default `Gates.strict()` (every defect gate and the node budget at
-    "error", the other design gates warning) with the description's own `oversize`, and
+    "error", the other design gates warning) with the description's own `oversize`, keeps
+    `recipe` in the file (see recipe.py; by default a copy of the description), and
     returns the (.excalidraw, .html) paths, plus the .svg's, the overview's first. Raises
     ValueError on a malformed description or a failed gate, and then writes nothing: a set
     is judged whole before its first file."""
     # implements: REQ-EXCALIDRAW-850
     # implements: REQ-EXCALIDRAW-865
     own = spec.get("name") if isinstance(spec, dict) else None
+    if isinstance(spec, dict) and spec.get("seed") is None:
+        spec = dict(spec, seed=random.randint(1, 2_000_000_000))    # so a rebuild looks the same
+    whole = str(name or own or "diagram")
     built = [(level, _scene(level), gates or Gates.strict(oversize=level.spec.get("oversize")))
-             for level in levels(spec, str(name or own or "diagram"),
-                                 "the graph description", _nodes)]
+             for level in levels(spec, whole, "the graph description", _nodes)]
+    for level, scene, _rules in built:
+        scene._recipe = {"kind": "part", "part_of": whole}
+    built[0][1]._recipe = _with_copy(recipe, spec, out_dir)
     if len(built) > 1:
         for level, scene, rules in built:
             try:
@@ -129,6 +137,17 @@ def scene_from_spec(spec, out_dir, name=None, offline=None, svg=False, gates=Non
              for level, scene, rules in built]
     _warn_dead_links([level for level, _s, _g in built], out_dir)
     return saved[0] if len(saved) == 1 else tuple(path for paths in saved for path in paths)
+
+
+def _with_copy(recipe, spec, out_dir):
+    """`recipe`, by default the script that is running, with a copy of `spec` to draw from
+    when the source is gone. A data model is drawn from its tables, so it takes no copy."""
+    if recipe is None:
+        recipe = recipes.from_script(out_dir)
+        recipe = recipe if recipe and "source" in recipe else {"kind": "graph"}
+    if recipe["kind"] in ("graph", "script"):
+        recipe = dict(recipe, graph=recipes.plain(spec))
+    return recipe
 
 
 def _warn_dead_links(set_of, out_dir):
@@ -180,12 +199,18 @@ def scene_from_json(spec_path, out_dir=None, offline=None, svg=False):
     to the file's own. Returns the (.excalidraw, .html) paths, plus the .svg's when
     `svg=True`."""
     # implements: REQ-EXCALIDRAW-850
+    spec, out_dir = read_spec(spec_path), out_dir or os.path.dirname(spec_path) or "."
+    stem = os.path.splitext(os.path.basename(spec_path))[0]
+    return scene_from_spec(spec, out_dir, name=spec.get("name") or stem, offline=offline,
+                           svg=svg, recipe=recipes.from_source("graph", spec_path, out_dir))
+
+
+def read_spec(spec_path):
+    """The graph description in a file, checked with its details; an error names the file."""
     with open(spec_path, encoding="utf-8") as fh:
         try:
             spec = json.load(fh)
         except ValueError as exc:      # json.JSONDecodeError is a ValueError
             raise ValueError("%s is not valid JSON: %s" % (spec_path, exc))
-    levels(spec, "", spec_path, _nodes)          # name the file in any error, details included
-    stem = os.path.splitext(os.path.basename(spec_path))[0]
-    return scene_from_spec(spec, out_dir or os.path.dirname(spec_path) or ".",
-                           name=spec.get("name") or stem, offline=offline, svg=svg)
+    levels(spec, "", spec_path, _nodes)
+    return spec

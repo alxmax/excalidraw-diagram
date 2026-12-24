@@ -5,6 +5,7 @@ import sys
 from . import selftest
 from .data_model import scene_from_dbt, scene_from_ddl
 from .discover import discover_stub
+from .rebuild import rebuild
 from .spec import scene_from_json
 from .svg import render_svg
 from .viewer import render_html
@@ -18,6 +19,12 @@ USAGE = """usage: excalidraw_builder.py [<command>]
                                         <name>-<node>, which its box opens
   render <scene.excalidraw> [out_dir] [--cdn] [--svg]
                                         rebuild the .html viewer from an existing scene
+  rebuild <scene.excalidraw> [--run] [--force]
+                                        make a diagram again from the recipe in its file:
+                                        its graph.json, its SQL or dbt source, or, with
+                                        --run, the script that drew it. A part of a linked
+                                        set rebuilds the set. --force writes over changes
+                                        made by hand
   discover <repo> [out.py]              scan a repo -> a runnable Python generator stub
   data-model (--from-ddl <schema.sql> | --from-dbt <project> [--mapping <file.md>] [--lineage])
              [-o <dir>] [--name <title>] [--columns] [--roles <roles.yml>] [--cdn] [--svg]
@@ -70,6 +77,15 @@ def _render(args):
     print("wrote", render_html(args[0], out_dir, offline=offline))
     if svg:
         print("wrote", render_svg(args[0], out_dir))
+    return 0
+
+
+def _rebuild(args):
+    flags = ("--run", "--force")
+    paths = [a for a in args if a not in flags]
+    if len(paths) != 1 or paths[0].startswith("-"):
+        return _usage_error("rebuild <scene.excalidraw> [--run] [--force]")
+    print("wrote", *rebuild(paths[0], run="--run" in args, force="--force" in args))
     return 0
 
 
@@ -137,7 +153,7 @@ def _help(_args):
     return 0
 
 
-VERBS = {"render": _render, "discover": _discover, "scene": _scene,
+VERBS = {"render": _render, "rebuild": _rebuild, "discover": _discover, "scene": _scene,
          "data-model": _data_model, "selftest": _selftest, "help": _help, "-h": _help, "--help": _help}
 
 
@@ -149,7 +165,7 @@ def main(argv):
         return _selftest(argv)
     verb = VERBS.get(argv[0])
     if verb is None:
-        print(f"unknown command: {argv[0]!r} — use scene, render, discover, "
+        print(f"unknown command: {argv[0]!r} — use scene, render, rebuild, discover, "
               f"or no command for the self-test", file=sys.stderr)
         return 2
     try:
