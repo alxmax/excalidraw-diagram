@@ -310,8 +310,9 @@ def _wanted():
 
 def with_recipe(scene, recipe, path):
     """`scene` carrying `recipe`, stamped with the day and the commit, for the file at
-    `path`. The same drawing from the same source keeps the recipe already in that file:
-    making it again changes no byte, and the stamp says when the drawing last changed."""
+    `path`. The same drawing keeps the stamp already in that file, which so says when the
+    drawing last changed. From the same source it keeps the whole recipe: making it again
+    changes no byte."""
     if not recipe or not scene["elements"] or not _wanted():
         return scene
     recipe = dict({k: v for k, v in recipe.items() if k not in _STAMP}, drawing=drawing(scene))
@@ -319,8 +320,12 @@ def with_recipe(scene, recipe, path):
         old = read(load_scene(path)) or {}
     except (OSError, ValueError):
         old = {}
+    if not isinstance(old.get("made"), str):
+        old = {}
     if _what(old) == _what(recipe) and old.get("arguments") != "other":
         recipe = old
+    elif old.get("drawing") == recipe["drawing"]:
+        recipe.update({k: old[k] for k in _STAMP if k in old})
     else:
         root = repository(os.path.dirname(os.path.abspath(path)))
         recipe["made"] = _today()

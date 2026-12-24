@@ -535,7 +535,8 @@ Every bullet below is binding.
   folders holds the other. Otherwise the recipe has the file's name alone, under `outside`.
 - `made` is the day and `commit` the short id checked out in the repository that holds the diagram.
   The id is read from the files of `.git`, and no program is started.
-- The same drawing from the same source keeps the recipe already in the file, so no byte changes.
+- The same drawing keeps the day and the commit already in the file. From the same source it keeps the
+  whole recipe, so no byte changes.
 - A graph description is kept whole, with the seed it was drawn with.
 - A script's recipe says whether it had arguments. It never holds them.
 - `EXCALIDRAW_DIAGRAM_RECIPE=0` leaves the recipe out.
@@ -797,8 +798,8 @@ CASE-1 — the kind and the day are over the title
 
 CASE-2 — a reference is dated when its drawing changes
   Given  a reference drawn on one day
-  When   it is rebuilt on another, unchanged and then with a new title
-  Then   the first changes no byte. The second shows the new day
+  When   it is rebuilt on another, unchanged, with another way to find the same value, and with a new title
+  Then   the first changes no byte, and the second keeps the day. The third shows the new day
 
 CASE-3 — a decision is not redrawn under its date
   Given  a decision with a part, whose source then changes

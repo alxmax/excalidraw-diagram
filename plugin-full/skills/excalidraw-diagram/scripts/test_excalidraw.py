@@ -3063,6 +3063,23 @@ class CasesExcalidrawPurpose(_Project):  # tested-by: REQ-EXCALIDRAW-870
         with self.assertRaisesRegex(ValueError, "shop.excalidraw changed since"):
             self._rebuild()
 
+    def test_the_day_stays_when_only_the_recipe_changes(self):  # verifies: REQ-EXCALIDRAW-870#CASE-2
+        self._put("v.env", "PORT=8000\n")
+        def spec(match):
+            return dict(self.REFERENCE, title="{{p}}", values={"p": {"file": "v.env", "match": match}})
+        with mock.patch.object(recipes, "_today", return_value="2026-06-01"):
+            self._graph(spec("8000"))
+        self._put(".git/refs/heads/main", "d" * 40 + "\n")
+        self._put("shop.json", spec("[0-9]+"))
+        self._rebuild()                                     # another rule, the same text
+        got = self._recipe()
+        self.assertEqual(got["graph"]["values"]["p"]["match"], "[0-9]+")
+        self.assertEqual((got["made"], got["commit"]), ("2026-06-01", "a" * 7))
+        self.assertEqual(self._line(), ["Reference, drawn 2026-06-01"])
+        self._edit("shop", lambda s: recipes.read(s).pop("made"))       # a recipe someone broke
+        self._graph(spec("[0-9]+"))
+        self.assertRegex(self._line()[0], r"drawn 20\d\d-")
+
     def test_a_decision_is_not_redrawn_under_its_date(self):  # verifies: REQ-EXCALIDRAW-870#CASE-3
         spec = dict(self.DECISION, details={"till": {"nodes": [{"id": "coin"}]}})
         self._graph(spec)

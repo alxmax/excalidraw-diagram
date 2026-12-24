@@ -113,7 +113,7 @@
     },
     "REQ-EXCALIDRAW-867": {
       "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/data_model.py#_recipe": "6c5271780e7f56c6db629beedd3f4d7770198603ef7b2448fc4a53e4b724d7a1",
-      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/recipe.py": "3036664184c18c4df90f75c7af7b4024ae9cddefa8d15f0911c7efc13c568b39"
+      "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/recipe.py": "a3c229ade45a9554a6bc4b7a5f4f317e04f0edc6eef655ea564bab454b710c90"
     },
     "REQ-EXCALIDRAW-868": {
       "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/rebuild.py": "1d8e764341f589ba1589cd9070f573899fb061c07c5ce56602e01590b41dbfa4"
