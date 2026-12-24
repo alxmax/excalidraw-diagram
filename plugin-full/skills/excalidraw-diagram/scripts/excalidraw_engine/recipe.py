@@ -18,6 +18,8 @@ import sys
 from .viewer import load_scene
 
 KEY = "recipe"
+DRAWN = "drawn"                     # marks the text that shows the recipe's own day,
+UNDATED = "0000-00-00"              # which stands for that day until the file is written
 SCRIPTS = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
 _STAMP = ("made", "commit")
 _SCENE_IN_PAGE = re.compile(r'<script id="scene" type="application/json">(.*?)</script>', re.S)
@@ -177,9 +179,17 @@ def _without(el):
         {k: v for k, v in el.items() if k != "customData"}
 
 
+def _dated(el, was, day):
+    """`el` with `day` for `was`, when it is the text that shows the day it was drawn."""
+    if not isinstance(el.get("customData"), dict) or not el["customData"].get(DRAWN) or not was:
+        return el
+    return dict(el, **{k: el[k].replace(was, day) for k in ("text", "originalText")})
+
+
 def drawing(scene):
-    """A short digest of what the scene shows, the recipe left out."""
-    shown = [[_without(e) for e in scene["elements"]],
+    """A short digest of what the scene shows, the recipe and its day left out."""
+    made = (read(scene) or {}).get("made")
+    shown = [[_dated(_without(e), made, UNDATED) for e in scene["elements"]],
              (scene.get("appState") or {}).get("viewBackgroundColor")]
     return hashlib.sha256(json.dumps(shown, sort_keys=True).encode("utf-8")).hexdigest()[:16]
 
@@ -232,6 +242,50 @@ def refuse_changed(folder, names):
                          "Save it under another name, or add --force to lose it" % ", ".join(lost))
 
 
+def refuse_redrawn(folder, scenes):
+    """ValueError when guarded() is open and a scene in `scenes`, {name: Scene}, would replace
+    a decision with another drawing under the same date: what was decided does not change
+    because the source did."""
+    # implements: REQ-EXCALIDRAW-870
+    for name, scene in scenes.items() if _guarding[0] else ():
+        old = of(folder, name) or {}
+        if old.get("decision") and scene._purpose == ("decision", old["decision"]) \
+                and old.get("drawing") != drawing(scene.to_dict()):
+            raise ValueError("%s shows a decision of %s, and would now be drawn differently. Give a "
+                             "new decision its own date, or add --force to draw over this one"
+                             % (name, old["decision"]))
+
+
+def _fixed(recipe):
+    """Why a diagram with this recipe cannot be brought up to date later, or None."""
+    if not _wanted():
+        return "EXCALIDRAW_DIAGRAM_RECIPE=0 leaves out where it came from"
+    if not recipe:
+        return "it is drawn from a prompt, not from a file"
+    if recipe.get("arguments") == "other":
+        return "its script was given arguments, which a diagram does not keep"
+    values = ((recipe.get("graph") or {}).get("values") or {}).values()
+    if "source" in recipe or any("file" in v for v in values):
+        return None
+    if "outside" in recipe:
+        return "%s is outside its folder and repository" % recipe["outside"]
+    return "its description is in no file"
+
+
+def for_purpose(recipe, purpose):
+    """`recipe` with the date of a decision. ValueError for a reference that could never be
+    brought up to date: a reader would trust it all the same."""
+    # implements: REQ-EXCALIDRAW-870
+    kind, date = purpose or (None, None)
+    if kind == "reference" and (recipe or {}).get("kind") != "part":
+        why = _fixed(recipe)
+        if why:
+            raise ValueError("a reference is made again from its source, and this one cannot be: "
+                             "%s. Keep its graph.json or its script in the project" % why)
+    recipe = recipe and {k: v for k, v in recipe.items() if k != "decision"}
+    return dict(recipe, decision=date) if recipe and date else recipe
+
+
 def for_file(recipe, name, svg, cdn):
     """`recipe` with how its files are written. One source makes a part or a script's scene
     under a name of its own, so that is kept too: a copy saved under another is not it."""
@@ -250,12 +304,15 @@ def _what(recipe):
     return {k: v for k, v in recipe.items() if k not in _RUN}
 
 
+def _wanted():
+    return os.environ.get("EXCALIDRAW_DIAGRAM_RECIPE", "1").lower() not in ("0", "false", "no")
+
+
 def with_recipe(scene, recipe, path):
     """`scene` carrying `recipe`, stamped with the day and the commit, for the file at
     `path`. The same drawing from the same source keeps the recipe already in that file:
     making it again changes no byte, and the stamp says when the drawing last changed."""
-    if not recipe or not scene["elements"] \
-            or os.environ.get("EXCALIDRAW_DIAGRAM_RECIPE", "1").lower() in ("0", "false", "no"):
+    if not recipe or not scene["elements"] or not _wanted():
         return scene
     recipe = dict({k: v for k, v in recipe.items() if k not in _STAMP}, drawing=drawing(scene))
     try:
@@ -268,7 +325,7 @@ def with_recipe(scene, recipe, path):
         root = repository(os.path.dirname(os.path.abspath(path)))
         recipe["made"] = _today()
         recipe.update({"commit": c for c in [root and commit(root)] if c})
-    elements = list(scene["elements"])
+    elements = [_dated(e, UNDATED, recipe["made"]) for e in scene["elements"]]
     i = _home(elements)
     elements[i] = dict(elements[i], customData=dict(elements[i].get("customData") or {},
                                                     **{KEY: recipe}))

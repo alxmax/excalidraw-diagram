@@ -1,5 +1,21 @@
 # Changelog
 
+## plugin `v2.33.0` — 2026-12-24
+
+**A text can come from a file, and a diagram says how far to trust it.** Full edition only; the
+directory edition changes its version number alone.
+
+- `"values"` in a graph description names a file and a place in it. `{{name}}` in a text draws what
+  is there: a port from `docker-compose.yml`, a version from `package.json`, or, with a regular
+  expression, a line of any text file. `rebuild` reads the file again.
+- A value that is not there is an error. The diagram keeps the last value, for the day its file is gone.
+- `"purpose": "reference"` puts the day the diagram was last drawn over its title. It is refused when
+  the diagram could never be made again.
+- `"purpose": "decision"`, with a `date`, puts that date over the title. `rebuild` does not draw a
+  decision differently under the same date.
+- `Scene.purpose()` and `read_value()` do the same in a generator script.
+- Both are optional. A description without them draws the same diagram as before.
+
 ## plugin `v2.32.0` — 2026-12-24
 
 **A diagram keeps its recipe, and `rebuild` makes it again.** Full edition only; the directory

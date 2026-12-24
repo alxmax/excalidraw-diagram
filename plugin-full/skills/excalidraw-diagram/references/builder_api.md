@@ -121,9 +121,14 @@ the API above. The MCP tool `build_scene` takes the same object as its `graph`.
   "seed": 7,                           // byte-identical re-runs; set it if committed
   "accent": "orange",                  // the focal colour; a fill of "accent" uses it
   "takeaway": "one writer, many readers",  // -> takeaway(), under the subtitle
+  "purpose": "decision",               // -> purpose(), over the title; or "reference", with no date
+  "date": "2026-05-31",                // the day it was decided
+  "values": {                          // a text read from a file, for {{version}} in any text
+    "version": {"file": "../package.json", "at": "version"}
+  },
   "roles": {"service": "blue"},        // colour = meaning
   "nodes": [
-    {"id": "api", "label": "API gateway", "fill": "service", "kind": "process",
+    {"id": "api", "label": "API gateway {{version}}", "fill": "service", "kind": "process",
      "sublabel": "api/gateway.py", "step": 1},  // code-type second line; ① on the label
     {"id": "old", "label": "archived", "fill": "#5c2d91",
      "font": {"size": 15, "color": "#ffffff"},
@@ -147,6 +152,38 @@ the API above. The MCP tool `build_scene` takes the same object as its `graph`.
 `details` splits a system too large for one picture: every entry is a graph description, may hold
 `details` itself, and becomes a scene of its own that links back. The whole set is written, or, if
 one diagram fails a gate, nothing. See [`levels.md`](levels.md).
+
+**`values`: a text read from a file.** A port typed into a diagram stays as it was when the
+configuration changes. Name the file and the place instead, and write `{{name}}` in a text:
+
+```json
+"values": {
+  "port":    {"file": "../docker-compose.yml", "at": "services.api.ports.0", "match": "^\\d+"},
+  "timeout": {"file": "../deploy/nginx.conf", "match": "proxy_read_timeout (\\S+);"}
+}
+```
+
+- `file` is relative to the `graph.json`. For `build_scene` and `scene_from_spec()`, which have no
+  file, it is relative to the output folder.
+- `at` leads to one value in a `.json`, `.yml` or `.yaml` file: the keys and list positions with dots
+  between them, or a list of steps when a key has a dot in it. The text is the one in the file: `1.10`
+  stays `1.10`. YAML with anchors cannot be read this way; use `match`.
+- `match` is a regular expression, for any text file or for a part of what `at` found. It gives its
+  group, or all of it when it has none, and must find one value. `^` and `$` are the ends of a line.
+- `{{name}}` goes in a title, subtitle, takeaway, label, sublabel, note, glossary entry or link, in
+  `details` too. Not in an id: a file must not change which box an arrow meets.
+- A value that is not there, is used nowhere, or is not one short line is an error, and nothing is written.
+- **Everything a value names is drawn**, so never point one at a password.
+
+`rebuild` reads the files again. When the diagram is drawn from the copy it keeps, a file that is gone
+leaves the value as it was, with a notice, and a file outside the project is not read.
+
+**`purpose`: how far to trust it.** A reader takes any diagram for the present state. `"reference"` puts
+"Reference, drawn 2026-05-31" over the title: the diagram is made again from its source, and the day
+is that of its last change. It is refused when it could never be made again: no `graph.json` or script
+in the project, and no value read from one. `"decision"` needs a `date` and puts "Decision of
+2026-05-31": the diagram shows what was decided then. `rebuild` refuses to draw it differently under
+the same date. A new decision gets its own date, or `--force` draws over the old one.
 
 `pack()` layers the graph by how deep each node sits, orders each layer to keep
 connected nodes near each other, and then decides per edge: a straight arrow when its
@@ -308,6 +345,7 @@ between the same two share it). It builds the same graph description
 | `s.legend(entries=None, at=(0, 0), title="Legend", font=…)` | colour → meaning key; `entries=[(label, colour), …]` or omit for the roles |
 | `s.glossary(entries, at, title="Glossary", font=…)` | term → meaning key; overlap-checked like a box |
 | `s.takeaway(text, at, font=…)` | the one line a reader should remember, under the subtitle: 18px black, opened by "Takeaway:" |
+| `s.purpose(kind, at, date=None, font=…)` | "Decision of <date>" or "Reference, drawn <day>" over the title, 16px, grey; `kind` is `"decision"`, which needs `date="2026-05-31"`, or `"reference"`, which takes none. One per scene |
 | `s.link(id, href)` | a click on that shape or text opens `href`: the `.html` of a diagram beside this one, in the same tab, or a web address. Any other scheme is a `ValueError` |
 | `s.note(text, target, at=None, font=…)` | a margin note saying WHY, joined to `target` by a dashed right-angle leader. Omit `at` and it goes in the margin level with the target (right, left, then below, above) where its leader cuts no shape and no frame the target is outside of. In a diagram with lanes, explain a node in the outer lane, or pass `at` to set the note inside the node's own lane. At most two per scene; a third raises `ValueError`. The note is overlap-checked; the leader is judged by the `crossing` gate |
 | **Connectors** — each returns its id | |
@@ -322,6 +360,7 @@ between the same two share it). It builds the same graph description
 | `s.check_overlaps()` `check_arrow_crossings()` `check_legend_coverage()` `check_text_overflow()` `check_text_overlaps()` `check_short_arrows()` `check_arrow_label_fit()` | the seven checks, each a list of offenders, `[]` when clean. `check_overlaps()` also names a box inside an `enclose()` frame that was not enclosed; `check_arrow_crossings()` also names an arrow through a frame caption, and judges an elbow arrow, a note leader or an edge `pack()` routed along its actual legs. A connector may cut at most 12px of another box |
 | `s.check_focus()` `check_node_budget()` `check_orthogonal_arrows()` `check_small_text()` | the four design checks. `check_focus()`: `[(kind, count, names)]` for more than 2 accent-coloured shapes or more than 4 role fills beside neutral grey and the accent. `check_node_budget()`: `[(region, count)]` for a `section()` region (the whole scene without one) or an `enclose()` frame past 12 nodes, and for the whole file past 40. `check_orthogonal_arrows()`: `[(src, dst)]` for a bound arrow with a diagonal leg. `check_small_text()`: `[(region, body px, px shown, px that would read)]` for a region whose median text falls under 6.5px when it is shrunk to fit a 1500 by 800 window |
 | `s.save(basename, out_dir=".", gates=None, offline=None, svg=False) → (excalidraw, html[, svg])` | runs the gates and writes both files, once, with the recipe `rebuild` reads; `svg=True` also writes `<basename>.svg` and returns it third |
+| `read_value(path, at=None, match=None) → text` | one value from a file, by the rules of `values`: in a generator, `s.box("port " + read_value("docker-compose.yml", "services.api.ports.0"), …)` |
 | `fit_text(text, size=14, max_chars=20, min_size=(120, 48)) → (wrapped, w, h)` | wrap a label and size a box that will not overflow; a `\n` in `text` is kept as a line break |
 
 **Gates.** `Gates(advisory="warn", hard="error", design="warn", oversize=None, **per_gate)` sets each

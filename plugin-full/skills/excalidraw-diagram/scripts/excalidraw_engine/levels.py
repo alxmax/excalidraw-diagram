@@ -11,7 +11,7 @@ from urllib.parse import quote
 
 # What a detail takes from the diagram above it unless it says otherwise, so one system
 # looks like one system. Roles come too: a colour must not change its meaning on the way.
-_LOOK = ("seed", "accent", "edge_style")
+_LOOK = ("seed", "accent", "edge_style", "purpose", "date")
 _SCHEME = re.compile(r"[a-z][a-z0-9+.-]*:", re.I)
 
 
@@ -56,6 +56,8 @@ def _detail(spec, node, graph, roles):
     """`graph` with the look and the title it takes from `spec` and `node`, and with those
     of the `roles` above it that its own nodes use."""
     child = {k: spec[k] for k in _LOOK if k in spec}
+    if "purpose" in graph:              # one of its own, with its own date
+        child.pop("date", None)
     child.update(graph)
     fills = {str(n.get("fill")) for n in graph["nodes"]}
     used = {k: v for k, v in roles.items() if k in fills}

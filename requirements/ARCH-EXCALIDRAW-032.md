@@ -23,6 +23,8 @@ Every bullet below is binding.
 - The CLI exposes four verbs, each a single unambiguous entry point: no-arg runs the CI smoke test, `render` rebuilds a viewer HTML from an existing `.excalidraw` file, and `discover` scaffolds a generator stub from a repo. Any other verb exits 2 with usage. [[REQ-EXCALIDRAW-848]]
 - `scene --from-json <graph.json>` lays out a coordinate-free graph description and writes both output files, so a caller gets a diagram without writing Python. [[REQ-EXCALIDRAW-850]]
 - Every diagram keeps what it was made from [[REQ-EXCALIDRAW-867]], and `rebuild` makes it again from that source as it is now. [[REQ-EXCALIDRAW-868]]
+- A text in a graph description can take its value from a file, read again at each rebuild. [[REQ-EXCALIDRAW-869]]
+- A diagram can say its purpose over its title: a reference with the day it was drawn, or a decision with its date. [[REQ-EXCALIDRAW-870]]
 - An MCP server offers the same entry points as tools to an assistant, so no client has to shell out to the CLI. [[REQ-EXCALIDRAW-852]]
 - A system too large for one picture is described as an overview whose nodes hold diagrams of their own, and one run writes the linked set. [[REQ-EXCALIDRAW-865]]
 - A scene can also be written as a standalone `<name>.svg`, on request, from `save()`, the CLI and the MCP tool, so a diagram can go into a document or a slide. [[REQ-EXCALIDRAW-856]]
@@ -673,4 +675,160 @@ CASE-7 — the command line
 - `rebuild()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/rebuild.py`, the
   `rebuild` verb in `excalidraw_engine/cli.py`, and the `rebuild` tool in `mcp_server.py`.
 - `CasesExcalidrawRebuild` in
+  `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.
+
+
+--------------------
+
+
+---
+id: REQ-EXCALIDRAW-869
+status: draft
+level: code
+layer: feature
+owner: Alex
+satisfies: [ARCH-EXCALIDRAW-032]
+---
+
+# A text takes its value from a file
+
+## Description
+> A port typed into a diagram is right until the configuration changes, and then it is wrong in a
+> picture that people believe. The description now names the file and the place, and each rebuild
+> reads it again. A guess would be worse than the old number, so a value that cannot be found is an error.
+
+Every bullet below is binding.
+- `values` maps a name to a `file` and to where the value is: `at`, `match` or both. `{{name}}` in a text
+  of any diagram of the set draws it.
+- `at` leads through the keys and positions of a JSON or YAML file. `match` is a regular expression
+  over a text file, or over what `at` found.
+- The value is the text in the file, so `1.10` stays `1.10`.
+- A missing key, two different matches, or a value that is not one short line raises `ValueError`
+  naming the file.
+- A value used nowhere, an unknown `{{name}}`, or one in an id, a colour or a file name raises
+  `ValueError` before any file is read.
+- A description without `values` is drawn as it is, braces included.
+- The copy in the recipe names each file relative to the diagram and keeps the value it had. A
+  file outside the project is kept by its name alone.
+- When a file is not there, a value with a kept text is drawn as it was, with a notice.
+- A rebuild from the copy names the files it reads, and raises `ValueError` for one outside the project.
+
+## Cases
+CASE-1 — a changed file changes the text
+  Given  a box with the port of a compose file
+  When   the port changes in the file and the diagram is rebuilt
+  Then   the box shows the new port. A comment added to the file changes no byte
+
+CASE-2 — the text is the one in the file
+  Given  a YAML, a JSON and an `.env` file with a version `1.10`, a number `010` and a port
+  When   `read_value()` reads each by `at`, by `match` or by both
+  Then   it returns the characters in the file
+
+CASE-3 — a value that is not there is an error
+  Given  a wrong key, a list, an empty value, a pattern with two results and one with none
+  When   `read_value()` reads each
+  Then   `ValueError` names the file, and for a wrong key the ones that are there
+
+CASE-4 — a malformed value is refused
+  Given  an unused value, a misspelled name, a value with no place, and a name inside `name`
+  When   each description is built
+  Then   `ValueError` names the entry, and nothing is written
+
+CASE-5 — the copy in the diagram reads the file again
+  Given  a diagram whose `graph.json` is gone
+  When   the port changes and it is rebuilt, and again with the compose file gone
+  Then   the first shows the new port. The second keeps it, with a notice
+
+CASE-6 — a copy cannot read outside the project
+  Given  a value from a folder outside the project, and a copy edited to name that folder
+  When   the diagram is built, then rebuilt from the edited copy
+  Then   the folder is not named in the files. The rebuild raises `ValueError`
+
+## Context
+**Notes**
+- `match` comes from the description, or from the copy in a diagram. A hostile pattern can make the
+  rebuild slow, and cannot do more.
+- The YAML reader is the one for dbt files. It refuses anchors and tags, and the error points to `match`.
+
+**Current implementation**
+- `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/values.py`; `parse_yaml(raw=True)` in
+  `excalidraw_engine/miniyaml.py`; the check of a copy in `_look_at_values()`,
+  `excalidraw_engine/rebuild.py`.
+- `CasesExcalidrawFileValues` in
+  `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.
+
+
+--------------------
+
+
+---
+id: REQ-EXCALIDRAW-870
+status: draft
+level: code
+layer: feature
+owner: Alex
+satisfies: [ARCH-EXCALIDRAW-032]
+---
+
+# A diagram says how far to trust it
+
+## Description
+> A diagram drawn for one decision looks the same as one kept up to date, so a reader takes both for
+> the present state. The author now says which it is, and the title shows it with a date. The two
+> are held to what they claim: a reference can be made again, and a decision stays as it was.
+
+Every bullet below is binding.
+- `"purpose"` is `"decision"` or `"reference"`. Anything else raises `ValueError`. Without it nothing is drawn.
+- A decision needs a `date` written `YYYY-MM-DD`. The line over the title reads "Decision of" and the date.
+- A reference takes no date. Its line reads "Reference, drawn" and the day in the recipe, which
+  changes only when the drawing does.
+- Every diagram of a linked set carries the line, unless a part has a purpose of its own.
+- A reference raises `ValueError` when it could never be made again: with no source in the project
+  and no value read from one, with script arguments the file does not keep, or with no recipe.
+- While `rebuild` runs, a decision that would be drawn differently under the same date raises
+  `ValueError` before any file of its set is written. `--force` draws over it.
+- `Scene.purpose()` draws the same line in a generator. A second one raises `ValueError`.
+
+## Cases
+CASE-1 — the kind and the day are over the title
+  Given  a decision with a date, a reference, and a description with no purpose
+  When   each is saved
+  Then   the first two show their line above the title, in the scene, the page and the SVG. The third has none
+
+CASE-2 — a reference is dated when its drawing changes
+  Given  a reference drawn on one day
+  When   it is rebuilt on another, unchanged and then with a new title
+  Then   the first changes no byte. The second shows the new day
+
+CASE-3 — a decision is not redrawn under its date
+  Given  a decision with a part, whose source then changes
+  When   it is rebuilt with the same date, with a new date, and with `--force`
+  Then   the first raises `ValueError` and writes nothing. The other two are drawn
+
+CASE-4 — a reference needs a source
+  Given  a reference described in memory, one from a file outside the project, and one with no recipe
+  When   each is saved
+  Then   each raises `ValueError` with the reason, and nothing is written
+
+CASE-5 — a script says its purpose
+  Given  a generator that calls `purpose("reference", ...)`
+  When   it runs with no argument, and with one the file does not keep
+  Then   the first shows the line, and the second raises `ValueError`
+
+CASE-6 — a purpose that says too little is refused
+  Given  an unknown purpose, a decision with no date or a wrong one, and a date with no purpose
+  When   each is built from a file
+  Then   `ValueError` names the file and what is missing
+
+## Context
+**Notes**
+- The day is that of the last change, not of the last check. A rebuild that changes nothing leaves it.
+- The line is in English, as "Takeaway:" and the legend's heading are.
+- The `data-model` command has no purpose: its diagrams are drawn from the schema they show.
+
+**Current implementation**
+- `as_purpose()` and `purpose()` in
+  `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/annotate.py`; `for_purpose()` and
+  `refuse_redrawn()` in `excalidraw_engine/recipe.py`.
+- `CasesExcalidrawPurpose` in
   `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.

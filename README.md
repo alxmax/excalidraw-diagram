@@ -127,6 +127,17 @@ the day and the commit. One command makes it again from that source as it is now
 python plugin-full/skills/excalidraw-diagram/scripts/excalidraw_builder.py rebuild docs/auth_flow.excalidraw
 ```
 
+A text can also take its value from a file, so a port changed in `docker-compose.yml` changes in the
+diagram at the next `rebuild`:
+
+```json
+"values": {"port": {"file": "../docker-compose.yml", "at": "services.api.ports.0"}},
+"nodes": [{"id": "api", "label": "API", "sublabel": "port {{port}}"}]
+```
+
+With `"purpose": "reference"` the title says the day the diagram was last drawn. With `"decision"`
+and a `date` it says when the decision was taken, and `rebuild` leaves it as it was.
+
 Nothing changed in the source means nothing changes in the file. A diagram you edited by hand is
 refused, not overwritten, and a script runs only when you add `--run`.
 

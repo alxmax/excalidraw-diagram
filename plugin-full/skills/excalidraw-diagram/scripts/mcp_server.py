@@ -161,6 +161,7 @@ TOOLS = {
         "graph_schema): auto-layout, readability gates at error level, then write "
         "<name>.excalidraw and <name>.html (and <name>.svg when svg is true) into "
         "out_dir. A node with details also gets a linked diagram of its own, <name>-<node>. "
+        "A file in the graph's values is read relative to out_dir. "
         "A failed gate is a tool error and writes nothing." + _CWD_NOTE,
         _schema({"graph": {"type": "object",
                            "description": "The graph description: nodes, edges, ..."},

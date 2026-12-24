@@ -14,6 +14,9 @@ Python API. A caller who wants control over the layout writes a generator instea
       "seed": 7,                        // byte-stable re-runs
       "accent": "orange",               // the focal colour; fill "accent" uses it
       "takeaway": "...",                // the one line to remember, under the subtitle
+      "purpose": "reference",           // or "decision", with "date": "2026-05-31"
+      "values": {"port": {"file": "../docker-compose.yml",      // {{port}} in a text
+                          "at": "services.api.ports.0"}},
       "roles": {"service": "blue"},     // colour = meaning, decoded by legend()
       "nodes": [{"id": "api", "label": "API gateway", "fill": "service",
                  "kind": "process", "sublabel": "api.py", "step": 1,
@@ -36,6 +39,8 @@ import sys
 from urllib.parse import unquote
 
 from . import recipe as recipes
+from . import values
+from .annotate import as_purpose
 from .gates import Gates
 from .levels import levels
 from .pack import PackOptions
@@ -74,11 +79,18 @@ def _checked(spec, where):
             raise ValueError("%s: groups[%d].members must be a list of node ids" % (where, i))
     if not isinstance(spec.get("roles") or {}, dict):
         raise ValueError("%s: 'roles' must be an object of name: colour" % where)
+    if spec.get("purpose") is not None:
+        try:
+            as_purpose(spec["purpose"], spec.get("date"))
+        except ValueError as exc:
+            raise ValueError("%s: %s" % (where, exc))
+    elif spec.get("date") is not None:
+        raise ValueError("%s: a 'date' belongs to a 'purpose' of \"decision\"" % where)
     return nodes, edges, groups
 
 
 def _heading(scene, spec, back=None):
-    """The title, the subtitle and the takeaway, stacked above whatever pack() drew
+    """The purpose, the title, the subtitle and the takeaway, stacked above whatever pack() drew
     highest: a group on the first row puts its frame label above y=0, where a
     fixed-height subtitle would sit on it. `back`, the (href, title) of the diagram this
     one details, is a line over them that opens it."""
@@ -90,8 +102,12 @@ def _heading(scene, spec, back=None):
     head = y - 42 if lines else top - 60
     if title:
         scene.title(str(title), (40, head), font=30)
+    above = head - 30
+    if spec.get("purpose"):
+        scene.purpose(spec["purpose"], (40, above), date=spec.get("date"))
+        above -= 28
     if back:
-        scene.link(scene.label("← " + " ".join(str(back[1]).split()), (40, head - 30),
+        scene.link(scene.label("← " + " ".join(str(back[1]).split()), (40, above),
                                font=Font(16, "blue", "left")), back[0])
     if subtitle:
         scene.label(str(subtitle), (40, y), font=Font(16, align="left"))
@@ -104,7 +120,8 @@ def _nodes(spec, where):
     return _checked(spec, where)[0]
 
 
-def scene_from_spec(spec, out_dir, name=None, offline=None, svg=False, gates=None, recipe=None):
+def scene_from_spec(spec, out_dir, name=None, offline=None, svg=False, gates=None, recipe=None,
+                    base=None):
     """Build and save a scene from a graph description held in memory, and one more for
     every graph its `details` hold.
 
@@ -112,8 +129,8 @@ def scene_from_spec(spec, out_dir, name=None, offline=None, svg=False, gates=Non
     renderer (see `html_page`), and `svg=True` also writes the .svg. Saves with
     `gates`, by default `Gates.strict()` (every defect gate and the node budget at
     "error", the other design gates warning) with the description's own `oversize`, keeps
-    `recipe` in the file (see recipe.py; by default a copy of the description), and
-    returns the (.excalidraw, .html) paths, plus the .svg's, the overview's first. Raises
+    `recipe` in the file (see recipe.py; by default a copy of the description), reads the
+    files its `values` name relative to `base`, by default `out_dir`, and returns the (.excalidraw, .html) paths, plus the .svg's, the overview's first. Raises
     ValueError on a malformed description or a failed gate, and then writes nothing: a set
     is judged whole before its first file."""
     # implements: REQ-EXCALIDRAW-850
@@ -122,17 +139,23 @@ def scene_from_spec(spec, out_dir, name=None, offline=None, svg=False, gates=Non
     if isinstance(spec, dict) and spec.get("seed") is None:
         spec = dict(spec, seed=random.randint(1, 2_000_000_000))    # so a rebuild looks the same
     whole = str(name or own or "diagram")
+    _checked(spec, "the graph description")
+    spec, copy = values.filled(spec, out_dir if base is None else base, out_dir,
+                               "the graph description")
     built = [(level, _scene(level), gates or Gates.strict(oversize=level.spec.get("oversize")))
              for level in levels(spec, whole, "the graph description", _nodes)]
     for level, scene, _rules in built:
         scene._recipe = {"kind": "part", "part_of": whole}
-    built[0][1]._recipe = _with_copy(recipe, spec, out_dir)
+    built[0][1]._recipe = _with_copy(recipe, copy, out_dir)
+    for _level, scene, _rules in built:         # a part is made again with the whole set
+        recipes.for_purpose(built[0][1]._recipe, scene._purpose)
     if len(built) > 1:
         for level, scene, rules in built:
             try:
                 scene._judge(rules, warn=False)
             except ValueError as exc:
                 raise ValueError("%s: %s" % (level.name, exc))
+        recipes.refuse_redrawn(out_dir, {level.name: scene for level, scene, _rules in built})
     recipes.refuse_changed(out_dir, [level.name for level, _s, _g in built])
     saved = [scene.save(level.name, out_dir, gates=rules, offline=offline, svg=svg)
              for level, scene, rules in built]
@@ -203,7 +226,8 @@ def scene_from_json(spec_path, out_dir=None, offline=None, svg=False):
     spec, out_dir = read_spec(spec_path), out_dir or os.path.dirname(spec_path) or "."
     stem = os.path.splitext(os.path.basename(spec_path))[0]
     return scene_from_spec(spec, out_dir, name=spec.get("name") or stem, offline=offline,
-                           svg=svg, recipe=recipes.from_source("graph", spec_path, out_dir))
+                           svg=svg, recipe=recipes.from_source("graph", spec_path, out_dir),
+                           base=os.path.dirname(spec_path) or ".")
 
 
 def read_spec(spec_path):
@@ -214,4 +238,5 @@ def read_spec(spec_path):
         except ValueError as exc:      # json.JSONDecodeError is a ValueError
             raise ValueError("%s is not valid JSON: %s" % (spec_path, exc))
     levels(spec, "", spec_path, _nodes)
+    values.checked(spec, spec_path)
     return spec

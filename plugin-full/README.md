@@ -71,6 +71,10 @@ Mermaid flowchart translated into an editable scene. Each has a runnable generat
   reads from the files of `.git`. A path outside the diagram's folder and repository is not
   written, and neither are a script's arguments. `EXCALIDRAW_DIAGRAM_RECIPE=0` leaves the
   recipe out.
+- **Files a diagram reads values from.** A graph description can name a file and a place in it, such
+  as a port in `docker-compose.yml`. `build_scene` and `rebuild` read that file and draw the value.
+  `rebuild`, working from the copy inside a diagram, reads only files of the diagram's folder and
+  repository, and names each one.
 - **It runs no script of yours on its own.** `rebuild` names the script that drew a diagram, and
   only `rebuild --run`, on the command line, runs it. The MCP tool cannot.
 - **Network: none.** The builder is Python standard library only. It imports no HTTP

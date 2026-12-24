@@ -12,6 +12,7 @@ import runpy
 import sys
 
 from . import recipe as recipes
+from . import values
 from .data_model import scene_from_dbt, scene_from_ddl
 from .spec import read_spec, scene_from_spec
 from .viewer import load_scene
@@ -100,11 +101,11 @@ def _look(recipe, folder, name):
 def _from_graph(recipe, folder, name, _run):
     copy, source = recipe.get("graph"), recipe.get("source")
     copy = copy if isinstance(copy, dict) else None
-    spec = copy
+    spec, base = copy, folder
     if recipe.get("kind") == "graph" and source:
         path = recipes.found(source, folder)
         if os.path.isfile(path):
-            spec = read_spec(path)
+            spec, base = read_spec(path), os.path.dirname(path)
             if copy and spec.get("name") != copy.get("name"):
                 raise ValueError("%s now describes %r, and this diagram was made from %r"
                                  % (source, spec.get("name"), copy.get("name")))
@@ -117,7 +118,21 @@ def _from_graph(recipe, folder, name, _run):
     if spec is None:
         raise ValueError("%s%s keeps no copy of its description, and its source is gone"
                          % (name, _EXT))
-    return scene_from_spec(spec, folder, name=name, recipe=recipe, **_look(recipe, folder, name))
+    if spec is copy:
+        _look_at_values(copy, folder)
+    return scene_from_spec(spec, folder, name=name, recipe=recipe, base=base,
+                           **_look(recipe, folder, name))
+
+
+def _look_at_values(copy, folder):
+    """Name every file the copy in a diagram asks to read, and refuse one outside the project:
+    what it says is drawn, and the diagram may be sent on."""
+    for entry in values.checked(copy, "the recipe").values():
+        if "file" in entry:
+            recipes.found(entry["file"], folder)
+    files = sorted({v["file"] for v in (copy.get("values") or {}).values() if "file" in v})
+    if files:
+        _note("reading values from %s" % ", ".join(files))
 
 
 def _from_tables(recipe, folder, name, _run):

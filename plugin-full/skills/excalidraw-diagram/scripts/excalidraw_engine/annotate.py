@@ -1,7 +1,11 @@
 """Text that explains a diagram rather than belonging to it: titles, captions,
 section headings, and the two decoders — the colour legend and the term glossary."""
 
+import datetime
+import re
+
 from .geometry import Rect, as_point, fit_text, overlap_2d, seg_rect_overlap, text_extent
+from .recipe import DRAWN, UNDATED
 from .style import FILL, STROKE, Font, Paint, TextStyle, resolve
 
 TITLE_FONT = Font(28, None, "left")
@@ -10,10 +14,12 @@ SECTION_FONT = Font(18, "black", "left")
 KEY_FONT = Font(16, "black", "left")
 TAKEAWAY_FONT = Font(18, "black", "left")
 NOTE_FONT = Font(16, "grey", "left")
+PURPOSE_FONT = Font(16, "grey", "left")
 
 # A teaching diagram explains at most two "why"s in its margin; a third is a
 # paragraph that belongs in the text around the diagram, not on it.
 MAX_NOTES = 2
+PURPOSES = ("decision", "reference")
 _NOTE_GAP = 60     # clear space between a margin note and the element it explains
 _CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳"
 
@@ -26,6 +32,23 @@ def numbered_text(n, text):
 
 _PAD = 14          # inner margin of a legend / glossary panel
 _SWATCH = 18       # side of a legend colour swatch
+
+
+def as_purpose(kind, date=None):
+    """(kind, date) when they go together, else ValueError. A decision was taken on a day,
+    which its author knows. A reference is dated by the builder, when it is drawn."""
+    # implements: REQ-EXCALIDRAW-870
+    if kind not in PURPOSES:
+        raise ValueError("the purpose of a diagram is 'decision' or 'reference', not %r" % (kind,))
+    if kind == "reference":
+        if date is not None:
+            raise ValueError("a reference takes no date: the builder writes the day it was drawn")
+        return kind, None
+    try:
+        day = datetime.date(*map(int, re.match(r"(\d{4})-(\d\d)-(\d\d)$", str(date)).groups()))
+    except (AttributeError, ValueError):
+        raise ValueError("a decision needs its date, like \"2026-05-31\", not %r" % (date,))
+    return kind, day.isoformat()
 
 
 class AnnotateMixin(object):
@@ -61,6 +84,21 @@ class AnnotateMixin(object):
         if not text.startswith("Takeaway"):
             text = "Takeaway: " + text
         return self.title(text, at, font=Font.coerce(font, TAKEAWAY_FONT))
+
+    def purpose(self, kind, at, *, date=None, font=None):
+        """The line that tells a reader how far to trust the diagram, over its title. A
+        "decision" shows what was decided on `date` and is not kept up to date. A "reference"
+        is made again from its source, and carries the day it was last drawn. Returns the
+        text id."""
+        # implements: REQ-EXCALIDRAW-870
+        if self._purpose:
+            raise ValueError("a diagram has one purpose, and this one is a %s" % self._purpose[0])
+        self._purpose = as_purpose(kind, date)
+        text = "Decision of %s" % self._purpose[1] if date else "Reference, drawn " + UNDATED
+        eid = self.title(text, at, font=Font.coerce(font, PURPOSE_FONT))
+        if not date:
+            self._element(eid)["customData"] = {DRAWN: True}
+        return eid
 
     def note(self, text, target, at=None, *, font=None):
         """A margin note explaining WHY `target` is the way it is, joined to it by
