@@ -7,7 +7,8 @@ start. `SKILL.md` carries the rules these examples illustrate.
 ## Diagramming a repo's architecture (the canonical recipe)
 
 When the task is "diagram this repo / how this system works," do **not** invent a
-layout from scratch and do **not** emit several files. Produce **ONE** scene of
+layout from scratch. While the repo fits the node budget (12 a layer, 40 in all), do **not**
+emit several files; past it, draw the levels of [`levels.md`](levels.md). Produce **ONE** scene of
 **stacked layers**, each opened with `s.section(title)` (which auto-stacks below
 everything drawn so far — no `bounds()` math). The template is
 [`examples/make_full_architecture.py`](../examples/make_full_architecture.py).
@@ -54,7 +55,8 @@ single `pipeline()` — do not invent lanes it doesn't have.
 *true* flow — its real steps, decision gates (`diamond`), and feedback edges
 (`route_under`) with real identifiers — using the **fewest nodes that tell the
 real story**. When a layer would need more, add *another lane / sub-region /
-layer*, never more nodes in one region or smaller text. The readability rules
+layer*, never more nodes in one region or smaller text; when the file passes 40, the next
+level down is a diagram of its own. The readability rules
 below (9–12 nodes per region, keep labels short, simplicity first, expand-don't-
 cram) **always win**: on any tension, split or drop — do not cram. "Elaborate"
 means *structurally complete*, not *busy*.

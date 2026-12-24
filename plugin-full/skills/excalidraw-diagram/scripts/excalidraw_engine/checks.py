@@ -13,7 +13,8 @@ _FILLABLE = {"rectangle", "ellipse", "diamond"}
 # The design limits the four design checks hold a scene to.
 MAX_ACCENTS = 2        # shapes in the accent colour: the headline path's focal nodes
 MAX_ROLE_FILLS = 4     # distinct role colours beside neutral grey and the accent
-NODE_BUDGET = 12       # nodes one region or frame holds before it should split
+NODE_BUDGET = 12       # nodes one region or frame holds before it must split
+FILE_BUDGET = 40       # nodes one file holds, all its regions together
 
 # The window a reader opens a diagram in, about the size of a laptop screen. A region larger
 # than it, in width or in height, is shrunk to fit; READ_PX is the least its body text may
@@ -349,14 +350,14 @@ class ChecksMixin(object):
             hits.append(("roles", len(roles), sorted(roles)))
         return hits
 
-    def check_node_budget(self, limit=NODE_BUDGET):
+    def check_node_budget(self, limit=NODE_BUDGET, total=FILE_BUDGET):
         """[(region, count), ...] for every region holding more than `limit`
         nodes: each section() region (the whole scene when there is none) and
-        each enclose() frame. Shapes sharing a `Paint(group=...)` count once, as a
-        reader sees them: the cells of one waveform row are one thing. Past the
-        budget a reader stops seeing the shape of the thing; split it into an
-        overview and a detail region."""
-        # implements: REQ-EXCALIDRAW-860
+        each enclose() frame; and for the whole file past `total`. Shapes sharing a
+        `Paint(group=...)` count once, as a reader sees them: the cells of one
+        waveform row are one thing. Past the budget a reader stops seeing the shape
+        of the thing; split it into an overview and a diagram per part (levels.py)."""
+        # implements: REQ-EXCALIDRAW-866
         units = {}                      # node id -> the unit a reader counts
         for nid, *_rest in self._real_nodes():
             groups = (self._element(nid) or {}).get("groupIds") or []
@@ -374,6 +375,9 @@ class ChecksMixin(object):
             count = len({units[n] for n in self._members(fid) if n in units})
             if count > limit:
                 hits.append(("frame %r" % self._caption_text(fid), count))
+        everything = len(set(units.values()))
+        if everything > total and len(regions) > 1:     # one region has said it already
+            hits.append(("the whole file", everything))
         return hits
 
     def check_small_text(self):

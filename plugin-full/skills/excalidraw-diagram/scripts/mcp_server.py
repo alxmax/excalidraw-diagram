@@ -152,7 +152,8 @@ TOOLS = {
         "Build an Excalidraw diagram from a coordinate-free graph description (see "
         "graph_schema): auto-layout, readability gates at error level, then write "
         "<name>.excalidraw and <name>.html (and <name>.svg when svg is true) into "
-        "out_dir. A failed gate is a tool error." + _CWD_NOTE,
+        "out_dir. A node with details also gets a linked diagram of its own, <name>-<node>. "
+        "A failed gate is a tool error and writes nothing." + _CWD_NOTE,
         _schema({"graph": {"type": "object",
                            "description": "The graph description: nodes, edges, ..."},
                  "out_dir": _str("Directory to write the files into."),

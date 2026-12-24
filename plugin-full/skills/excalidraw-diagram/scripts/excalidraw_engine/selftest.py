@@ -72,6 +72,7 @@ def _refusals(out):
     assert s3.check_node_budget() == [("the scene", 14)], s3.check_node_budget()
     assert s3.check_orthogonal_arrows() == [("blue", "low")], s3.check_orthogonal_arrows()
     _expect_refusal(s3, "smoke_design", out, Gates(focus="error"))
+    _expect_refusal(s3, "smoke_crowd", out, Gates(focus="off"))   # 14 nodes: past the budget
 
 
 def _geometry():

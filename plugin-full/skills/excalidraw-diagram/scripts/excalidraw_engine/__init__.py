@@ -15,6 +15,7 @@ the examples and every generated stub use; this package is how it is organised.
     complete    left_out(): is everything pack() was given in the drawing
     checks      the seven inspection checks and the four design checks
     gates       Gates and save()
+    levels      a large system as an overview and the diagrams it opens
     scene       Scene, assembled from the above
     assets      the vendored Excalidraw runtime the offline viewer inlines
     viewer      the HTML viewer and render_html()

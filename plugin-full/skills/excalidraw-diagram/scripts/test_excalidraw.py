@@ -9,6 +9,8 @@
 # tested-by: REQ-EXCALIDRAW-860
 # tested-by: REQ-EXCALIDRAW-861
 # tested-by: REQ-EXCALIDRAW-862
+# tested-by: REQ-EXCALIDRAW-865
+# tested-by: REQ-EXCALIDRAW-866
 """Regression gate for the excalidraw-diagram skill.
 
 This is the operational definition of "professional / understandable" for a
@@ -657,9 +659,18 @@ class TestCli(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-848
                                     max_components=20)
             with open(stub, encoding="utf-8") as f:
                 code = f.read()
-            self.assertIn("more components than the cap", code)  # truncation NOTE present
+            self.assertIn("more components than one region holds", code)  # NOTE present
             self.assertIn("mod00", code)                         # first component kept
             self.assertNotIn("mod24", code)                      # 25th is past the cap of 20
+
+    def test_a_stub_of_a_large_repo_passes_its_own_gates(self):  # verifies: REQ-EXCALIDRAW-848#CASE-3
+        with tempfile.TemporaryDirectory() as d:
+            for i in range(25):
+                open(os.path.join(d, "m%02d.py" % i), "w").close()
+            stub = eb.discover_stub(d, out_path=os.path.join(d, "make_diagram.py"))
+            r = subprocess.run([sys.executable, "-X", "utf8", stub], cwd=d, capture_output=True,
+                               text=True, env=dict(os.environ, PYTHONPATH=HERE))
+            self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_discover_stub_is_multilayer_poster(self):  # verifies: REQ-EXCALIDRAW-848#CASE-3
         # the stub scaffolds the adaptive multi-layer poster (live STRUCTURE +
@@ -719,7 +730,7 @@ try:
 except AttributeError:
     _STDLIB = {"json", "math", "os", "random", "sys", "time", "re", "html", "io", "typing",
                "itertools", "functools", "collections", "dataclasses", "pathlib",
-               "argparse", "subprocess", "tempfile", "unittest", "glob", "runpy",
+               "argparse", "subprocess", "tempfile", "unittest", "urllib", "glob", "runpy",
                "datetime", "hashlib", "textwrap", "string", "copy", "enum", "base64",
                "xml"}
 
@@ -946,7 +957,7 @@ class CasesExcalidrawValues(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-853
 
     def test_gates_strict_sets_every_defect_gate_to_error(self):
         strict = eb.Gates.strict().modes
-        design = {"focus", "node_budget", "orthogonal", "small_text"}
+        design = {"focus", "orthogonal", "small_text"}
         self.assertEqual({strict[n] for n in strict if n not in design}, {"error"})
         self.assertEqual({strict[n] for n in design}, {"warn"})
         default = eb.Gates().modes
@@ -1924,28 +1935,6 @@ class CasesExcalidrawDesignGates(unittest.TestCase):  # tested-by: REQ-EXCALIDRA
         nid = s.box("decide", (0, 0), paint="gate")
         self.assertEqual(s._element(nid)["backgroundColor"], eb.FILL["red"])
 
-    def test_node_budget_flags_a_region_past_twelve(self):  # verifies: REQ-EXCALIDRAW-860#CASE-3
-        s = eb.Scene(seed=5)
-        s.grid(["n%d" % i for i in range(13)], (0, 0), 5)
-        self.assertEqual(s.check_node_budget(), [("the scene", 13)])
-
-    def test_node_budget_counts_each_section_and_frame(self):  # verifies: REQ-EXCALIDRAW-860#CASE-3
-        s = eb.Scene(seed=5)
-        y = s.section("overview")
-        s.grid(["o%d" % i for i in range(9)], (40, y), 5)
-        y = s.section("detail")
-        ids = s.grid(["d%d" % i for i in range(13)], (40, y), 5)
-        s.enclose(ids, label="the detail")
-        self.assertEqual(sorted(s.check_node_budget()),
-                         [("frame 'the detail'", 13), ("section 'detail'", 13)])
-
-    def test_node_budget_counts_a_painted_group_once(self):  # verifies: REQ-EXCALIDRAW-860#CASE-4
-        s = eb.Scene(seed=5)
-        row = eb.Paint(fill="blue", group="bus")
-        for i in range(20):
-            s.box(str(i), (i * 40, 0, 40, 30), paint=row)
-        self.assertEqual(s.check_node_budget(), [])
-
     def test_small_text_is_judged_on_the_whole_region(self):  # verifies: REQ-EXCALIDRAW-860#CASE-6
         def scene(width, height):
             s = eb.Scene(seed=5)
@@ -1987,6 +1976,79 @@ class CasesExcalidrawDesignGates(unittest.TestCase):  # tested-by: REQ-EXCALIDRA
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaisesRegex(ValueError, "5 role fills"):
                 self._rainbow().save("x", out_dir=d, gates=eb.Gates(focus="error"))
+
+
+class CasesExcalidrawNodeBudget(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-866
+    def test_node_budget_flags_a_region_past_twelve(self):  # verifies: REQ-EXCALIDRAW-866#CASE-1
+        s = eb.Scene(seed=5)
+        s.grid(["n%d" % i for i in range(13)], (0, 0), 5)
+        self.assertEqual(s.check_node_budget(), [("the scene", 13)])
+
+    def test_node_budget_counts_each_section_and_frame(self):  # verifies: REQ-EXCALIDRAW-866#CASE-1
+        s = eb.Scene(seed=5)
+        y = s.section("overview")
+        s.grid(["o%d" % i for i in range(9)], (40, y), 5)
+        y = s.section("detail")
+        ids = s.grid(["d%d" % i for i in range(13)], (40, y), 5)
+        s.enclose(ids, label="the detail")
+        self.assertEqual(sorted(s.check_node_budget()),
+                         [("frame 'the detail'", 13), ("section 'detail'", 13)])
+
+    def test_node_budget_counts_a_painted_group_once(self):  # verifies: REQ-EXCALIDRAW-866#CASE-2
+        s = eb.Scene(seed=5)
+        row = eb.Paint(fill="blue", group="bus")
+        for i in range(20):
+            s.box(str(i), (i * 40, 0, 40, 30), paint=row)
+        self.assertEqual(s.check_node_budget(), [])
+
+    def _crowd(self, regions=1, each=13):
+        s = eb.Scene(seed=5)
+        for r in range(regions):
+            y = s.section("part %d" % r) if regions > 1 else 0
+            s.grid(["r%dn%d" % (r, i) for i in range(each)], (40, y), 6)
+        return s
+
+    def test_node_budget_counts_the_whole_file(self):  # verifies: REQ-EXCALIDRAW-866#CASE-3
+        self.assertEqual(self._crowd(4, 10).check_node_budget(), [])             # 40 holds
+        self.assertEqual(self._crowd(4, 11).check_node_budget(), [("the whole file", 44)])
+        # a scene of one region says it once
+        self.assertEqual(self._crowd(1, 45).check_node_budget(), [("the scene", 45)])
+
+    def test_a_crowded_scene_is_refused_under_every_gates(self):  # verifies: REQ-EXCALIDRAW-866#CASE-4
+        for gates in (None, eb.Gates.strict(), eb.Gates(design="off", hard="warn")):
+            for scene, says in ((self._crowd(), "13 nodes"), (self._crowd(4, 11), "44 nodes")):
+                with tempfile.TemporaryDirectory() as d:
+                    with self.assertRaisesRegex(ValueError, says) as caught:
+                        scene.save("x", out_dir=d, gates=gates)
+                    self.assertEqual(os.listdir(d), [])
+                for hint in ("details", "link()", "references/levels.md", "oversize"):
+                    self.assertIn(hint, str(caught.exception))
+
+    def test_a_written_reason_keeps_it_whole_and_stays_in_the_file(self):  # verifies: REQ-EXCALIDRAW-866#CASE-5
+        why = "the register is printed on one sheet"
+        for gates in (eb.Gates(oversize=why), eb.Gates.strict(oversize="  %s " % why)):
+            with tempfile.TemporaryDirectory() as d:
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    path = self._crowd().save("x", out_dir=d, gates=gates)[0]
+                self.assertIn("WARNING [node_budget]", err.getvalue())
+                with open(path, encoding="utf-8") as fh:
+                    elements = json.load(fh)["elements"]
+            self.assertEqual([e["customData"]["oversize"] for e in elements
+                              if "oversize" in (e.get("customData") or {})], [why])
+        # a diagram inside the budget does not carry a reason it did not need
+        s = self._crowd(1, 5)
+        with tempfile.TemporaryDirectory() as d:
+            s.save("x", out_dir=d, gates=eb.Gates(oversize=why))
+        self.assertFalse([e for e in s.elements if "oversize" in (e.get("customData") or {})])
+
+    def test_the_budget_is_not_switched_off_without_a_reason(self):  # verifies: REQ-EXCALIDRAW-866#CASE-5
+        for build in (lambda: eb.Gates(node_budget="off"), lambda: eb.Gates(node_budget="warn"),
+                      lambda: eb.Gates(oversize=""), lambda: eb.Gates(oversize="  "),
+                      lambda: eb.Gates(oversize=True),
+                      lambda: eb.Gates(node_budget="off", oversize="why")):
+            with self.assertRaisesRegex(ValueError, "oversize"):
+                build()
 
 
 class CasesExcalidrawElbow(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-861
@@ -2159,6 +2221,178 @@ class CasesExcalidrawTeaching(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-8
         self.assertEqual(_all_gates(s), {})
         with self.assertRaisesRegex(ValueError, "not a node"):
             eb.scene_from_spec(dict(spec, notes=[{"target": "zz", "text": "x"}]), HERE)
+
+
+class CasesExcalidrawLevels(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-865
+    EXAMPLE = os.path.join(HERE, "..", "references", "levels_example.json")
+
+    def _spec(self, **details):
+        return {"name": "shop", "title": "Shop", "seed": 3, "accent": "red",
+                "edge_style": "orthogonal", "roles": {"part": "blue", "person": "green"},
+                "nodes": [{"id": "buyer", "fill": "person"},
+                          {"id": "basket", "label": "The\nbasket", "fill": "part"},
+                          {"id": "till", "fill": "part"}],
+                "edges": [{"src": "buyer", "dst": "basket"}, {"src": "basket", "dst": "till"}],
+                "details": details}
+
+    @staticmethod
+    def _part(**extra):
+        return dict({"nodes": [{"id": "a", "fill": "part"}, {"id": "b"}],
+                     "edges": [{"src": "a", "dst": "b"}]}, **extra)
+
+    def _build(self, spec, **kw):
+        """({file: scene}, [file], stderr) of the set `spec` writes."""
+        err, out = io.StringIO(), {}
+        with tempfile.TemporaryDirectory() as d:
+            with contextlib.redirect_stderr(err):
+                paths = eb.scene_from_spec(spec, d, **kw)
+            self.assertEqual(sorted(os.listdir(d)), sorted(map(os.path.basename, paths)))
+            for path in paths:
+                if path.endswith(".excalidraw"):
+                    with open(path, encoding="utf-8") as fh:
+                        out[os.path.basename(path)] = json.load(fh)
+        return out, [os.path.basename(p) for p in paths], err.getvalue()
+
+    @staticmethod
+    def _links(scene):
+        """{what a reader clicks: href} of one saved scene."""
+        texts = {e.get("containerId"): e["text"] for e in scene["elements"] if e["type"] == "text"}
+        return {(e.get("text") or texts[e["id"]]).replace("\n", " "): e["link"]
+                for e in scene["elements"] if e.get("link")}
+
+    def test_details_become_linked_diagrams(self):  # verifies: REQ-EXCALIDRAW-865#CASE-1
+        scenes, files, err = self._build(self._spec(basket=self._part(), till=self._part()), svg=True)
+        self.assertEqual(files, [n + ext for n in ("shop", "shop-basket", "shop-till")
+                                 for ext in (".excalidraw", ".html", ".svg")])
+        self.assertEqual(self._links(scenes["shop.excalidraw"]),
+                         {"The basket": "shop-basket.html", "till": "shop-till.html"})
+        self.assertEqual(self._links(scenes["shop-till.excalidraw"]), {"← Shop": "shop.html"})
+        self.assertEqual(err, "")
+
+    def test_a_detail_takes_the_look_and_the_colours_it_uses(self):  # verifies: REQ-EXCALIDRAW-865#CASE-2
+        scenes, _files, _err = self._build(self._spec(
+            basket=self._part(), till=self._part(title="How paying works", roles={"part": "violet"})))
+        texts = [e["text"] for e in scenes["shop-basket.excalidraw"]["elements"] if e["type"] == "text"]
+        self.assertIn("Shop: The basket", texts)
+        self.assertIn("part", texts)                    # the legend row of the colour it uses
+        self.assertNotIn("person", texts)               # and not of the one it does not
+        paid = scenes["shop-till.excalidraw"]["elements"]
+        self.assertIn("How paying works", [e.get("text") for e in paid])
+        self.assertIn(eb.FILL["violet"], [e.get("backgroundColor") for e in paid])
+        again, _f, _e = self._build(self._spec(basket=self._part(), till=self._part()))
+        self.assertEqual(again["shop-basket.excalidraw"], scenes["shop-basket.excalidraw"])  # the seed came too
+
+    def test_a_detail_is_split_the_same_way(self):  # verifies: REQ-EXCALIDRAW-865#CASE-3
+        scenes, files, _err = self._build(self._spec(
+            till=self._part(details={"a": self._part(name="card")})))
+        self.assertEqual([f for f in files if f.endswith(".excalidraw")],
+                         ["shop.excalidraw", "shop-till.excalidraw", "shop-till-card.excalidraw"])
+        self.assertEqual(self._links(scenes["shop-till-card.excalidraw"]),
+                         {"← Shop: till": "shop-till.html"})
+
+    def test_two_levels_never_share_a_file(self):  # verifies: REQ-EXCALIDRAW-865#CASE-3
+        # till > card and "till-card" would both be shop-till-card
+        spec = self._spec(till=self._part(details={"a": self._part(name="card")}))
+        spec["nodes"].append({"id": "till-card"})
+        spec["details"]["till-card"] = self._part()
+        scenes, files, err = self._build(spec)
+        self.assertEqual([f for f in files if f.endswith(".excalidraw")],
+                         ["shop.excalidraw", "shop-till.excalidraw", "shop-till-card_.excalidraw",
+                          "shop-till-card.excalidraw"])
+        self.assertIn("shop-till-card_.html", self._links(scenes["shop-till.excalidraw"]).values())
+        self.assertIn("shop-till-card.html", self._links(scenes["shop.excalidraw"]).values())
+        self.assertEqual(err, "")
+
+    def test_a_refused_detail_leaves_no_file(self):  # verifies: REQ-EXCALIDRAW-865#CASE-4
+        crowd = {"nodes": [{"id": "n%d" % i} for i in range(13)]}
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(ValueError, r"^shop-till: .*13 nodes"):
+                eb.scene_from_spec(self._spec(till=crowd), d)
+            self.assertEqual(os.listdir(d), [])
+        _scenes, files, err = self._build(self._spec(till=dict(crowd, oversize="one queue")))
+        self.assertEqual(len(files), 4)
+        self.assertEqual(err.count("WARNING [node_budget]"), 1)
+
+    def test_a_malformed_set_names_the_place(self):  # verifies: REQ-EXCALIDRAW-865#CASE-5
+        linked = self._spec(till=self._part())
+        linked["nodes"][2]["link"] = "https://example.com"
+        script = self._spec()
+        script["nodes"][2]["link"] = "javascript:alert(1)"
+        for spec, says in ((self._spec(cellar=self._part()), "details\\['cellar'\\] is not a node"),
+                           (self._spec(till={"edges": []}), "details\\['till'\\] needs a non-empty 'nodes'"),
+                           (self._spec(till="later"), "details\\['till'\\] must hold a JSON object"),
+                           (dict(self._spec(), details=[1]), "'details' must be an object"),
+                           (linked, "already has a link"),
+                           (script, "is not a file name, a web or a mail address")):
+            with tempfile.TemporaryDirectory() as d:
+                with self.assertRaisesRegex(ValueError, says):
+                    eb.scene_from_spec(spec, d)
+                path = os.path.join(d, "g.json")
+                with open(path, "w", encoding="utf-8") as fh:
+                    json.dump(spec, fh)
+                with self.assertRaisesRegex(ValueError, "g.json"):
+                    eb.scene_from_json(path)
+                self.assertEqual(os.listdir(d), ["g.json"])
+
+    def test_two_nodes_never_share_a_file(self):  # verifies: REQ-EXCALIDRAW-865#CASE-5
+        spec = {"name": "my shop", "nodes": [{"id": "a/b"}, {"id": "A b"}],
+                "details": {"a/b": self._part(), "A b": self._part()}}
+        scenes, files, _err = self._build(spec)
+        self.assertEqual([f for f in files if f.endswith(".html")],
+                         ["my shop.html", "my shop-a_b.html", "my shop-A_b_.html"])
+        self.assertEqual(sorted(self._links(scenes["my shop.excalidraw"]).values()),
+                         ["my%20shop-A_b_.html", "my%20shop-a_b.html"])
+
+    def test_a_link_to_a_missing_file_is_named(self):  # verifies: REQ-EXCALIDRAW-865#CASE-6
+        spec = self._spec(till=self._part())
+        spec["nodes"][0]["link"] = "https://example.com/buyers"
+        spec["details"]["till"]["nodes"][1]["link"] = "shop.html"
+        self.assertEqual(self._build(spec)[2], "")
+        spec["nodes"][1]["link"] = "shop-cellar.html"
+        self.assertIn("WARNING [link]: shop: node 'basket' opens shop-cellar.html", self._build(spec)[2])
+
+    def test_a_generator_links_its_own_scenes(self):  # verifies: REQ-EXCALIDRAW-865#CASE-7
+        s = eb.Scene(seed=1)
+        box = s.box("Orders", (0, 0), sublabel="orders/")
+        self.assertEqual(s.link(box, "shop-orders.html"), box)
+        self.assertEqual(s._element(box)["link"], "shop-orders.html")
+        for eid, href in ((box, "javascript:alert(1)"), (box, "java\nscript:alert(1)"),
+                          (box, "\x01javascript:alert(1)"), (box, ""), (box, None),
+                          ("nope", "x.html")):
+            with self.assertRaises(ValueError):
+                s.link(eid, href)
+
+    def test_the_svg_opens_the_same_links(self):  # verifies: REQ-EXCALIDRAW-865#CASE-7
+        s = eb.Scene(seed=1)
+        s.link(s.box("Orders", (0, 0), sublabel="orders/"), "shop & orders.html")
+        s.box("Plain", (300, 0))
+        scene = s.to_dict()
+        ns = "{http://www.w3.org/2000/svg}"
+        links = ET.fromstring(eb.scene_svg(scene)).findall(".//%sa" % ns)
+        self.assertEqual({a.get("href") for a in links}, {"shop & orders.html"})
+        self.assertEqual(len(links), 3)                 # the box and both tiers of its text
+        for href in ("JavaScript:alert(1)", "java\tscript:alert(1)"):
+            for el in scene["elements"]:                # a scene edited elsewhere
+                el["link"] = href
+            self.assertNotIn("alert", eb.scene_svg(scene))
+
+    def test_the_viewer_opens_a_diagram_beside_it_in_the_same_tab(self):  # verifies: REQ-EXCALIDRAW-865#CASE-8
+        page = html_page("x", eb.Scene(seed=1).to_dict(), offline=False)
+        for part in ("onLinkOpen:", "const beside = ", 'addEventListener("pointerup", tapUp, true)'):
+            self.assertIn(part, page)
+        # the template's own escapes survive: a control character, a scheme, or two slashes
+        self.assertIn(r"/[\u0000-\u001f]|^\s*([a-z][a-z0-9+.-]*:|[\\/]{2})/i.test(link)", page)
+
+    def test_the_worked_example_is_a_clean_set(self):  # verifies: REQ-EXCALIDRAW-865#CASE-1
+        with open(self.EXAMPLE, encoding="utf-8") as fh:
+            spec = json.load(fh)
+        scenes, files, err = self._build(spec)
+        self.assertEqual(err, "")                       # every gate clean, the design ones too
+        self.assertEqual(len(scenes), 7)                # the overview, five modules, one journey
+        names = {f for f in files if f.endswith(".html")}
+        for name, scene in scenes.items():
+            for text, href in self._links(scene).items():
+                self.assertIn(href, names, (name, text))
 
 
 if __name__ == "__main__":

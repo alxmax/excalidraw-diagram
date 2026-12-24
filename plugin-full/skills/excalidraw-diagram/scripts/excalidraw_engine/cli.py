@@ -13,7 +13,9 @@ USAGE = """usage: excalidraw_builder.py [<command>]
 
   (no command)                          run the builder self-test (smoke test)
   scene --from-json <graph.json> [-o <dir>] [--cdn] [--svg]
-                                        lay out a coordinate-free graph and write both files
+                                        lay out a coordinate-free graph and write both files;
+                                        a node with "details" also gets a diagram of its own,
+                                        <name>-<node>, which its box opens
   render <scene.excalidraw> [out_dir] [--cdn] [--svg]
                                         rebuild the .html viewer from an existing scene
   discover <repo> [out.py]              scan a repo -> a runnable Python generator stub

@@ -1,5 +1,24 @@
 # Changelog
 
+## plugin `v2.31.0` — 2026-12-24
+
+**A diagram too large to read is refused, and a large system is drawn as linked diagrams.**
+
+Full edition:
+- **An existing generator can stop here.** `save()` now refuses more than 12 nodes in a region or
+  a frame, and more than 40 in a file. Before, it printed a warning. To keep one diagram whole, say
+  why: `Gates.strict(oversize="printed on one sheet")`, or `"oversize"` in the graph. The reason is
+  kept in the file. `Gates(node_budget="off")` is no longer accepted.
+- `"details"` in a graph description gives a node a diagram of its own. One run writes the overview
+  and every part, each with the colours of the overview and a line that leads back to it.
+- In the HTML page, a click or a tap on such a box opens its diagram in the same tab.
+- `Scene.link(id, href)`, and `"link"` on a node, make any shape open a page or a web address.
+- `references/levels.md` explains it, with a complete example: a library of five modules.
+- The `discover` starter lists at most 12 files, so it passes the budget as written.
+
+Directory edition:
+- The skill splits a system of more than 40 nodes into an overview and one pair of files per part.
+
 ## plugin `v2.30.1` — 2026-12-23
 
 **The `fk-type` review rule no longer calls one type two.** Full edition only; the directory

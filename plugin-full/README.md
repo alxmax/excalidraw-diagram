@@ -23,6 +23,10 @@ It is built for the case where someone does not understand a system and asks for
 picture. The output decodes itself: a title, a stated reading direction, a legend for
 every colour and a glossary for every term.
 
+A system too large for one picture becomes a set: an overview with one box per part, and a
+diagram per part that opens when you click its box. The builder refuses a region of more than
+12 nodes or a file of more than 40.
+
 ## Use it
 
 Install the plugin, then ask in plain words:
@@ -44,7 +48,8 @@ Mermaid flowchart translated into an editable scene. Each has a runnable generat
   port. It exposes five tools: `build_scene`, `render_html`, `discover_repo`, `data_model`
   and `graph_schema`.
 - **Files it writes.** `build_scene` writes `<name>.excalidraw` and `<name>.html`, and
-  `<name>.svg` when asked, into the `out_dir` the caller names. `render_html` writes
+  `<name>.svg` when asked, into the `out_dir` the caller names, and one more set per part when
+  the graph has `details`. `render_html` writes
   `<name>.html`. `data_model` reads the SQL file or dbt project you name and writes the same
   files as `build_scene`, one more set per fact for a large schema, and the mapping file when
   asked. `discover_repo` lists the top-level

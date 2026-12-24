@@ -16,20 +16,26 @@ Python API. A caller who wants control over the layout writes a generator instea
       "takeaway": "...",                // the one line to remember, under the subtitle
       "roles": {"service": "blue"},     // colour = meaning, decoded by legend()
       "nodes": [{"id": "api", "label": "API gateway", "fill": "service",
-                 "kind": "process", "sublabel": "api.py", "step": 1}],
+                 "kind": "process", "sublabel": "api.py", "step": 1,
+                 "link": "https://..."}],  // what a click opens
       "notes": [{"target": "api", "text": "why it is there"}],   // at most 2
       "edges": [{"src": "api", "dst": "auth", "label": "verify",
                  "dashed": false}],
       "groups": [{"label": "the service", "members": ["api", "auth"]}],
       "legend": true,                   // render the roles key
-      "glossary": [["back edge", "an arrow returning to an earlier step"]]
+      "glossary": [["back edge", "an arrow returning to an earlier step"]],
+      "details": {"api": {"nodes": [...], "edges": [...]}},  // a diagram the node opens
+      "oversize": "..."                 // why a diagram past the node budget stays whole
     }
 """
 
 import json
 import os
+import sys
+from urllib.parse import unquote
 
 from .gates import Gates
+from .levels import levels
 from .pack import PackOptions
 from .scene import Scene
 from .style import Font
@@ -69,17 +75,22 @@ def _checked(spec, where):
     return nodes, edges, groups
 
 
-def _heading(scene, spec):
+def _heading(scene, spec, back=None):
     """The title, the subtitle and the takeaway, stacked above whatever pack() drew
     highest: a group on the first row puts its frame label above y=0, where a
-    fixed-height subtitle would sit on it."""
+    fixed-height subtitle would sit on it. `back`, the (href, title) of the diagram this
+    one details, is a line over them that opens it."""
     top = min(0.0, scene.bounds()[1])
     title, subtitle, takeaway = spec.get("title"), spec.get("subtitle"), spec.get("takeaway")
     lines = [line for line in (subtitle, takeaway) if line]
     more = 20 * str(subtitle or "").count("\n")         # a subtitle may take several lines
     y = top - 54 - 34 * (len(lines) - 1) - more
+    head = y - 42 if lines else top - 60
     if title:
-        scene.title(str(title), (40, y - 42 if lines else top - 60), font=30)
+        scene.title(str(title), (40, head), font=30)
+    if back:
+        scene.link(scene.label("← " + " ".join(str(back[1]).split()), (40, head - 30),
+                               font=Font(16, "blue", "left")), back[0])
     if subtitle:
         scene.label(str(subtitle), (40, y), font=Font(16, align="left"))
         y += 34 + more
@@ -87,15 +98,53 @@ def _heading(scene, spec):
         scene.takeaway(str(takeaway), (40, y))
 
 
+def _nodes(spec, where):
+    return _checked(spec, where)[0]
+
+
 def scene_from_spec(spec, out_dir, name=None, offline=None, svg=False, gates=None):
-    """Build and save a scene from a graph description held in memory.
+    """Build and save a scene from a graph description held in memory, and one more for
+    every graph its `details` hold.
 
     `name` overrides the description's own "name", `offline` the viewer's
     renderer (see `html_page`), and `svg=True` also writes the .svg. Saves with
-    `gates`, by default `Gates.strict()` (every defect gate at "error", the design
-    gates warning), and returns the (.excalidraw, .html) paths, plus the .svg's.
-    Raises ValueError on a malformed description or a failed gate."""
+    `gates`, by default `Gates.strict()` (every defect gate and the node budget at
+    "error", the other design gates warning) with the description's own `oversize`, and
+    returns the (.excalidraw, .html) paths, plus the .svg's, the overview's first. Raises
+    ValueError on a malformed description or a failed gate, and then writes nothing: a set
+    is judged whole before its first file."""
     # implements: REQ-EXCALIDRAW-850
+    # implements: REQ-EXCALIDRAW-865
+    own = spec.get("name") if isinstance(spec, dict) else None
+    built = [(level, _scene(level), gates or Gates.strict(oversize=level.spec.get("oversize")))
+             for level in levels(spec, str(name or own or "diagram"),
+                                 "the graph description", _nodes)]
+    if len(built) > 1:
+        for level, scene, rules in built:
+            try:
+                scene._judge(rules, warn=False)
+            except ValueError as exc:
+                raise ValueError("%s: %s" % (level.name, exc))
+    saved = [scene.save(level.name, out_dir, gates=rules, offline=offline, svg=svg)
+             for level, scene, rules in built]
+    _warn_dead_links([level for level, _s, _g in built], out_dir)
+    return saved[0] if len(saved) == 1 else tuple(path for paths in saved for path in paths)
+
+
+def _warn_dead_links(set_of, out_dir):
+    """Name every link to a file beside the page that is not there."""
+    for level in set_of:
+        for nid, href in sorted(level.links.items()):
+            target = unquote(href.split("#")[0])
+            if ":" in target or not target or os.path.exists(os.path.join(out_dir, target)):
+                continue
+            print("WARNING [link]: %s: node %r opens %s, which is not in %s"
+                  % (level.name, nid, target, out_dir), file=sys.stderr)
+
+
+def _scene(level):
+    """The Scene of one Level: packed, annotated, linked, not yet judged or written."""
+    spec = level.spec
     nodes, edges, groups = _checked(spec, "the graph description")
     scene = Scene(seed=spec.get("seed"), roles=spec.get("roles") or {},
                   accent=spec.get("accent", "orange"))
@@ -110,7 +159,9 @@ def scene_from_spec(spec, out_dir, name=None, offline=None, svg=False, gates=Non
             raise ValueError("the graph description: a note's target %r is not a node"
                              % target)
         scene.note(str(note.get("text", "")), placed[target])
-    _heading(scene, spec)
+    for nid, href in level.links.items():
+        scene.link(placed[nid], href)
+    _heading(scene, spec, level.back)
     # the two decoders sit below the diagram, side by side, clear of every lane
     key_y = scene.bounds()[3] + 70
     glossary_x = 460
@@ -120,8 +171,7 @@ def scene_from_spec(spec, out_dir, name=None, offline=None, svg=False, gates=Non
     entries = [(str(t[0]), str(t[1])) for t in spec.get("glossary") or []]
     if entries:
         scene.glossary(entries, (glossary_x, key_y))
-    return scene.save(str(name or spec.get("name") or "diagram"), out_dir,
-                      gates=gates or Gates.strict(), offline=offline, svg=svg)
+    return scene
 
 
 def scene_from_json(spec_path, out_dir=None, offline=None, svg=False):
@@ -135,7 +185,7 @@ def scene_from_json(spec_path, out_dir=None, offline=None, svg=False):
             spec = json.load(fh)
         except ValueError as exc:      # json.JSONDecodeError is a ValueError
             raise ValueError("%s is not valid JSON: %s" % (spec_path, exc))
-    _checked(spec, spec_path)
+    levels(spec, "", spec_path, _nodes)          # name the file in any error, details included
     stem = os.path.splitext(os.path.basename(spec_path))[0]
     return scene_from_spec(spec, out_dir or os.path.dirname(spec_path) or ".",
                            name=spec.get("name") or stem, offline=offline, svg=svg)

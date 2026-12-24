@@ -22,6 +22,7 @@ Every bullet below is binding.
 - The CLI exposes four verbs, each a single unambiguous entry point: no-arg runs the CI smoke test, `render` rebuilds a viewer HTML from an existing `.excalidraw` file, and `discover` scaffolds a generator stub from a repo. Any other verb exits 2 with usage. [[REQ-EXCALIDRAW-848]]
 - `scene --from-json <graph.json>` lays out a coordinate-free graph description and writes both output files, so a caller gets a diagram without writing Python. [[REQ-EXCALIDRAW-850]]
 - An MCP server offers the same entry points as tools to an assistant, so no client has to shell out to the CLI. [[REQ-EXCALIDRAW-852]]
+- A system too large for one picture is described as an overview whose nodes hold diagrams of their own, and one run writes the linked set. [[REQ-EXCALIDRAW-865]]
 - A scene can also be written as a standalone `<name>.svg`, on request, from `save()`, the CLI and the MCP tool, so a diagram can go into a document or a slide. [[REQ-EXCALIDRAW-856]]
 
 ## Cases
@@ -168,11 +169,12 @@ Every bullet below is binding.
   `name`, else from the file's own stem.
 - Every key the description accepts maps to one `Scene` call: `title` and
   `subtitle` to `title()` and `label()`, `takeaway` to `takeaway()`, `notes` to
-  `note()`, `roles` and `legend` to `legend()`, `glossary` to `glossary()`, `seed`
-  and `accent` to `Scene(seed=..., accent=...)`.
+  `note()`, `roles` and `legend` to `legend()`, `glossary` to `glossary()`, a node's
+  `link` to `link()`, `seed` and `accent` to `Scene(seed=..., accent=...)`, and
+  `oversize` to `Gates(oversize=...)`. `details` holds descriptions, each a scene of its own.
 - `scene_from_json` saves with every defect gate set to `"error"` (`Gates.strict()`),
   so a description that cannot be drawn readably fails instead of shipping; the
-  design gates warn. `scene_from_spec(spec, out_dir, name)` does the same for a
+  design gates that only advise warn. `scene_from_spec(spec, out_dir, name)` does the same for a
   description already in memory, and its `gates=` replaces the default.
 - A description the builder cannot use raises `ValueError`, and the CLI turns that
   into one line on stderr and exit code 1. Invoking `scene` with no description
@@ -394,3 +396,104 @@ CASE-6 — the MCP tool takes the option
 - `save(svg=True)` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/gates.py`.
 - `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py` (`CasesSvgExport`) and
   `plugin-full/skills/excalidraw-diagram/scripts/test_mcp_server.py`.
+
+
+--------------------
+
+
+---
+id: REQ-EXCALIDRAW-865
+status: draft
+level: code
+layer: feature
+owner: Alex
+satisfies: [ARCH-EXCALIDRAW-032]
+---
+
+# A large system is a set of linked diagrams
+
+## Description
+> The node budget refuses a system of five or six modules drawn as one picture. The way through
+> was advice in prose: split it, by hand, into files that knew nothing of each other. The builder
+> now draws the set: an overview, a diagram per part, and a click from one to the other.
+
+Every bullet below is binding.
+- `details` in a graph description maps a node id to a graph description. Each becomes a scene of
+  its own, named `<name>-<node id>`, or `<name>-<its own name>` when it has one.
+- The node a detail belongs to links to the detail's `.html`. The detail carries a line above its
+  title that links back to the diagram it came from.
+- A detail may hold `details` itself. It is split by the same rules, to any depth.
+- A detail takes `seed`, `accent`, `edge_style` and the roles its nodes use from the description
+  above it, unless it sets them. Its title defaults to the title above it and the node's label.
+- No two diagrams of a set share a file name, at any depth and in any letter case.
+- Every scene of the set passes the gates before the first file is written. A refusal names the
+  diagram at fault, and the output folder stays as it was.
+- A `details` key that is no node, a detail that is not a graph, or a node with both a detail and a
+  `link` raises `ValueError` naming the place.
+- `Scene.link(id, href)` makes a shape or a text open `href`. It accepts a relative file, `http`,
+  `https` and `mailto`. Any other scheme, or a control character, raises `ValueError`.
+- A link to a file beside the page that does not exist after the set is written is a warning.
+- In the viewer, a click or a tap anywhere in a linked shape opens a diagram beside the page in the
+  same tab. A drag does not, and neither does a click while editing.
+- The SVG wraps a linked shape and its label in an `<a>`. It drops a link whose scheme `link()` refuses.
+
+## Cases
+CASE-1 — details become linked diagrams
+  Given  a description of three nodes with `details` for two of them
+  When   `scene_from_spec()` builds it
+  Then   three scenes are written, the overview first. Each detailed node links to its diagram,
+         and each detail links back
+
+CASE-2 — a detail looks like the diagram above it
+  Given  a detail that sets no title, seed or roles, under a description that sets them
+  When   the set is built
+  Then   the detail's title is "<title>: <node label>", and its legend lists only the roles its
+         nodes use
+
+CASE-3 — a detail is split the same way
+  Given  a detail that holds `details` for one of its nodes
+  When   the set is built
+  Then   the inner diagram is named after both nodes and links back to the detail
+
+CASE-4 — a set is written whole or not at all
+  Given  a set whose second diagram holds 13 nodes
+  When   it is built
+  Then   `ValueError` names that diagram, and the output folder is empty
+
+CASE-5 — a malformed set names the place
+  Given  a detail for an unknown node, a detail with no nodes, and a node with both a detail and a link
+  When   each is built from a file
+  Then   each raises `ValueError` naming the file and the entry, and nothing is written
+
+CASE-6 — a dead link is named
+  Given  a node whose `link` names a file that is not in the output folder
+  When   the set is built
+  Then   the files are written, and a warning names the node and the missing file
+
+CASE-7 — a link never runs code
+  Given  an element linked to `javascript:alert(1)`, plain or with a line break inside the scheme
+  When   it is set with `link()`, or arrives in a scene edited elsewhere and is drawn as SVG
+  Then   `link()` raises `ValueError`, and the SVG holds no such address
+
+CASE-8 — a click opens the next diagram
+  Given  the `.html` of an overview, on a wide screen and on a phone
+  When   a reader clicks or taps a linked box
+  Then   the page of that part opens in the same tab
+
+## Context
+**Notes**
+- The links are relative, so the files of a set stay in one folder. An `.excalidraw` opened on
+  excalidraw.com has no folder beside it, and its links lead nowhere.
+- Excalidraw opens a link in a new tab, and on a narrow screen only from the small arrow beside the
+  shape. The viewer reads the click itself for diagrams beside the page.
+- CASE-8 was run in Chrome on 2026-12-24, desktop and phone sizes. The suite checks that the page
+  carries the handlers.
+
+**Current implementation**
+- `levels()`, `link_ok()` and `suffixes()` in
+  `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/levels.py`; `Scene.link()` in
+  `excalidraw_engine/canvas.py`; the set in `scene_from_spec()`, `excalidraw_engine/spec.py`; the
+  click in `excalidraw_engine/viewer.py`; the `<a>` in `excalidraw_engine/svg.py`.
+- `references/levels.md`, and `references/levels_example.json`, an invented system of five modules.
+- `CasesExcalidrawLevels` in
+  `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.

@@ -126,7 +126,8 @@ the API above. The MCP tool `build_scene` takes the same object as its `graph`.
     {"id": "api", "label": "API gateway", "fill": "service", "kind": "process",
      "sublabel": "api/gateway.py", "step": 1},  // code-type second line; ① on the label
     {"id": "old", "label": "archived", "fill": "#5c2d91",
-     "font": {"size": 15, "color": "#ffffff"}}
+     "font": {"size": 15, "color": "#ffffff"},
+     "link": "https://example.com/old"}        // what a click opens: a web address, or an .html beside it
   ],                                   // kind: any box() shape name; font: size/color/align;
                                        // max_chars: wrap width of the label (default 22)
   "edges": [
@@ -135,9 +136,17 @@ the API above. The MCP tool `build_scene` takes the same object as its `graph`.
   "groups": [{"label": "the service", "members": ["api", "auth"]}],
   "notes": [{"target": "api", "text": "why every call passes here"}],  // <= 2, note()
   "legend": true,                      // -> legend() from `roles`
-  "glossary": [["back edge", "an arrow returning to an earlier step"]]
+  "glossary": [["back edge", "an arrow returning to an earlier step"]],
+  "details": {                         // a graph of its own for a node: a second diagram,
+    "api": {"nodes": [{"id": "route"}]}    // <name>-<node>, that its box opens (levels.md)
+  },
+  "oversize": "printed on one sheet"   // only past 12 nodes a region or 40 a file: why it stays whole
 }
 ```
+
+`details` splits a system too large for one picture: every entry is a graph description, may hold
+`details` itself, and becomes a scene of its own that links back. The whole set is written, or, if
+one diagram fails a gate, nothing. See [`levels.md`](levels.md).
 
 `pack()` layers the graph by how deep each node sits, orders each layer to keep
 connected nodes near each other, and then decides per edge: a straight arrow when its
@@ -299,6 +308,7 @@ between the same two share it). It builds the same graph description
 | `s.legend(entries=None, at=(0, 0), title="Legend", font=…)` | colour → meaning key; `entries=[(label, colour), …]` or omit for the roles |
 | `s.glossary(entries, at, title="Glossary", font=…)` | term → meaning key; overlap-checked like a box |
 | `s.takeaway(text, at, font=…)` | the one line a reader should remember, under the subtitle: 18px black, opened by "Takeaway:" |
+| `s.link(id, href)` | a click on that shape or text opens `href`: the `.html` of a diagram beside this one, in the same tab, or a web address. Any other scheme is a `ValueError` |
 | `s.note(text, target, at=None, font=…)` | a margin note saying WHY, joined to `target` by a dashed right-angle leader. Omit `at` and it goes in the margin level with the target (right, left, then below, above) where its leader cuts no shape and no frame the target is outside of. In a diagram with lanes, explain a node in the outer lane, or pass `at` to set the note inside the node's own lane. At most two per scene; a third raises `ValueError`. The note is overlap-checked; the leader is judged by the `crossing` gate |
 | **Connectors** — each returns its id | |
 | `s.arrow(src, dst, label=None, paint=…, heads="end", curve=False, elbow=False)` | a bound arrow node → node; `heads`: end, start, both, none. `elbow=True` draws it with right angles only: one straight leg when the shapes share a row or column, else three legs turning in the gap between them, with the label on the middle leg. Each elbow end takes its own point on the side it meets, 24px from any other, so arrows into one box never share an attach point. It stays bound, so moving a box in the editor keeps it attached |
@@ -310,18 +320,19 @@ between the same two share it). It builds the same graph description
 | **Inspection and save** | |
 | `s.bounds()` / `s.rect(node_id)` | `(min_x, min_y, max_x, max_y)` of everything / one node's `Rect` |
 | `s.check_overlaps()` `check_arrow_crossings()` `check_legend_coverage()` `check_text_overflow()` `check_text_overlaps()` `check_short_arrows()` `check_arrow_label_fit()` | the seven checks, each a list of offenders, `[]` when clean. `check_overlaps()` also names a box inside an `enclose()` frame that was not enclosed; `check_arrow_crossings()` also names an arrow through a frame caption, and judges an elbow arrow, a note leader or an edge `pack()` routed along its actual legs. A connector may cut at most 12px of another box |
-| `s.check_focus()` `check_node_budget()` `check_orthogonal_arrows()` `check_small_text()` | the four design checks. `check_focus()`: `[(kind, count, names)]` for more than 2 accent-coloured shapes or more than 4 role fills beside neutral grey and the accent. `check_node_budget()`: `[(region, count)]` for a `section()` region (the whole scene without one) or an `enclose()` frame past 12 nodes. `check_orthogonal_arrows()`: `[(src, dst)]` for a bound arrow with a diagonal leg. `check_small_text()`: `[(region, body px, px shown, px that would read)]` for a region whose median text falls under 6.5px when it is shrunk to fit a 1500 by 800 window |
+| `s.check_focus()` `check_node_budget()` `check_orthogonal_arrows()` `check_small_text()` | the four design checks. `check_focus()`: `[(kind, count, names)]` for more than 2 accent-coloured shapes or more than 4 role fills beside neutral grey and the accent. `check_node_budget()`: `[(region, count)]` for a `section()` region (the whole scene without one) or an `enclose()` frame past 12 nodes, and for the whole file past 40. `check_orthogonal_arrows()`: `[(src, dst)]` for a bound arrow with a diagonal leg. `check_small_text()`: `[(region, body px, px shown, px that would read)]` for a region whose median text falls under 6.5px when it is shrunk to fit a 1500 by 800 window |
 | `s.save(basename, out_dir=".", gates=None, offline=None, svg=False) → (excalidraw, html[, svg])` | runs the gates and writes both files, once; `svg=True` also writes `<basename>.svg` and returns it third |
 | `fit_text(text, size=14, max_chars=20, min_size=(120, 48)) → (wrapped, w, h)` | wrap a label and size a box that will not overflow; a `\n` in `text` is kept as a line break |
 
-**Gates.** `Gates(advisory="warn", hard="error", design="warn", **per_gate)` sets each
+**Gates.** `Gates(advisory="warn", hard="error", design="warn", oversize=None, **per_gate)` sets each
 gate to `"error"` (raise), `"warn"` (print to stderr) or `"off"`. The hard gates are
 `overlap` and `short_arrows`; the advisory ones `crossing`, `legend`, `overflow`,
 `text_overlap`, `label_fit`. `Gates.strict()` puts those seven at `"error"` — ship with
-it. `Gates(overlap="off")` is how a deliberately overlapping demo gets written. The four
-**design gates** — `focus`, `node_budget`, `orthogonal`, `small_text` — give advice rather
-than name defects, so they warn, under `strict()` too; name one (`Gates(focus="error")`) to make it
-refuse.
+it. `Gates(overlap="off")` is how a deliberately overlapping demo gets written. Three
+**design gates** — `focus`, `orthogonal`, `small_text` — give advice rather than name defects,
+so they warn, under `strict()` too; name one (`Gates(focus="error")`) to make it refuse. The
+fourth, `node_budget`, refuses by default. `Gates(oversize="why")` and `Gates.strict(oversize="why")`
+make it warn and keep the reason in the file; without a reason it cannot be relaxed or switched off.
 
 **The viewer's renderer.** `save()` and `render_html()` inline the vendored Excalidraw
 build into the `.html`, so the page opens with no network at all: about 1.6 MB, zero
@@ -362,8 +373,9 @@ you have already placed.
 ## MCP tools
 
 `scripts/mcp_server.py` (registered by the plugin's `.mcp.json`) offers the entry
-points to an MCP client over stdio: `build_scene(graph, out_dir, name?, svg?)`,
-`render_html(scene_path, out_dir?)`, `discover_repo(repo, out_path?)`,
+points to an MCP client over stdio: `build_scene(graph, out_dir, name?, svg?)`, which writes the
+whole linked set for a graph with `details`, `render_html(scene_path, out_dir?)`,
+`discover_repo(repo, out_path?)`,
 `data_model(ddl_path | dbt_project, out_dir, name?, columns?, roles_path?, lineage?, mapping_path?, svg?)`, and
 `graph_schema()`, which returns the `jsonc` block above. A failed gate comes back as
 a tool error carrying the gate's message.
