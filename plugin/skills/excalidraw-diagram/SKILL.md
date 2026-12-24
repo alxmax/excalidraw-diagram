@@ -28,8 +28,8 @@ invariants and the seven readability checks below.
 ## What this skill does and does not do
 
 - **Reads** only the files in the user's project that the requested diagram is about.
-- **Writes** exactly two files, `<name>.excalidraw` and `<name>.html`, in the folder the user
-  names or the current one.
+- **Writes** exactly two files per diagram, `<name>.excalidraw` and `<name>.html`, in the folder
+  the user names or the current one. A system too large for one diagram gets several.
 - **Runs no command or script.** Every check below is arithmetic on your own table.
 - **Sends no data anywhere.** It opens no network connection, changes no setting and keeps
   nothing between conversations.
@@ -56,8 +56,8 @@ it, then offer the diagram. Write nothing until the user says yes.
 1. **Understand the subject.** When it is the user's project, read its README and layout first. List the
    nodes, the directed edges (each with a verb), the groups and the reading direction.
 2. **State the plan before drawing.** Write down the regions, the node count per region
-   (12 at most), the focal path and its one or two focal nodes, and what you cut to stay
-   in budget. Then **plan on a grid, in a table, before any JSON.** One row per node: id, label,
+   (12 at most, 40 in the file), the focal path and its one or two focal nodes, and what you cut to
+   stay in budget. Then **plan on a grid, in a table, before any JSON.** One row per node: id, label,
    shape, role colour, `x`, `y`, `w`, `h`. Compute sizes and positions with the rules
    below; never guess a coordinate by eye.
 3. **Write the elements** in paint order: frames and containers first, then shapes, each
@@ -65,7 +65,8 @@ it, then offer the diagram. Write nothing until the user says yes.
 4. **Do the self-check** on the table, by calculation. Fix the coordinates and re-check until all seven
    checks are clean.
 5. **Write both files**: `<name>.excalidraw`, then `<name>.html` from the viewer template.
-   ONE scene per request; several views stack as labelled regions in it.
+   ONE scene per request; several views stack as labelled regions in it. Past 40 nodes, one scene
+   per level (see the node budget).
 
 ## Element invariants (break one and the import misbehaves)
 
@@ -114,7 +115,8 @@ it, then offer the diagram. Write nothing until the user says yes.
 - **Feedback edges** never run straight back across the flow. Route them below the row
   as an unbound arrow (`startBinding:null`, `endBinding:null`) through 4 points, dashed,
   in grey `#343a40`.
-- **9–12 nodes per region.** Past 12, split into an overview region and a detail region.
+- **9–12 nodes per region, 40 per file.** Past either, split into levels: an overview with one box
+  per part, and a scene per part, `<name>-<part>`. The second line of a part's box names that file.
 - **Expand, don't cram.** The canvas is unlimited; never shrink type below 12px.
 
 ## The seven self-checks (work through all of them on your table before saving)
@@ -139,8 +141,8 @@ that every `containerId`, `elementId` and `id` resolves.
 **The three design checks** (fix every one):
 - **focus**: at most 2 shapes in the accent colour, and at most 4 role fills beside
   neutral grey and the accent.
-- **node_budget**: no region or frame holds more than 12 nodes (a group of cells that
-  reads as one thing, like one waveform row, counts once).
+- **node_budget**: no region or frame holds more than 12 nodes, no file more than 40 (a group of
+  cells that reads as one thing, like one waveform row, counts once).
 - **orthogonal**: no bound arrow has a leg that is neither horizontal nor vertical.
 
 ## Quality rules (required, not polish)

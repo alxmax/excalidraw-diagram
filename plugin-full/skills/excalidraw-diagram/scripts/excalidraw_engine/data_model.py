@@ -20,7 +20,7 @@ from .ddl import parse_ddl
 from .review import looks_like_warehouse, review_tables
 from .roles import parse_roles
 from .sides import best_right, laid_out, spread_star
-from .stars import stars
+from .stars import SPLIT_ABOVE, stars
 from .gates import Gates
 from .spec import scene_from_spec
 
@@ -239,11 +239,14 @@ def _draw(tables, lineage, source, stem, out_dir, opts):
         raise ValueError("%s: %s" % (opts.roles_path or source, exc))
     # the star layout points facts at dimensions on both sides on purpose, so the
     # right-angle advice would only repeat what the layout chose; a schema is as wide as its
-    # tables make it and is read by zooming, so its text size is not advised on either
+    # tables make it and is read by zooming, so its text size is not advised on either, and
+    # the node budget does not apply: stars.py is how a large schema is split
     def save(graph, name):
         return scene_from_spec(graph, out_dir, name=name, offline=opts.offline, svg=opts.svg,
-                               gates=Gates(advisory="error", orthogonal="off",
-                                           small_text="off"))
+                               gates=Gates(advisory="error", orthogonal="off", small_text="off",
+                                           oversize="a schema is drawn whole; past %d tables "
+                                                    "each fact also has a diagram of its own"
+                                                    % SPLIT_ABOVE))
     name = opts.name or stem
     paths = tuple(save(spec, name))
     for suffix, star in stars(spec, tables, _fact_like(spec)):

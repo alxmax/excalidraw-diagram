@@ -1,9 +1,9 @@
 ---
-generated: 2026-12-23
+generated: 2026-12-24
 engine: 2026-12-22.6
-nodes: 53
+nodes: 55
 edges: 6
-design pass-rate: 89% (31/35 source files without a design candidate)
+design pass-rate: 89% (32/36 source files without a design candidate)
 ---
 
 # Requirement Map
@@ -31,12 +31,14 @@ graph LR
     REQ_EXCALIDRAW_864["Reading and editing in the viewer page<br><small>REQ-EXCALIDRAW-864</small>"]
     REQ_EXCALIDRAW_846["Named gates: crossing, legend, and overflow checks<br><small>REQ-EXCALIDRAW-846</small>"]
     REQ_EXCALIDRAW_847["Text-overlap, label-fit gates, and the two hard gates<br><small>REQ-EXCALIDRAW-847</small>"]
-    REQ_EXCALIDRAW_860["Design gates: one focus, a node budget and text that reads<br><small>REQ-EXCALIDRAW-860</small>"]
+    REQ_EXCALIDRAW_860["Design gates: one focus and text that reads<br><small>REQ-EXCALIDRAW-860</small>"]
+    REQ_EXCALIDRAW_866["The node budget: a picture too large to read is refused<br><small>REQ-EXCALIDRAW-866</small>"]
     REQ_EXCALIDRAW_861["Right-angle connectors and the orthogonal gate<br><small>REQ-EXCALIDRAW-861</small>"]
     REQ_EXCALIDRAW_848["Smoke test, render and discover verbs<br><small>REQ-EXCALIDRAW-848</small>"]
     REQ_EXCALIDRAW_850["The scene verb: a described graph becomes both files<br><small>REQ-EXCALIDRAW-850</small>"]
     REQ_EXCALIDRAW_852["The MCP server: the same entry points as tools<br><small>REQ-EXCALIDRAW-852</small>"]
     REQ_EXCALIDRAW_856["SVG export, on request<br><small>REQ-EXCALIDRAW-856</small>"]
+    REQ_EXCALIDRAW_865["A large system is a set of linked diagrams<br><small>REQ-EXCALIDRAW-865</small>"]
     REQ_EXCALIDRAW_862["Teaching additions: steps, takeaway, margin notes, two-tier text<br><small>REQ-EXCALIDRAW-862</small>"]
     REQ_EXCALIDRAW_851["pack(): layering, ordering, and routing what will not go straight<br><small>REQ-EXCALIDRAW-851</small>"]
     REQ_EXCALIDRAW_858["pack(): what a node says about itself<br><small>REQ-EXCALIDRAW-858</small>"]
@@ -114,8 +116,8 @@ graph LR
   ARCH_EXCALIDRAW_033["Explanatory output — a diagram a reader with no context can decode<br><small>ARCH-EXCALIDRAW-033</small>"]
   f_plugin_full_skills_excalidraw_diagram_scripts_excalidraw_builder_py_5["plugin-full/skills/excalidraw-diagram/scripts/excalidraw_builder.py:5"]
   ARCH_EXCALIDRAW_033 -->|implements| f_plugin_full_skills_excalidraw_diagram_scripts_excalidraw_builder_py_5
-  f_plugin_full_skills_excalidraw_diagram_scripts_test_excalidraw_py_6_1034["plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:6-1034"]
-  ARCH_EXCALIDRAW_033 -->|tested-by| f_plugin_full_skills_excalidraw_diagram_scripts_test_excalidraw_py_6_1034
+  f_plugin_full_skills_excalidraw_diagram_scripts_test_excalidraw_py_6_1045["plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:6-1045"]
+  ARCH_EXCALIDRAW_033 -->|tested-by| f_plugin_full_skills_excalidraw_diagram_scripts_test_excalidraw_py_6_1045
   ARCH_EXCALIDRAW_034["Graph auto-layout — a diagram from ids and edges alone<br><small>ARCH-EXCALIDRAW-034</small>"]
   f_plugin_full_skills_excalidraw_diagram_scripts_excalidraw_builder_py_6["plugin-full/skills/excalidraw-diagram/scripts/excalidraw_builder.py:6"]
   ARCH_EXCALIDRAW_034 -->|implements| f_plugin_full_skills_excalidraw_diagram_scripts_excalidraw_builder_py_6
@@ -137,7 +139,7 @@ _Area-level coupling: one box per area (N caps), arrow A->B = some capability in
 ```mermaid
 graph LR
   a_ARCH["ARCH<br><small>7 caps</small>"]
-  a_REQ["REQ<br><small>45 caps</small>"]
+  a_REQ["REQ<br><small>47 caps</small>"]
   a_misc["misc<br><small>1 caps</small>"]
 ```
 
@@ -148,6 +150,8 @@ _Requirements needing attention: red = unimplemented (confirmed, no code); orang
 ```mermaid
 graph LR
   subgraph sg_REQ["REQ"]
+    REQ_EXCALIDRAW_866["The node budget: a picture too large to read is refused<br><small>REQ-EXCALIDRAW-866</small><br>unreviewed"]
+    REQ_EXCALIDRAW_865["A large system is a set of linked diagrams<br><small>REQ-EXCALIDRAW-865</small><br>unreviewed"]
     REQ_DATAMODEL_914["Three kinds of line and one frame for what is outside the star<br><small>REQ-DATAMODEL-914</small><br>untested"]
     REQ_DATAMODEL_915["Five more review rules: key types, dimensions, shared dimensions, lists of keys<br><small>REQ-DATAMODEL-915</small><br>untested"]
     REQ_DATAMODEL_916["A keys-only table joining two: bridge or factless fact<br><small>REQ-DATAMODEL-916</small><br>untested"]
@@ -156,6 +160,8 @@ graph LR
     REQ_DATAMODEL_922["Warehouse advice is given to a warehouse only<br><small>REQ-DATAMODEL-922</small><br>untested"]
     REQ_DATAMODEL_923["The review leaves the layout of the tables alone<br><small>REQ-DATAMODEL-923</small><br>untested"]
   end
+  style REQ_EXCALIDRAW_866 fill:#fff3cd,stroke:#a66,color:#630
+  style REQ_EXCALIDRAW_865 fill:#fff3cd,stroke:#a66,color:#630
   style REQ_DATAMODEL_914 fill:#fff9c4,stroke:#aa0,color:#550
   style REQ_DATAMODEL_915 fill:#fff9c4,stroke:#aa0,color:#550
   style REQ_DATAMODEL_916 fill:#fff9c4,stroke:#aa0,color:#550
@@ -169,6 +175,8 @@ graph LR
 
 | ID | status | members | dependents | risks | recommendation |
 | --- | --- | --- | --- | --- | --- |
+| REQ-EXCALIDRAW-866 | draft | 4 | 0 | unreviewed | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. |
+| REQ-EXCALIDRAW-865 | draft | 5 | 0 | unreviewed | Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced. |
 | REQ-DATAMODEL-914 | confirmed | 1 | 0 | untested | Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal. |
 | REQ-DATAMODEL-915 | confirmed | 5 | 0 | untested | Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal. |
 | REQ-DATAMODEL-916 | confirmed | 1 | 0 | untested | Implemented but no `tested-by` member: write an acceptance test and tag it `# tested-by: <ID>`, or set `test_exempt: <reason>` in the frontmatter to acknowledge it intentionally and silence this signal. |

@@ -1,0 +1,126 @@
+{
+  "name": "library",
+  "title": "City library",
+  "subtitle": "Left to right: from the reader to what the library keeps. Click a box to open it.",
+  "takeaway": "Loans decides who gets a copy; every other module only asks it or tells it.",
+  "edge_style": "orthogonal",
+  "seed": 7,
+  "roles": {"module": "blue", "people": "green", "where it is decided": "accent"},
+  "nodes": [
+    {"id": "reader", "label": "Reader", "fill": "people", "sublabel": "web, desk, phone"},
+    {"id": "catalogue", "label": "Catalogue", "fill": "module", "sublabel": "what we own"},
+    {"id": "members", "label": "Members", "fill": "module", "sublabel": "who may borrow"},
+    {"id": "loans", "label": "Loans", "fill": "where it is decided", "sublabel": "who has it, until when"},
+    {"id": "holds", "label": "Holds", "fill": "module", "sublabel": "who is waiting"},
+    {"id": "notices", "label": "Notices", "fill": "module", "sublabel": "letters and e-mail"}
+  ],
+  "edges": [
+    {"src": "reader", "dst": "catalogue", "label": "searches"},
+    {"src": "reader", "dst": "members", "label": "joins"},
+    {"src": "catalogue", "dst": "loans"},
+    {"src": "members", "dst": "loans"},
+    {"src": "loans", "dst": "holds", "label": "returned"},
+    {"src": "loans", "dst": "notices", "label": "due soon"}
+  ],
+  "details": {
+    "reader": {
+      "name": "one-loan",
+      "title": "One loan, end to end",
+      "subtitle": "Left to right: the one journey that touches every module.",
+      "nodes": [
+        {"id": "find", "label": "find a title", "step": 1, "sublabel": "Catalogue"},
+        {"id": "card", "label": "show the card", "step": 2, "sublabel": "Members"},
+        {"id": "ok", "label": "may borrow?", "step": 3, "kind": "decision", "fill": "where it is decided"},
+        {"id": "out", "label": "copy goes out", "step": 4, "sublabel": "Loans"},
+        {"id": "remind", "label": "reminder", "step": 5, "sublabel": "Notices"},
+        {"id": "back", "label": "copy comes back", "step": 6, "sublabel": "Holds"},
+        {"id": "wait", "label": "place a hold", "sublabel": "Holds"}
+      ],
+      "edges": [
+        {"src": "find", "dst": "card"}, {"src": "card", "dst": "ok"},
+        {"src": "ok", "dst": "out", "label": "yes"}, {"src": "ok", "dst": "wait", "label": "no"},
+        {"src": "out", "dst": "remind"}, {"src": "remind", "dst": "back"}
+      ]
+    },
+    "catalogue": {
+      "subtitle": "Left to right: a book arrives, is described and can be found.",
+      "nodes": [
+        {"id": "order", "label": "new book", "sublabel": "from the supplier"},
+        {"id": "describe", "label": "describe it", "sublabel": "record.py"},
+        {"id": "title", "label": "Title", "sublabel": "author, year, subject"},
+        {"id": "copy", "label": "Copy", "sublabel": "barcode, shelf, state"},
+        {"id": "index", "label": "search index", "sublabel": "rebuilt at night"},
+        {"id": "loans", "label": "Loans", "sublabel": "next module", "fill": "module", "link": "library-loans.html"}
+      ],
+      "edges": [
+        {"src": "order", "dst": "describe"}, {"src": "describe", "dst": "title"},
+        {"src": "describe", "dst": "copy"}, {"src": "title", "dst": "index"},
+        {"src": "copy", "dst": "loans", "label": "is it in?"}
+      ]
+    },
+    "members": {
+      "subtitle": "Left to right: a person becomes a member with limits.",
+      "nodes": [
+        {"id": "form", "label": "sign-up form", "sublabel": "desk or web"},
+        {"id": "check", "label": "address proved?", "kind": "decision"},
+        {"id": "member", "label": "Member", "sublabel": "card, name, contact"},
+        {"id": "ask", "label": "ask for proof"},
+        {"id": "limits", "label": "limits", "sublabel": "10 copies, 28 days"},
+        {"id": "loans", "label": "Loans", "sublabel": "next module", "fill": "module", "link": "library-loans.html"}
+      ],
+      "edges": [
+        {"src": "form", "dst": "check"}, {"src": "check", "dst": "member", "label": "yes"},
+        {"src": "check", "dst": "ask", "label": "no"}, {"src": "member", "dst": "limits"},
+        {"src": "limits", "dst": "loans", "label": "may borrow?"}
+      ]
+    },
+    "loans": {
+      "subtitle": "Left to right: a copy leaves, is late or not, and comes back.",
+      "nodes": [
+        {"id": "ask", "label": "loan request", "sublabel": "member + copy"},
+        {"id": "ok", "label": "in, and within limits?", "kind": "decision", "fill": "where it is decided"},
+        {"id": "loan", "label": "Loan", "sublabel": "due date"},
+        {"id": "no", "label": "refuse, say why"},
+        {"id": "late", "label": "past the due date?", "kind": "decision"},
+        {"id": "fine", "label": "fee", "sublabel": "0.10 a day"},
+        {"id": "back", "label": "returned", "sublabel": "copy is in again"}
+      ],
+      "edges": [
+        {"src": "ask", "dst": "ok"}, {"src": "ok", "dst": "loan", "label": "yes"},
+        {"src": "ok", "dst": "no", "label": "no"}, {"src": "loan", "dst": "late"},
+        {"src": "late", "dst": "fine", "label": "yes"}, {"src": "late", "dst": "back", "label": "no"}
+      ]
+    },
+    "holds": {
+      "subtitle": "Left to right: who gets the copy that just came back.",
+      "nodes": [
+        {"id": "back", "label": "copy returned", "sublabel": "from Loans"},
+        {"id": "queue", "label": "anyone waiting?", "kind": "decision"},
+        {"id": "shelf", "label": "back to its shelf"},
+        {"id": "hold", "label": "Hold", "sublabel": "first in the queue"},
+        {"id": "notices", "label": "Notices", "sublabel": "next module", "fill": "module", "link": "library-notices.html"}
+      ],
+      "edges": [
+        {"src": "back", "dst": "queue"}, {"src": "queue", "dst": "shelf", "label": "no"},
+        {"src": "queue", "dst": "hold", "label": "yes"},
+        {"src": "hold", "dst": "notices", "label": "ready to collect"}
+      ]
+    },
+    "notices": {
+      "subtitle": "Left to right: an event becomes a message a member can read.",
+      "nodes": [
+        {"id": "due", "label": "due soon", "sublabel": "from Loans"},
+        {"id": "ready", "label": "ready to collect", "sublabel": "from Holds"},
+        {"id": "text", "label": "write the message", "sublabel": "templates/"},
+        {"id": "way", "label": "has an e-mail?", "kind": "decision"},
+        {"id": "mail", "label": "e-mail"},
+        {"id": "letter", "label": "printed letter"}
+      ],
+      "edges": [
+        {"src": "due", "dst": "text"}, {"src": "ready", "dst": "text"},
+        {"src": "text", "dst": "way"}, {"src": "way", "dst": "mail", "label": "yes"},
+        {"src": "way", "dst": "letter", "label": "no"}
+      ]
+    }
+  }
+}

@@ -51,7 +51,7 @@ _GATES = (
           "arrow label(s) too wide for their connector (the label crowds the "
           "arrowheads or spills onto the boxes): ",
           ". Widen the gap between the shapes, or shorten or wrap the label."),
-    # the four design gates: advice, not defects
+    # the four design gates: advice, not defects, except node_budget, which refuses
     _Gate("focus", "check_focus",
           lambda hits: "; ".join(
               f"{n} accent-coloured shapes ({', '.join(str(x) for x in names[:4])})"
@@ -62,8 +62,12 @@ _GATES = (
           "the rest neutral grey, and use at most 4 role colours the legend explains."),
     _Gate("node_budget", "check_node_budget",
           lambda hits: "; ".join(f"{region} holds {n} nodes" for region, n in hits),
-          "region(s) past the 12-node budget: ",
-          ". Split it into an overview region and a detail region below it."),
+          "region(s) past the node budget, 12 in a region and 40 in a file: ",
+          ". Split it into levels: an overview with one box per part, and a diagram of "
+          "its own per part, which its box opens. In graph.json put a part's graph in "
+          "'details'; in a generator save one Scene per part and join them with link(). "
+          "See references/levels.md. To keep this one whole, write down why: "
+          "Gates.strict(oversize='...'), or 'oversize' in graph.json."),
     _Gate("orthogonal", "check_orthogonal_arrows",
           lambda hits: "; ".join(sorted({f"'{a}'->'{b}'" for a, b in hits})),
           "diagonal connector(s): ",
@@ -86,30 +90,43 @@ class Gates(object):
     stderr, "off" ignores.
 
     The two hard gates — overlap and short_arrows — are real defects and default
-    to "error". The five advisory gates default to "warn". The four design gates —
-    focus, node_budget, orthogonal, small_text — give advice: they default to
-    "warn" and strict() leaves them there. Name any gate to set it alone:
-    Gates(crossing="error"), Gates(overlap="off"), Gates(orthogonal="error")."""
+    to "error". The five advisory gates default to "warn". Three design gates —
+    focus, orthogonal, small_text — give advice: they default to "warn" and strict()
+    leaves them there. Name any gate to set it alone:
+    Gates(crossing="error"), Gates(overlap="off"), Gates(orthogonal="error").
 
-    def __init__(self, advisory="warn", hard="error", design="warn", **per_gate):
-        # implements: REQ-EXCALIDRAW-860
+    The fourth design gate, node_budget, is always "error": a picture past it is not
+    read, and splitting it is the fix. `oversize` is the way past it, a sentence saying
+    why this one stays whole. The gate then warns, and the sentence is kept in the file."""
+
+    def __init__(self, advisory="warn", hard="error", design="warn", oversize=None,
+                 **per_gate):
+        # implements: REQ-EXCALIDRAW-860, REQ-EXCALIDRAW-866
         unknown = set(per_gate) - set(_NAMES)
         if unknown:
             raise ValueError("unknown gate(s) %s; the gates are %s"
                              % (sorted(unknown), ", ".join(_NAMES)))
+        if oversize is not None and not (isinstance(oversize, str) and oversize.strip()):
+            raise ValueError("oversize must say why the diagram stays whole, not %r" % (oversize,))
+        self.oversize = oversize.strip() if oversize else None
         self.modes = {n: hard if n in _HARD else design if n in _DESIGN else advisory
                       for n in _NAMES}
+        self.modes["node_budget"] = "warn" if self.oversize else "error"
         self.modes.update(per_gate)
         for name, mode in self.modes.items():
             if mode not in _MODES:
                 raise ValueError("gate %s must be one of %s, not %r"
                                  % (name, ", ".join(_MODES), mode))
+        budget = self.modes["node_budget"]
+        if budget == "off" or (budget == "warn" and not self.oversize):
+            raise ValueError("node_budget is passed with a reason, not switched off: "
+                             "Gates(oversize='why this diagram stays whole')")
 
     @classmethod
-    def strict(cls):
-        """Every defect gate at "error" — a ship-quality diagram. The design
-        gates keep warning: they advise on hierarchy and never refuse a file."""
-        return cls(advisory="error")
+    def strict(cls, oversize=None):
+        """Every defect gate at "error" — a ship-quality diagram. Three design gates
+        keep warning: they advise on hierarchy. `oversize` is the constructor's."""
+        return cls(advisory="error", oversize=oversize)
 
 
 class GatesMixin(object):
@@ -128,7 +145,13 @@ class GatesMixin(object):
                 "save() already called on this Scene — one scene, one save(). "
                 "Stack additional views as labelled regions in the same scene "
                 "(use bounds() to start the next region below the previous one).")
-        modes = (gates or Gates()).modes
+        self._judge(gates or Gates())
+        return self._write(basename, out_dir, offline, svg)
+
+    def _judge(self, gates, warn=True):
+        """Run every gate; raise on the first refusal and, with `warn`, print the rest.
+        Writes nothing, so a set of diagrams can be judged before any of it is on disk."""
+        modes = gates.modes
         for gate in _GATES:
             mode = modes[gate.name]
             hits = getattr(self, gate.check)() if mode != "off" else []
@@ -137,9 +160,14 @@ class GatesMixin(object):
             if mode == "error":
                 raise ValueError(f"{len(hits)} {gate.problem}{gate.detail(hits)}"
                                  f"{gate.remedy}")
+            if not warn:
+                continue
             print(f"WARNING [{gate.name}]: {gate.problem}{gate.detail(hits)}",
                   file=sys.stderr)
-        return self._write(basename, out_dir, offline, svg)
+            if gate.name == "node_budget":
+                # on an element, because an editor drops the top-level keys it does not know
+                el = next((e for e in self.elements if e.get("customData")), self.elements[0])
+                el["customData"] = dict(el.get("customData") or {}, oversize=gates.oversize)
 
     def _write(self, basename, out_dir, offline=None, svg=False):
         """Write <basename>.excalidraw + .html (+ .svg when asked); return the paths.

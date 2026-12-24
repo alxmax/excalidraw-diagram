@@ -10,12 +10,12 @@
       "reason": "viewer opens for looking, edits on request, at full width; page behaviour split from REQ-EXCALIDRAW-854"
     },
     "ARCH-EXCALIDRAW-031": {
-      "hash": "9a12a5e2afae",
-      "reason": "small_text design gate; a note leader is judged against frames"
+      "hash": "e913a5ce0be0",
+      "reason": "a node budget that refuses, and large systems as linked diagrams, agreed on 2026-12-24"
     },
     "ARCH-EXCALIDRAW-032": {
-      "hash": "84271fe3667b",
-      "reason": "2.0.0: the Scene API takes at/paint/font/Gates values, the builder became the excalidraw_engine package, and the MCP server was added; contracts renamed to match, obligations unchanged, and REQ-853/REQ-852 added"
+      "hash": "e214d565737e",
+      "reason": "a node budget that refuses, and large systems as linked diagrams, agreed on 2026-12-24"
     },
     "ARCH-EXCALIDRAW-033": {
       "hash": "63ce80ee2482",
@@ -106,8 +106,8 @@
       "reason": "2.0.0: the Scene API takes at/paint/font/Gates values, the builder became the excalidraw_engine package, and the MCP server was added; contracts renamed to match, obligations unchanged, and REQ-853/REQ-852 added"
     },
     "REQ-EXCALIDRAW-850": {
-      "hash": "057eb8d31f02",
-      "reason": "v2.22.6: keywords in strings, several keys per ALTER, self keys, refused groups, named entries, process-independent seeds, retryable save"
+      "hash": "3682ef9f5079",
+      "reason": "a node budget that refuses, and large systems as linked diagrams, agreed on 2026-12-24"
     },
     "REQ-EXCALIDRAW-851": {
       "hash": "c04e1e49e5eb",
@@ -130,8 +130,8 @@
       "reason": "text sizes raised and small_text judged on the whole region"
     },
     "REQ-EXCALIDRAW-860": {
-      "hash": "71901e4efcd3",
-      "reason": "text sizes raised and small_text judged on the whole region"
+      "hash": "af9fb150d568",
+      "reason": "a node budget that refuses, and large systems as linked diagrams, agreed on 2026-12-24"
     },
     "REQ-EXCALIDRAW-862": {
       "hash": "82153559d878",

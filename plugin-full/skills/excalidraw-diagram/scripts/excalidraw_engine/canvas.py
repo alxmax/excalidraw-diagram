@@ -10,6 +10,7 @@ import random
 import time
 
 from .geometry import Rect
+from .levels import link_ok
 from .style import TYPEFACES, Style
 
 
@@ -157,6 +158,18 @@ class Canvas(object):
         to it without reaching into the registry."""
         x, y, w, h, _shape = self._geom[nid]
         return Rect(x, y, w, h)
+
+    def link(self, eid, href):
+        """Make a placed shape or text open `href` when it is clicked: the .html of a
+        diagram beside this one, or a web address. Returns `eid`."""
+        # implements: REQ-EXCALIDRAW-865
+        el = self._element(eid)
+        if el is None:
+            raise ValueError("link(): %r is not an element of this scene" % (eid,))
+        if not link_ok(href):
+            raise ValueError("link(): %r is not a file name, a web or a mail address" % (href,))
+        el["link"] = href.strip()
+        return eid
 
     def _element(self, eid):
         """The element dict with this id, or None if it was never placed."""

@@ -21,7 +21,8 @@ satisfies: [SYS-DIAGRAM-001]
 Every bullet below is binding.
 - `.save(gates=Gates(...))` runs five advisory gates (`crossing`, `legend`, `overflow`, `text_overlap`, `label_fit`), each set to `"warn"` (the default, prints to stderr), `"error"` (raises `ValueError`) or `"off"`. [[REQ-EXCALIDRAW-846]]
 - `.save()` additionally enforces two hard gates that raise `ValueError` by default — overlapping shapes and arrows clamped too short to render — each switchable through the same `Gates` object for a deliberate exception. [[REQ-EXCALIDRAW-847]]
-- `.save()` also runs four design gates that give advice rather than name defects: one focus, a node budget and text that reads [[REQ-EXCALIDRAW-860]], and right-angle connectors [[REQ-EXCALIDRAW-861]]. They warn by default and under `Gates.strict()`, so they advise and never refuse a file unless a caller names one.
+- `.save()` also runs four design gates. Three give advice rather than name defects: one focus and text that reads [[REQ-EXCALIDRAW-860]], and right-angle connectors [[REQ-EXCALIDRAW-861]]. They warn by default and under `Gates.strict()`, and refuse a file only when a caller names one.
+- The fourth design gate, the node budget [[REQ-EXCALIDRAW-866]], refuses a file by default. Only a written reason, kept in the file, lets it pass.
 
 ## Cases
 CASE-1
@@ -235,13 +236,13 @@ owner: Alex
 satisfies: [ARCH-EXCALIDRAW-031]
 ---
 
-# Design gates: one focus, a node budget and text that reads
+# Design gates: one focus and text that reads
 
 ## Description
 > A diagram can pass every defect gate and still not say where to look: a box per
-> colour of the palette, five things in the accent, thirty nodes in one region, or a
-> region so large that its text is tiny when shown whole. Three design gates name those cases, so the builder advises on hierarchy the way it
-> refuses defects, without refusing a file for a judgement call.
+> colour of the palette, five things in the accent, or a
+> region so large that its text is tiny when shown whole. Two design gates name those cases, so the
+> builder advises on hierarchy the way it refuses defects, without refusing a file for a judgement call.
 
 Every bullet below is binding.
 - `Scene(accent=...)` names the focal colour, orange by default. A paint of `"accent"`
@@ -249,14 +250,10 @@ Every bullet below is binding.
 - `check_focus()` reports more than 2 shapes filled in the accent colour, with their labels.
 - `check_focus()` also reports more than 4 distinct role fills, counting neither neutral grey,
   white, transparent nor the accent.
-- `check_node_budget()` reports every `section()` region, or the whole scene without one,
-  holding more than 12 nodes.
-- `check_node_budget()` also reports every `enclose()` frame holding more than 12 nodes.
-- `check_node_budget()` counts shapes sharing one `Paint(group=...)` as one node.
 - `check_small_text()` reports every `section()` region, or the whole scene without one, whose
   body text falls under 6.5px with the region shrunk to fit a 1500 by 800 window.
 - The body text of a region is the median of its text sizes. The report names the size that would read.
-- `Gates` carries `focus`, `node_budget` and `small_text` as design gates. They default to `"warn"`, and
+- `Gates` carries `focus` and `small_text` as design gates. They default to `"warn"`, and
   `Gates.strict()` leaves them at `"warn"`; naming one as `"error"` makes it raise.
 
 ## Cases
@@ -269,16 +266,6 @@ CASE-2 — grey, the accent and four roles is one clear focus
   Given  two grey boxes, two accent boxes, four boxes in four role colours, and a legend
   When   `check_focus()` is called
   Then   it returns an empty list, because legend swatches are not nodes
-
-CASE-3 — the node budget counts per region and per frame
-  Given  a section of 9 nodes, and a second section of 13 nodes framed by `enclose()`
-  When   `check_node_budget()` is called
-  Then   it names the second section and the frame, each with 13, and not the first
-
-CASE-4 — a painted group counts once
-  Given  twenty boxes that share one `Paint(group=...)`, like the cells of one waveform row
-  When   `check_node_budget()` is called
-  Then   it returns an empty list
 
 CASE-5 — the design gates warn, even under strict
   Given  a scene with five role fills
@@ -300,19 +287,100 @@ CASE-7 — each section is judged on its own
 
 ## Context
 **Notes**
-- The limits are `MAX_ACCENTS`, `MAX_ROLE_FILLS`, `NODE_BUDGET`, `READ_WINDOW` and `READ_PX`
-  in `checks.py`. The
-  contract states them as a rule in `SKILL.md` under the quality rules **One focus** and
-  **Node budget: 9–12 nodes per region**, cited here by name.
+- The limits are `MAX_ACCENTS`, `MAX_ROLE_FILLS`, `READ_WINDOW` and `READ_PX` in `checks.py`. The
+  contract states the first two as a rule in `SKILL.md` under the quality rule **One focus**,
+  cited here by name.
+- CASE-3 and CASE-4 were the node budget's. They moved to [[REQ-EXCALIDRAW-866]] when that gate
+  began to refuse.
 - Every maintained example holds to these checks in full: `TestExampleDiagrams` asserts
   them empty, although `save()` only warns.
 
 **Current implementation**
-- `check_focus()`, `check_node_budget()` and `check_small_text()` in
+- `check_focus()` and `check_small_text()` in
   `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py`; the
-  `focus`, `node_budget` and `small_text` rows of `_GATES` and the `design` mode in
+  `focus` and `small_text` rows of `_GATES` and the `design` mode in
   `excalidraw_engine/gates.py`; `Scene(accent=...)` in `excalidraw_engine/canvas.py`.
 - `CasesExcalidrawDesignGates` in
+  `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.
+
+
+--------------------
+
+
+---
+id: REQ-EXCALIDRAW-866
+status: draft
+level: code
+layer: feature
+owner: Alex
+satisfies: [ARCH-EXCALIDRAW-031]
+---
+
+# The node budget: a picture too large to read is refused
+
+## Description
+> Past a dozen boxes in a region a reader stops seeing the shape of the thing. The budget was
+> advice, and a warning is easy to scroll past: diagrams of hundreds of shapes were saved anyway.
+> A picture that size has a better form, a set of linked ones, so the gate now refuses it.
+
+Every bullet below is binding.
+- `check_node_budget()` reports every `section()` region, or the whole scene without one,
+  holding more than 12 nodes.
+- `check_node_budget()` also reports every `enclose()` frame holding more than 12 nodes.
+- `check_node_budget()` reports the whole file when all its regions together hold more than 40 nodes.
+- `check_node_budget()` counts shapes sharing one `Paint(group=...)` as one node.
+- `node_budget` is `"error"` in every `Gates`, whatever its other arguments say. The error names the
+  ways to split the diagram and `references/levels.md`.
+- `Gates(oversize="<reason>")` and `Gates.strict(oversize="<reason>")` turn `node_budget` into a
+  warning. A scene past the budget then carries the reason in its file, as `customData.oversize`.
+- `Gates` raises `ValueError` for a blank `oversize`, for `node_budget="warn"` without one, and for
+  `node_budget="off"`.
+
+## Cases
+CASE-1 — the node budget counts per region and per frame
+  Given  a section of 9 nodes, and a second section of 13 nodes framed by `enclose()`
+  When   `check_node_budget()` is called
+  Then   it names the second section and the frame, each with 13, and not the first
+
+CASE-2 — a painted group counts once
+  Given  twenty boxes that share one `Paint(group=...)`, like the cells of one waveform row
+  When   `check_node_budget()` is called
+  Then   it returns an empty list
+
+CASE-3 — the whole file has a budget of its own
+  Given  four sections of 10 nodes, then four sections of 11
+  When   `check_node_budget()` is called on each scene
+  Then   the first returns an empty list. The second returns the whole file with 44
+
+CASE-4 — a scene past the budget is refused
+  Given  a scene of 13 nodes, and one of four sections of 11
+  When   each is saved with `Gates()`, with `Gates.strict()`, and with
+         `Gates(design="off", hard="warn")`
+  Then   every save raises `ValueError` naming the count, `details`, `link()` and
+         `references/levels.md`. No file is written
+
+CASE-5 — only a written reason lets it pass
+  Given  a scene of 13 nodes
+  When   it is saved with `Gates.strict(oversize="printed on one sheet")`
+  Then   both files are written after a warning, and one element carries the reason. Building
+         `Gates(node_budget="off")` or `Gates(oversize="")` raises `ValueError`
+
+## Context
+**Notes**
+- The limits are `NODE_BUDGET` and `FILE_BUDGET` in `checks.py`. The contract states them as a rule
+  in `SKILL.md` under the quality rule **Node budget: 9–12 nodes per region, 40 per file**, cited
+  here by name.
+- The budget counts nodes, not shapes. On 2026-12-24 the timing example held 153 shapes and 4
+  nodes and read well; the largest example held 29 nodes.
+- The `data-model` command draws a schema whole and gives that as its reason. `stars.py` splits a
+  large one its own way.
+- The way through is [[REQ-EXCALIDRAW-865]], a set of linked diagrams.
+
+**Current implementation**
+- `check_node_budget()` in
+  `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/checks.py`; the `node_budget`
+  row of `_GATES` and `Gates(oversize=...)` in `excalidraw_engine/gates.py`.
+- `CasesExcalidrawNodeBudget` in
   `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.
 
 

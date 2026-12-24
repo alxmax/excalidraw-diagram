@@ -172,6 +172,22 @@ function wheelZoom(ev){
     scrollX: st.scrollX + px / n - px / z, scrollY: st.scrollY + py / n - py / z}});
 }
 
+// A link to a diagram beside this page opens in this tab, so Back returns. An address with a
+// scheme, or with a character a browser drops ("java\\nscript:" is a scheme again), stays with
+// Excalidraw, which cleans it and opens a new tab. On a narrow screen Excalidraw opens a link only
+// from its small arrow, so a tap or a click anywhere in the shape is read here as well.
+const beside = link => !!link && !/[\\u0000-\\u001f]|^\\s*([a-z][a-z0-9+.-]*:|[\\\\/]{2})/i.test(link);
+let tap = null;
+function tapDown(ev){ tap = ev.isPrimary && ev.target.tagName === "CANVAS" ? ev : null; }
+function tapUp(ev){
+  if (!tap || !api || editing || Math.hypot(ev.clientX - tap.clientX, ev.clientY - tap.clientY) > 6) return;
+  const st = api.getAppState(), z = st.zoom.value, near = 6 / z;
+  const x = (ev.clientX - st.offsetLeft) / z - st.scrollX, y = (ev.clientY - st.offsetTop) / z - st.scrollY;
+  const hit = api.getSceneElements().filter(e => beside(e.link) && x > e.x - near && x < e.x + e.width + near
+                                                 && y > e.y - near && y < e.y + e.height + near).pop();
+  if (hit) window.location.href = hit.link;
+}
+
 window.addEventListener("load", function(){
   const editButton = document.getElementById("edit");
   try {
@@ -191,6 +207,9 @@ window.addEventListener("load", function(){
         const v = E.getSceneVersion(elements);
         if (!unlocked) saved = v;
         edited = v !== saved;
+      },
+      onLinkOpen: function(element, ev){
+        if (beside(element.link)) { ev.preventDefault(); window.location.href = element.link; }
       },
       viewModeEnabled: !editing,
       zenModeEnabled: false,
@@ -219,6 +238,8 @@ window.addEventListener("load", function(){
     })();
     document.getElementById("app").addEventListener("wheel", wheelZoom,
                                                     {capture: true, passive: false});
+    document.getElementById("app").addEventListener("pointerdown", tapDown, true);
+    document.getElementById("app").addEventListener("pointerup", tapUp, true);
     for (const ev of ["pointerdown", "keydown", "wheel"])
       document.getElementById("app").addEventListener(ev, function(){ touched = true; },
                                                       true);

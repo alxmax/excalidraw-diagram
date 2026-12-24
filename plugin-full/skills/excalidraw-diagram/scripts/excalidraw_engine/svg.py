@@ -13,6 +13,7 @@ import os
 from xml.sax.saxutils import escape, quoteattr
 
 from . import assets
+from .levels import link_ok
 from .viewer import load_scene
 
 _PAD = 24                      # white space kept around the drawing
@@ -209,6 +210,11 @@ def scene_svg(scene, title=None):
     w, h = x1 - x0, y1 - y0
     bg = (scene.get("appState") or {}).get("viewBackgroundColor") or "#ffffff"
     arrows = {e.get("id") for e in elements if e.get("type") == "arrow"}
+    hrefs = {}                      # what a linked shape's two tiers of text open too
+    for el in elements:
+        if el.get("link"):
+            hrefs[el.get("id")] = el["link"]
+            hrefs.update((g, el["link"]) for g in el.get("groupIds") or [] if g.startswith("node-"))
     body = []
     for el in elements:
         svg = _shape(el)
@@ -225,6 +231,11 @@ def scene_svg(scene, title=None):
             cx, cy = el["x"] + el["width"] / 2.0, el["y"] + el["height"] / 2.0
             svg = '<g transform="rotate(%s %s %s)">%s</g>' % (
                 _n(math.degrees(angle)), _n(cx), _n(cy), svg)
+        # the scene may have been edited elsewhere, so its links are checked here too
+        href = (el.get("link") or hrefs.get(el.get("containerId"))
+                or hrefs.get((el.get("groupIds") or [None])[0]))
+        if link_ok(href):
+            svg = '<a href=%s>%s</a>' % (quoteattr(href), svg)
         body.append(svg)
     head = '<title>%s</title>' % escape(title) if title else ""
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s %s %s %s" '

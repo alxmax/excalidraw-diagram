@@ -64,7 +64,7 @@ and flow, never a generic template. Pretty-but-shallow fails. Three things pass:
 
 | Path | Use it when | How |
 |---|---|---|
-| **`scene --from-json`** | the subject is a graph you can describe — parts and connections — and you do not care where each box lands; a Mermaid flowchart already is one, so translate it with `references/mermaid_to_graph.md` rather than pasting an image | write `graph.json` (schema in `references/builder_api.md`) with `"edge_style": "orthogonal"`, then `python scripts/excalidraw_builder.py scene --from-json graph.json -o out/` (`python3` where there is no `python`); add `--svg` for a clean-line `.svg` too |
+| **`scene --from-json`** | the subject is a graph you can describe — parts and connections — and you do not care where each box lands; a Mermaid flowchart already is one, so translate it with `references/mermaid_to_graph.md` rather than pasting an image | write `graph.json` (schema in `references/builder_api.md`) with `"edge_style": "orthogonal"`, then `python scripts/excalidraw_builder.py scene --from-json graph.json -o out/` (`python3` where there is no `python`); add `--svg` for a clean-line `.svg` too, and `"details"` to split a large system into linked diagrams |
 | **A generator script** | the layout itself carries meaning: stacked layers, a lane per tool, a poster | write Python against the `Scene` API — position as `at=(x, y)`, colour as `paint=`, type as `font=` — and run it |
 
 Three more verbs: `render <scene.excalidraw> [out_dir]` rebuilds the `.html` for a scene edited elsewhere; `discover <repo> [out.py]` scaffolds a poster stub; `data-model --from-ddl <schema.sql> | --from-dbt <project> [--mapping map.md] [--lineage] [-o out/] [--name Title] [--columns] [--roles roles.yml]` draws SQL tables or dbt models with roles and review findings, and a dbt project can also write a source-to-target mapping (`references/builder_api.md`).
@@ -118,10 +118,10 @@ Three more verbs: `render <scene.excalidraw> [out_dir]` rebuilds the `.html` for
   note the feedback in a `label()`.
 - **Box sizing.** `h ≥ lines × size × 1.6 + 16`, `w ≥ longest_line_chars × size × 0.65 + 20`
   (the `overflow` gate confirms). Labels of 2–3 words; detail in a `label()` caption.
-- **One file, many diagrams.** ONE `.excalidraw` + ONE `.html` per request, from
-  a single `.save()`. Several views stack as labelled regions in the *same* scene
-  (`section()`, or `bounds()` + ~80px). Calling `save()` twice raises
-  `RuntimeError`, so splitting into several files fails at once.
+- **One file until the budget, then levels.** Several views stack as labelled regions of
+  one scene (`section()`), from a single `.save()`; a second one raises `RuntimeError`.
+  Past the node budget, draw an overview with one box per part and a diagram per part that
+  its box opens: `"details"`, or a `Scene` per part and `link()` (`references/levels.md`).
 - **Frame and group captions** sit ≥24px ABOVE the frame's top edge
   (`y = frame_y - 24`), never on the border; keep free `label()` text ≥16px clear
   of every shape and arrowhead.
@@ -158,16 +158,16 @@ is the operational definition of "clean", not a matter of taste.
 8. **Readable type sizes.** Title ~28–32, names in boxes 18–20, everything else 16; a
    sublabel is 14, and nothing is smaller. A reader sees a region whole, shrunk to the
    screen (`small_text`): shape it wider than tall, and give space to text, not gaps.
-9. **Node budget: 9–12 nodes per region.** Past 12, split into an overview region
-   and a detail region below. Expand, never cram or shrink.
+9. **Node budget: 9–12 nodes per region, 40 per file.** Past either, `save()` refuses: split
+   into levels. Only a written reason keeps it whole (`oversize`). Never cram or shrink.
 
 **The seven gates**, each set in one `Gates` value to `"error"` (raises), `"warn"`
 (prints) or `"off"`. `overlap` and `short_arrows` (an arrow too short to draw) default
 to `"error"`; `crossing`, `legend`, `overflow` (bound text bigger than its shape),
 `text_overlap` (captions on each other) and `label_fit` (an arrow label wider than its
-connector) to `"warn"`. Ship with `Gates.strict()`. Four **design gates** give
-advice and only warn, under `strict()` too: `small_text` (rule 8), `focus` (rule 3), `node_budget`
-(rule 9, per region or frame) and `orthogonal` (a bound arrow with a diagonal leg).
+connector) to `"warn"`. Ship with `Gates.strict()`. Of four **design gates**, `node_budget` (rule 9,
+per region, frame and file) always refuses; three only warn, under `strict()` too: `small_text`
+(rule 8), `focus` (rule 3) and `orthogonal` (a bound arrow with a diagonal leg).
 
 ## Output
 
@@ -184,13 +184,13 @@ advice and only warn, under `strict()` too: `small_text` (rule 8), `focus` (rule
 - [ ] Every cross-role / non-obvious arrow is labelled
 - [ ] Node names are real identifiers, not placeholders
 - [ ] One focus: grey by default, ≤2 accent nodes, ≤4 role colours
-- [ ] No region past 12 nodes; every layer drawn tells this reader something
+- [ ] Every layer drawn tells this reader something; past the budget, levels, not `oversize`
 - [ ] **Remove test:** no node can go, no two can merge, no arrow repeats what the
   layout says, no label repeats what colour or shape says
 - [ ] A 3-column table would not say the same thing — if it would, make a table
 - [ ] None of the anti-patterns in `references/worked_examples.md`
 
-Then deliver **both** files and say three things: **what it shows** (one sentence),
-**how to read it** (the direction, how regions stack), and the **colour legend** if
-colour is used. `<name>.excalidraw` drags onto excalidraw.com; `<name>.html` opens by
+Then deliver **both** files (of a set, the overview first, its folder kept together) and say
+three things: **what it shows** (one sentence), **how to read it** (the direction, how regions
+stack), and the **colour legend** if colour is used. `<name>.excalidraw` drags onto excalidraw.com; `<name>.html` opens by
 double-click: drag pans, the wheel zooms, `Edit` changes it, `Save HTML` keeps the change. **Both work offline and upload nothing** (`--cdn` links unpkg instead).

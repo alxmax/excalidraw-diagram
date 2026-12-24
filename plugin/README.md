@@ -7,7 +7,7 @@ This is an unofficial plugin, not affiliated with Excalidraw.
 
 ## What you get
 
-Each request produces two files:
+Each diagram is two files:
 
 | File | What it is for |
 |---|---|
@@ -16,6 +16,9 @@ Each request produces two files:
 
 Every diagram has a title and a stated reading direction. When it uses colours or special
 terms, it also has a legend and a glossary.
+
+A system too large for one picture becomes several: an overview with one box per part, and a
+diagram per part. The box names the file that holds its part.
 
 ## How to use it
 
@@ -33,7 +36,7 @@ answers as usual. It writes files only when you asked for a diagram or said yes 
 
 - **Reads** only the files in your project that the diagram you asked for is about, such as its
   README.
-- **Writes** the two files above, in the folder you name or the current one, and nothing else.
+- **Writes** the two files above for each diagram, in the folder you name or the current one, and nothing else.
 - **Runs no program.** The plugin contains only written instructions, an example diagram and an
   icon. It changes no settings and keeps nothing between conversations.
 - **Opens no network connection** and asks for no account or key.

@@ -5,6 +5,8 @@ what it writes is a starting point the author edits, not a finished diagram."""
 
 import os
 
+from .checks import NODE_BUDGET
+
 _DISCOVER_EXTS = (".py", ".js", ".ts", ".tsx", ".jsx", ".go", ".rs",
                   ".c", ".cpp", ".h", ".java", ".rb", ".php")
 _DISCOVER_PRUNE = {".git", "node_modules", "__pycache__", ".venv", "venv",
@@ -167,8 +169,9 @@ def render_stub(repo_name, comps, truncated):
         notes.append("# NOTE: no source components auto-detected — placeholders "
                      "shown; replace them.")
     if truncated:
-        notes.append("# NOTE: repo had more components than the cap; only the "
-                     "first are shown.")
+        notes.append("# NOTE: repo had more components than one region holds; only the "
+                     "first are shown.\n# Merge related ones into one box, or give each part "
+                     "a diagram (references/levels.md).")
     note_block = ("\n".join(notes) + "\n") if notes else ""
     return (_STUB_TEMPLATE
             .replace("__IMPORT__", _STUB_IMPORT)
@@ -180,7 +183,7 @@ def render_stub(repo_name, comps, truncated):
             .replace("__GW__", str(gw)))
 
 
-def discover_stub(repo, out_path=None, max_components=20):
+def discover_stub(repo, out_path=None, max_components=NODE_BUDGET):
     # implements: REQ-EXCALIDRAW-848
     """Emit a runnable Python generator stub (default: ./make_diagram.py) seeded
     from a repo scan — one box per discovered component on a no-overlap grid, with

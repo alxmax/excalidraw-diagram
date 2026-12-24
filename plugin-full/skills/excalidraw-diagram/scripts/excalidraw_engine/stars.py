@@ -7,9 +7,8 @@ reach, and what the review found on them. A star is cut from the finished graph 
 built from fewer tables, so a table keeps the role and the findings the whole schema gave it.
 """
 
-import re
-
 from .explain import review_term
+from .levels import suffixes
 from .sides import spread_star
 
 SPLIT_ABOVE = 25        # tables one picture holds before each fact gets its own
@@ -20,14 +19,7 @@ def stars(spec, tables, fact_like):
     at most SPLIT_ABOVE tables, or one with a single fact, whose star is the whole picture."""
     if len(tables) <= SPLIT_ABOVE or len(fact_like) < 2:
         return []
-    out, taken = [], set()
-    for fact in fact_like:
-        suffix = re.sub(r"[^\w.-]+", "_", fact)
-        while suffix.lower() in taken:          # file names that differ only by case are one file
-            suffix += "_"
-        taken.add(suffix.lower())
-        out.append((suffix, _star(spec, tables, fact)))
-    return out
+    return [(suffix, _star(spec, tables, fact)) for fact, suffix in suffixes(fact_like)]
 
 
 def _reached(tables, start):

@@ -150,10 +150,14 @@ At `save()` time the builder runs seven gates: overlapping shapes, arrows crossi
 unrelated box, a fill colour missing from the legend, text spilling out of its box, captions
 overlapping, arrows too short to draw, and arrow labels wider than their connector. Two of
 them raise by default; the other five warn until `Gates.strict()` turns them into hard
-failures. Four design gates give advice rather than name defects and only ever warn: `focus`
-(more than two accent-coloured shapes or four role colours), `node_budget` (more than 12
-nodes in a region), `orthogonal` (a bound arrow with a diagonal leg) and `small_text` (a
-region so large that its text cannot be read when it is shown whole).
+failures. Three design gates give advice rather than name defects and only ever warn: `focus`
+(more than two accent-coloured shapes or four role colours), `orthogonal` (a bound arrow with a
+diagonal leg) and `small_text` (a region so large that its text cannot be read when it is shown
+whole). A fourth, `node_budget`, refuses more than 12 nodes in a region or 40 in a file: a system
+that large is drawn as linked diagrams, an overview and one per part
+([`references/levels.md`](plugin-full/skills/excalidraw-diagram/references/levels.md)).
+
+![An overview, and the diagram that a click on its Loans box opens](docs/levels_overview.png)
 
 ![What save() refuses, next to what it writes](docs/gate_demo.png)
 
@@ -176,6 +180,7 @@ plugin-full/skills/excalidraw-diagram/
   scripts/test_excalidraw.py      the builder's tests, every example included
   references/builder_api.md       every call, the graph.json schema
   references/worked_examples.md   the repo-poster recipe and ❌ → ✅ variants
+  references/levels.md            a large system as linked diagrams, with a worked example
   references/excalidraw_format.md the file-format notes the builder encodes
   examples/make_*.py        nine worked generators, each runnable on its own
 plugin-full/.mcp.json       registers the MCP server on install

@@ -174,11 +174,12 @@ plugin-full/skills/excalidraw-diagram/
   SKILL.universal.md                       the same for any assistant — keep the two in step
   references/builder_api.md                every call, imports, the graph.json schema
   references/worked_examples.md            the repo-poster recipe and the ❌ → ✅ variants
+  references/levels.md, levels_example.json  a large system as linked diagrams, with its example
   references/excalidraw_format.md          the format notes the builder encodes
   scripts/excalidraw_builder.py            the import name + CLI (a facade)
   scripts/excalidraw_engine/               the builder: style, geometry, canvas, shapes,
                                            connectors, arrange, annotate, pack, checks,
-                                           gates, scene, viewer, discover, spec, cli
+                                           gates, scene, viewer, discover, levels, spec, cli
   scripts/mcp_server.py                    the MCP server (stdio JSON-RPC)
   scripts/test_excalidraw.py               the builder's tests, every example included
   scripts/test_mcp_server.py               the MCP server's tests
