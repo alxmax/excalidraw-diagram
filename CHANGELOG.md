@@ -1,5 +1,16 @@
 # Changelog
 
+## plugin `v2.34.0` — 2026-12-25
+
+**A refusal says what to change.** Full edition only; the directory edition changes its version
+number alone.
+
+- An edge written with `from` and `to`, or `source` and `target`, is refused with the keys it needs
+  and the ones it has. It said `edge '' -> '' names a node that does not exist`.
+- A graph past the node budget is refused with one way to split it: the nodes of each part, at most
+  12, and how many arrows cross between parts. Nodes that talk to each other stay together, and so
+  does a group that fits. The budget itself is unchanged.
+
 ## plugin `v2.33.0` — 2026-12-24
 
 **A text can come from a file, and a diagram says how far to trust it.** Full edition only; the

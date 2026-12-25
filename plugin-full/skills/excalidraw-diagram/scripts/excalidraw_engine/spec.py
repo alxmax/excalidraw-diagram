@@ -45,6 +45,7 @@ from .gates import Gates
 from .levels import levels
 from .pack import PackOptions
 from .scene import Scene
+from .split import advice
 from .style import Font
 
 
@@ -52,6 +53,20 @@ from .style import Font
 _ENTRIES = {"nodes": (dict, "an object"), "edges": (dict, "an object"),
             "groups": (dict, "an object"), "notes": (dict, "an object"),
             "glossary": ((list, tuple), "a [term, meaning] list")}
+# what other graph formats call an edge's two ends
+_ENDS = {"src": ("from", "source", "start"), "dst": ("to", "target", "end")}
+
+
+def _check_ends(edge, place):
+    """ValueError when `edge` lacks 'src' or 'dst', with the key it has in its place."""
+    # implements: REQ-EXCALIDRAW-850
+    missing = [end for end in _ENDS if end not in edge]
+    if not missing:
+        return
+    renames = ["%r instead of %r" % (key, end) for end in missing
+               for key in _ENDS[end] if key in edge][:2]
+    raise ValueError("%s needs %s%s" % (place, " and ".join(map(repr, missing)),
+                                        ": it has " + " and ".join(renames) if renames else ""))
 
 
 def _checked(spec, where):
@@ -74,6 +89,8 @@ def _checked(spec, where):
         if len(entry) < 2:
             raise ValueError("%s: glossary[%d] needs a term and a meaning" % (where, i))
     edges, groups = spec.get("edges") or [], spec.get("groups") or []
+    for i, edge in enumerate(edges):
+        _check_ends(edge, "%s: edges[%d]" % (where, i))
     for i, group in enumerate(groups):
         if not isinstance(group.get("members") or [], (list, tuple)):
             raise ValueError("%s: groups[%d].members must be a list of node ids" % (where, i))
@@ -196,6 +213,7 @@ def _scene(level):
                                             gap_major=float(spec.get("gap", PackOptions().gap_major)),
                                             edge_style=str(spec.get("edge_style",
                                                                     "straight"))))
+    scene._split_advice = lambda: advice(nodes, edges, groups)      # if the budget refuses it
     for note in spec.get("notes") or []:
         target = str(note.get("target", ""))
         if target not in placed:

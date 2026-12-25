@@ -1,7 +1,9 @@
 # A system too large for one picture
 
 A region past 12 nodes, or a file past 40, is not read, and `save()` refuses it. Split it
-into levels instead of drawing it smaller.
+into levels instead of drawing it smaller. For a graph description the refusal ends with one
+way to cut it, by which nodes talk to each other. Take it as a start: a part needs a name, and
+its boundary should follow what the reader knows.
 
 | Diagram | Shows | Leaves out |
 |---|---|---|

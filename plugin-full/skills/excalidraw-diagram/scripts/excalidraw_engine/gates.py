@@ -159,8 +159,10 @@ class GatesMixin(object):
             if not hits:
                 continue
             if mode == "error":
+                advice = " " + self._split_advice() \
+                    if gate.name == "node_budget" and self._split_advice else ""
                 raise ValueError(f"{len(hits)} {gate.problem}{gate.detail(hits)}"
-                                 f"{gate.remedy}")
+                                 f"{gate.remedy}{advice}")
             if gate.name == "node_budget":
                 # on an element, because an editor drops the top-level keys it does not know
                 el = next((e for e in self.elements if e.get("customData")), self.elements[0])

@@ -69,6 +69,7 @@ class Canvas(object):
         self._saved = False
         # what the scene is made from (recipe.py); None: the script that is running
         self._recipe = None
+        self._split_advice = None       # () -> how to cut a graph past the node budget
         self._purpose = None        # (kind, date) set by purpose()
 
     # -- id / randomness ---------------------------------------------------
