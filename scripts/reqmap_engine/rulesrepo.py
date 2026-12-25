@@ -228,4 +228,4 @@ def _map_stale_rule(ctx):  # implements: ARCH-MAP-007
     if stale_map:
         yield None, (
             "committed map is stale: " + ", ".join(stale_map)
-            + " — run `reqmap.py sync` (or `map`) and commit the result")
+            + " — run `reqmap.py sync` and commit the result")

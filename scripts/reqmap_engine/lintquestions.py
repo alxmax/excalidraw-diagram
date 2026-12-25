@@ -70,7 +70,8 @@ def _question_checks(whole, question, options, labels):
     words = cfg.LINT_QUESTION_DEFER_WORDS
     if words:
         pat = re.compile(r"\b(?:" + "|".join(map(re.escape, words)) + r")\b", re.I)
-        found += [("option-defers-decision", "option hands the decision on")
+        found += [("option-defers-decision",
+                   "option {} hands the decision on".format(o.split()[0]))
                   for o in options if pat.search(o)]
     return [{"severity": "warn", "check": c, "detail": d + ": " + _clip(question)}
             for c, d in found]

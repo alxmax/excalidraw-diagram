@@ -7,8 +7,8 @@ from . import config as cfg
 from .git import _git
 from .scan import (_walk_code, _walk_files, load_ignore, read_source_lines,
                    read_source_text)
-from .tags import (PROSE_EXTS, TAG_RE, _is_code_file, _scan_file_tags,
-                   classify_prose)
+from .tags import (PROSE_EXTS, TAG_RE, _is_code_file, _is_test_path,
+                   _scan_file_tags, classify_prose)
 
 
 def untracked_members(code_root, members):
@@ -95,7 +95,7 @@ def tagged_unscanned_files(code_root, reqs_dir=None):
         if (reqs_rel and not reqs_rel.startswith("../")
                 and rel.startswith(reqs_rel)):
             continue
-        if any(fnmatch.fnmatch(rel, pat) for pat in ignore):
+        if any(fnmatch.fnmatchcase(rel, pat) for pat in ignore):
             continue
         fp = os.path.join(code_root, rel.replace("/", os.sep))
         try:
@@ -193,7 +193,8 @@ def _scan_untagged(code_root, reqs_dir=None):
     # implements: REQ-UNTAGGEDSET-1007  # implements: REQ-NEXTUNTAGGED-1050
     """Scannable files that carry no membership tag at all, as sorted
     rel paths. Skips whatever `untaggable_by_design` excludes and
-    whatever git ignores — the same set the coverage ratio skips."""
+    whatever git ignores — the same set the coverage ratio skips. A test
+    file is not listed either: `init` never drafts or tags one."""
     ignored = git_ignored(code_root)
     untagged = []
     for fp, rel in _walk_code(code_root, reqs_dir):
@@ -203,7 +204,7 @@ def _scan_untagged(code_root, reqs_dir=None):
             continue   # a requirement is not untagged code (REQ-CUSTOMTRACE-1113)
         lines, _problem = read_source_lines(fp)   # decodes UTF-16 like scan_all
         tags = None if lines is None else _scan_file_tags(fp, lines, rel=rel)
-        if tags is not None and not tags:
+        if tags is not None and not tags and not _is_test_path(rel, fp):
             untagged.append(rel)
     return sorted(untagged)
 # program-logic extensions only: prose/config/styling coverage is
@@ -230,6 +231,8 @@ def orphan_code_files(code_root, covered, reqs_dir=None):
     for fp, rel in _walk_files(
             code_root, reqs_dir,
             lambda fn, r: fn.endswith(ORPHAN_CODE_EXTS) and r not in covered):
+        if _is_test_path(rel, fp):  # `init` drafts none, so the advice is void
+            continue
         lines, _problem = read_source_lines(fp)
         if lines is None:
             continue

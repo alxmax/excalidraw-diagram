@@ -136,7 +136,7 @@ def search_record(reqs, query, top=SEARCH_TOP, floor=SEARCH_FLOOR,
     if not (ids or lexical or text):
         rec["message"] = ("No match for {!r}: no id, no literal text, and the "
                           "best lexical (cosine) score {:.3f} is below the "
-                          "{:.2f} floor. Try different words, or `dupes`/grep."
+                          "{:.2f} floor. Try different words, or grep."
                           .format(
                               query, scored[0][0] if scored else 0.0, floor))
         return rec

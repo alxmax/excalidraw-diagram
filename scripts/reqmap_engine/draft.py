@@ -12,6 +12,13 @@ from .tags import (
 )
 
 
+# What an empty section says instead of a scaffold line: a comment, so nothing
+# reads it as a clause, a case or an open question.
+_CLAUSE_HINT = ("<!-- Name the subject, write in present tense, one statement "
+                "per bullet, at most 3 sentences and 150 words. -->\n")
+_CASE_HINT = "<!-- One labelled case per behaviour: Given / When / Then. -->\n"
+
+
 def _prose_facts(src):
     # implements: ARCH-PROSE-024  # implements: REQ-PROSE-901
     """(title, [headings]) from markdown/HTML prose, for a draft scaffold.
@@ -73,8 +80,8 @@ def _write_sys_placeholder(reqs_dir, arch_ids):
                 "> The engine cannot read a stakeholder need out of source "
                 "code, so it "
                 "left this hole rather than invent one. Replace the title and "
-                "the clause "
-                "below with the outcome a user actually wants, then rename the "
+                "write below "
+                "the outcome a user actually wants, then rename the "
                 "file and "
                 "the id. Every architecture draft points here until you do.\n"
                 "> One need is rarely enough: this can become the apex. Write "
@@ -83,13 +90,9 @@ def _write_sys_placeholder(reqs_dir, arch_ids):
                 "architecture draft under the one sub-need it serves.\n\n"
                 "## Description\n"
                 "Every bullet below is binding.\n"
-                "- TODO: the outcome a user wants, in their words, not the "
-                "system's.\n\n"
-                "## Cases\n"
-                "CASE-1\n"
-                "  Given  TODO\n"
-                "  When   TODO\n"
-                "  Then   TODO\n".format(SYS_PLACEHOLDER_ID))
+                "<!-- The outcome a user wants, in their words, not the "
+                "system's. -->\n\n"
+                "## Cases\n".format(SYS_PLACEHOLDER_ID) + _CASE_HINT)
     return 1
 
 
@@ -127,18 +130,12 @@ def _write_arch_drafts(reqs_dir, by_dir, id_of):
                     "## Description\n"
                     "Every bullet below is binding.\n"
                     "{bullets}\n\n"
-                    "## Cases\n"
-                    "CASE-1\n"
-                    "  Given  TODO\n"
-                    "  When   TODO\n"
-                    "  Then   TODO\n".format(
+                    "## Cases\n".format(
                         aid=aid, sys=SYS_PLACEHOLDER_ID,
                         label=rel_dir or "root",
                         rel_dir=rel_dir or ".", n=len(kids),
                         bullets="\n".join(
-                            "- TODO: one obligation this capability owes. "
-                            "[[{}]]".format(k)
-                            for k in kids)))
+                            "- [[{}]]".format(k) for k in kids)) + _CASE_HINT)
         written.append(aid)
     return written
 
@@ -153,6 +150,10 @@ def _write_prose_draft(dest, cap, rel, fn, src, arch_id):
     review = "REVIEW"   # intent is unrecoverable from prose — always author
     hint = "\n".join("  - {}".format(h) for h in headings) \
         or "  - (no section headings detected)"
+    ask = ("## Verify intent (open questions for the human)\n"
+           "- Which of the {} sections of `{}` are binding, and which only "
+           "illustrate?\n\n".format(len(headings), rel)
+           if len(headings) > 1 else "")
     # str.format (not f-string): the template embeds literal {cap}/{rel}
     # inside backticked instructions
     with open(dest, "w", encoding="utf-8") as f:
@@ -168,16 +169,10 @@ def _write_prose_draft(dest, cap, rel, fn, src, arch_id):
                 "(HTML: `<!-- generated-from: {cap} -->`) and promote.\n\n"
                 "## Description\n"
                 "Every bullet below is binding.\n"
-                "<!-- Name the subject, write in present tense, one "
-                "statement per "
-                "bullet, at most 3 sentences and 150 words. -->\n"
-                "- TODO: the capability this prose defines (author from "
-                "intent, do not copy the prose).\n\n"
-                "## Verify intent (open questions for the human)\n"
-                "- TODO: which source sections are normative vs "
-                "illustrative?\n\n"
+                "{clauses}\n"
+                "{ask}"
                 "## Cases (= tests)\n"
-                "- TODO: Given/When/Then checks for the contract above.\n\n"
+                "{cases}\n"
                 # the hint belongs in Context: bullets under Verify intent
                 # are read back as open questions by `findings`
                 "## Context (non-binding)\n**Current implementation**\n"
@@ -186,7 +181,8 @@ def _write_prose_draft(dest, cap, rel, fn, src, arch_id):
                 "contract)**\n"
                 "{hint}\n".format(
                     cap=cap, title=(title or os.path.splitext(fn)[0]),
-                    rel=rel, hint=hint, arch=arch_id))
+                    rel=rel, hint=hint, arch=arch_id, ask=ask,
+                    clauses=_CLAUSE_HINT, cases=_CASE_HINT))
     return review
 
 
@@ -203,7 +199,7 @@ def _write_code_draft(dest, cap, rel, fp, src, arch_id):
     surface = _observed_surface(_file_facts(fp, rel))
     # only `init` drafts code; `sync` loads this module for the placeholder
     from .draftquestions import verify_section
-    asks, more = verify_section(rel, src)
+    ask, more = verify_section(rel, src)
     with open(dest, "w", encoding="utf-8") as f:
         # emission schema matches REQUIREMENT_TEMPLATE so a promoted draft
         # needs no reshaping
@@ -218,22 +214,16 @@ def _write_code_draft(dest, cap, rel, fp, src, arch_id):
                 f"not validated intent.\n\n"
                 f"## Description\n"
                 f"Every bullet below is binding.\n"
-                f"<!-- Name the subject, write in present tense, one "
-                f"statement per "
-                f"bullet, at most 3 sentences and 150 words. -->\n"
-                f"- TODO: the observed behavior (characterization — "
-                f"correctness UNVERIFIED).\n\n"
-                f"## Verify intent (open questions for the human)\n"
-                f"{asks}\n"
+                f"{_CLAUSE_HINT}\n"
+                f"{ask}"
                 f"## Cases (= tests)\n"
-                f"- characterization: current behavior captured, "
-                f"correctness UNVERIFIED\n\n"
+                f"{_CASE_HINT}\n"
                 f"## Context (non-binding)\n**Current implementation**\n"
                 f"- {rel}\n{surface}{more}")
     return review
 
 
-def _tag_the_source(fp, rel, cap, is_test):
+def _tag_the_source(fp, rel, cap):
     # implements: ARCH-EXTRACT-008  # implements: REQ-INITTAG-1008
     """Write the membership tag for `cap` into its own source file. True
     when written.
@@ -249,7 +239,7 @@ def _tag_the_source(fp, rel, cap, is_test):
     has no comment form, when it is already tagged, or when it cannot be
     read as text — a file the scan cannot decode must not be rewritten
     from a half-decoding."""
-    line = tag_comment_for(rel, "tested-by" if is_test else "implements", cap)
+    line = tag_comment_for(rel, "implements", cap)
     if line is None:
         return False
     text, problem = read_source_text(fp, exact=True)
@@ -284,11 +274,14 @@ def _tag_the_source(fp, rel, cap, is_test):
 def cmd_extract(ws):
     # implements: ARCH-EXTRACT-008  # implements: ARCH-PROSE-024
     # implements: REQ-EXTRACT-849  # implements: REQ-EXTRACT-850
-    """Propose DRAFT requirements for code files that have no member tag yet."""
+    # implements: REQ-INITTAG-1008
+    """Propose DRAFT requirements for code files that have no member tag yet.
+    A test file gets neither a draft nor a tag: what it verifies is the
+    author's to say (ADR-0107)."""
     members, reqs_dir, code_root = ws.members, ws.reqs_dir, ws.code_root
     # the same definition `plan` reports (REQ-PLANTAGGED-1005)
     tagged = tagged_files(members)
-    proposed, tagged_n, used = 0, 0, set()
+    proposed, tagged_n, tests, used = 0, 0, 0, set()
     # pending writes: (fp, rel, is_prose, dest, cap, rel_dir)
     jobs = []
     os.makedirs(reqs_dir, exist_ok=True)
@@ -301,6 +294,9 @@ def cmd_extract(ws):
             continue
         if is_prose and classify_prose(rel) != "capability":
             continue                     # bucket 1/2 -> never auto-drafted
+        if _is_test_path(rel, fp):
+            tests += 1
+            continue
         cap = base = _draft_id(rel)
         k = 2
         while cap in used:                 # residual collision (case/ext only)
@@ -326,7 +322,7 @@ def cmd_extract(ws):
             review = _write_code_draft(dest, cap, rel, fp, src, arch_id)
         proposed += 1
         by_dir.setdefault(rel_dir, []).append(cap)
-        linked = _tag_the_source(fp, rel, cap, _is_test_path(rel, fp))
+        linked = _tag_the_source(fp, rel, cap)
         tagged_n += linked
         print(f"{review:14} {cap}  <- {rel}"
               f"{'' if linked else '   (source not tagged)'}")
@@ -356,6 +352,9 @@ def cmd_extract(ws):
               f"engine writes, or were already linked — tag them by "
               f"hand or they stay in "
               f"the untagged bucket.")
+    if tests:
+        print(f"{tests} test file(s) got no draft and no tag: add "
+              f"`tested-by: <ID>` where one verifies a requirement.")
     return 0
 
 

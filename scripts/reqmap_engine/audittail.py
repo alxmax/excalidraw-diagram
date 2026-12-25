@@ -12,7 +12,9 @@ from .orphans import _scan_untagged
 from .relevel import relevel_residue_lines
 from .similar import _corpus_shape, _exemptions_in_force
 from .targets import has_plan, load_targets
-from .versions import stale_plan_milestones, version_alignment_lines
+from .versions import (
+    overdue_milestones, stale_plan_milestones, version_alignment_lines
+)
 
 
 def _exemption_line(reqs):
@@ -158,15 +160,27 @@ def _plan_stale_line(code_root, reqs_dir):
                 stale["source"]))
 
 
+def _plan_overdue_line(code_root, reqs_dir):
+    # implements: ARCH-AUDIT-065  # implements: REQ-PLANOVERDUE-1177
+    """One line naming planned versions whose due date passed, or None."""
+    late = overdue_milestones(reqs_dir, code_root,
+                              datetime.date.today().isoformat())
+    if not late:
+        return None
+    return ("_planning.json: {} past due and not released - release it or "
+            "move its `due`".format(", ".join(
+                "{} ({})".format(name, due) for name, due in late)))
+
+
 def _version_lines(code_root, reqs_dir):
     # implements: ARCH-AUDIT-065  # implements: REQ-VERSIONALIGN-1016
-    """The plan-versus-release line plus every place the version sources
+    """The plan-versus-release lines plus every place the version sources
     disagree."""
     if not reqs_dir:
         return []
-    stale = _plan_stale_line(code_root, reqs_dir)
-    return ([stale] if stale else []) + version_alignment_lines(
-        reqs_dir, code_root)
+    return [line for line in (_plan_stale_line(code_root, reqs_dir),
+                              _plan_overdue_line(code_root, reqs_dir))
+            if line] + version_alignment_lines(reqs_dir, code_root)
 
 
 def _plan_lines(reqs, members, reqs_dir, code_root):

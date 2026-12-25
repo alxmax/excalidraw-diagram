@@ -1,10 +1,9 @@
-"""What a passing `sync` rebuilds beside the map: the findings digest, the
+"""What a passing `sync` rebuilds beside the map: the
 site page, and the corpus advisories the gate never prints. Split from
 `reqmap.py`, whose job is the command line."""
 import os
 
 from .audittail import _audit_summary
-from .findings import cmd_findings
 from .locks import _file_sha, compute_member_hashes, save_memberlock
 from .mapcmd import cmd_map
 from .scan import scan_all
@@ -13,28 +12,23 @@ from .site import _site_default_target, cmd_site
 
 
 def after_passing_sync(a, ws):
-    """What a passing `sync` rebuilds beside the map: the findings digest, the
+    """What a passing `sync` rebuilds beside the map: the
     site page, and the advisories the gate never prints."""
     reqs, members = ws.reqs, ws.members
     code_root, reqs_dir = ws.code_root, ws.reqs_dir
     # Everything derived is rebuilt in one place: there is no state of the
-    # world in which regenerating the map but not the findings digest, the
+    # world in which regenerating the map but not the
     # presentation page or (in this repository) the generated integration
     # artifacts is what the caller wanted. Each step below is a no-op when
-    # its target does not exist. `map` already refreshes an existing digest;
-    # this is the create path, kept opt-in so a consumer repo never gains a
-    # file it did not ask for.
-    if a.findings and not os.path.exists(
-            os.path.join(reqs_dir, "_findings.md")):
-        cmd_findings(reqs, reqs_dir, raw=False)
-    # implements: ARCH-SITE-026 — an explicit --attach page is scaffolded
-    # when absent; the default docs/architecture.html only if it exists
+    # its target does not exist, and `cmd_map` has already refreshed an
+    # existing findings digest.
+    # implements: ARCH-SITE-026 — docs/architecture.html, only if it exists
     # and already carries an engine region.
-    page = a.attach or _site_default_target(code_root)
-    if page and (a.attach or os.path.isfile(page)):
+    page = _site_default_target(code_root)
+    if page and os.path.isfile(page):
         before = _file_sha(page)
         cmd_site(ws, code_root, attach=page, regions=["nav", "stats"],
-                 refresh_only=not a.attach)
+                 refresh_only=True)
         if _file_sha(page) != before:
             _rebaseline_page(a, ws, page)
     # Deliberately here and not in cmd_check: `gate` runs on every commit

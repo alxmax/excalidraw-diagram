@@ -94,7 +94,7 @@ def _shape_problems(name, raw):
     drops such a container whole, so the line says so."""
     return ["{}: `{}` is not {} - ignored".format(name, key, want)
             for key, kind, want in _CONTAINERS
-            if raw.get(key) is not None and not isinstance(raw[key], kind)]
+            if key in raw and not isinstance(raw[key], kind)]
 
 
 def _rows(raw, key):
@@ -109,6 +109,8 @@ def _raw_plan_problems(name, raw):
     out = _shape_problems(name, raw)
     lanes = [s.strip() for s in _rows(raw, "lanes")
              if isinstance(s, str) and s.strip()]
+    out.extend("{}: lane {!r} is listed twice - drawn once".format(name, ln)
+               for ln in dict.fromkeys(lanes) if lanes.count(ln) > 1)
     for i, bar in enumerate(_rows(raw, "bars")):
         out.extend("{}: bars[{}]{}".format(name, i, msg)
                    for msg in _bar_problems(bar, lanes))

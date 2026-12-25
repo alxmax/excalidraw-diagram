@@ -5,7 +5,7 @@ from . import config as cfg
 from .model import _as_list
 from .sections import CONTRACT_LABELS, _from_any
 from .tags import _ID_PAT
-from .text import _bullets, _req_title
+from .text import _bullets, _req_title, _section_raw, _unauthored
 
 
 _SIMILAR_STOP = frozenset((
@@ -24,13 +24,17 @@ def _sim_tokens(text):
 
 
 def _placeholder_contract(body):  # implements: ARCH-SIMILAR-016
-    """True when every Contract bullet is still a `TODO:` scaffold line.
+    """True when no Contract bullet is authored: each is a scaffold line, or
+    the section holds nothing past its fixed opening line.
     Five evidence runs scored thousands of freshly-drafted stubs as
     near-duplicates of each other on template text alone (fabric: 6,340
     pairs for 638 drafts) — nothing authored, nothing to compare."""
     bullets = _from_any(_bullets, body, CONTRACT_LABELS)
-    return bool(bullets) and all(
-        b.strip().upper().startswith("TODO") for b in bullets)
+    if bullets:
+        return all(_unauthored(b) for b in bullets)
+    # prose with no bullet is authored; a missing section is another check's
+    return (_from_any(_section_raw, body, CONTRACT_LABELS)
+            == "Every bullet below is binding.")
 
 
 def _exemption_reason_recorded(body, check):

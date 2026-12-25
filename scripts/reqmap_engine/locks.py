@@ -145,6 +145,11 @@ def load_memberlock(reqs_dir):
             data = json.load(f)
     except (OSError, ValueError):
         return {}
+    return memberlock_records(data)
+
+
+def memberlock_records(data):  # implements: REQ-MEMBERDRIFT-879
+    """{rid: {key: sha}} from parsed sidecar JSON; {} for any other shape."""
     if not isinstance(data, dict) or data.get("_schema") != MEMBERLOCK_SCHEMA:
         return {}
     members = data.get("members")
@@ -159,9 +164,12 @@ def save_memberlock(reqs_dir, member_hashes):
     """Write the member-hash sidecar for reverse-direction drift,
     versioned by `_schema` and kept out of `_reqlock.json` so that file
     stays a byte-stable cross-repo contract an older seeded engine still
-    reads."""
+    reads. It names the engine that wrote it, so an upgrade is told from
+    an edit without the map in git (ADR-0111); an older engine reads
+    `members` and ignores the key."""
     os.makedirs(reqs_dir, exist_ok=True)
-    payload = {"_schema": MEMBERLOCK_SCHEMA, "members": member_hashes}
+    payload = {"_schema": MEMBERLOCK_SCHEMA,
+               "engine_version": MAP_ENGINE_VERSION, "members": member_hashes}
     with open(_memberlock_path(reqs_dir), "w", encoding="utf-8", newline="\n") as f:
         json.dump(payload, f, indent=2, sort_keys=True)
 
@@ -308,8 +316,10 @@ def untracked_locks(reqs_dir):
     if (inside or "").strip() != "true":
         return []
     return [p for p in paths
-            if _git(["-C", root, "ls-files", "--error-unmatch",
-                     os.path.abspath(p)], timeout=3) is None]
+            # by name from its own directory: git matches a path case-sensitively
+            if _git(["-C", os.path.dirname(os.path.abspath(p)), "ls-files",
+                     "--error-unmatch", "--", os.path.basename(p)],
+                    timeout=3) is None]
 
 
 def _file_sha(path):  # implements: ARCH-MEMBERDRIFT-027

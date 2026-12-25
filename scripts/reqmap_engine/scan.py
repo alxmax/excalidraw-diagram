@@ -53,7 +53,7 @@ def _prune_dirs(dirpath, dirs, reqs_dir, code_root=None, ignore=()):
         if dir_pats and code_root is not None:
             rel = os.path.relpath(
                 os.path.join(dirpath, d), code_root).replace(os.sep, "/") + "/"
-            if any(fnmatch.fnmatch(rel, p) for p in dir_pats):
+            if any(fnmatch.fnmatchcase(rel, p) for p in dir_pats):
                 continue
         keep.append(d)
     dirs[:] = keep
@@ -152,10 +152,12 @@ def _walk_files(code_root, reqs_dir=None, accept=None):
     realpath nor an ignored tree at all.
     """
     ignore = load_ignore(code_root, reqs_dir)
+    # a scan of `plugin-full/` alone is still the source repository's own
+    own = any(_is_source_repo(r) for r in (
+        code_root, os.path.dirname(os.path.abspath(code_root))))
     for dirpath, dirs, files in os.walk(code_root):
         _prune_dirs(dirpath, dirs, reqs_dir, code_root, ignore)
-        if ("reqmap.py" in files and "reqmap_engine" in dirs
-                and not _is_source_repo(code_root)):
+        if "reqmap.py" in files and "reqmap_engine" in dirs and not own:
             # implements: REQ-SCAN-1136 — a copied engine carries tags naming
             # requirements only its source repository has
             dirs.remove("reqmap_engine")
@@ -166,7 +168,7 @@ def _walk_files(code_root, reqs_dir=None, accept=None):
         for fn in sorted(files):
             fp = os.path.join(dirpath, fn)
             rel = os.path.relpath(fp, code_root).replace(os.sep, "/")
-            if any(fnmatch.fnmatch(rel, pat) for pat in ignore):
+            if any(fnmatch.fnmatchcase(rel, pat) for pat in ignore):
                 continue
             if accept is None or accept(fn, rel):
                 yield fp, rel

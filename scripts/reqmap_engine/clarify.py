@@ -145,6 +145,7 @@ CLARIFY_BASIS = {
     "clause-without-case": "wording", "over-scoped": "count",
     "vague-term": "wording", "ambiguous-actor": "wording",
     "no-failure-case": "wording", "case-monoculture": "wording",
+    "case-without-steps": "wording",
 }
 
 
@@ -155,6 +156,49 @@ def _clarify_item(rule, severity, where, quote, question, suggest):
     return {"rule": rule, "severity": severity, "basis": CLARIFY_BASIS[rule],
             "where": where, "quote": quote, "question": question,
             "suggest": suggest}
+
+
+# What to ask about a hedge: a speed or a time wants a number, an open list
+# wants its items, and any other word wants the result a reader would see.
+_HEDGE_TIMES = frozenset((
+    "quickly", "quick", "fast", "slow", "soon", "promptly", "timely",
+    "periodically", "regularly", "frequently", "eventually", "shortly"))
+_HEDGE_LISTS = frozenset(("etc.", "etc", "and/or", "and so on"))
+
+
+def _hedge_ask(word):  # implements: REQ-CLARIFY-956
+    """(question, suggestion) for one hedge word."""
+    if word in _HEDGE_LISTS:
+        return ('What exactly does "{}" cover here?'.format(word),
+                "List every item, or say which of them apply together.")
+    if word in _HEDGE_TIMES:
+        return ('What is the measurable threshold behind "{}"?'.format(word),
+                "Replace it with a number and a unit, or with the "
+                "observable condition it stands for.")
+    return ('What would a reader check to see "{}" holds?'.format(word),
+            "Replace it with the observable condition it stands for, or "
+            "with a limit a test can measure.")
+
+
+# A failure word that a success negates ("no errors", "without conflicts").
+_NO_FAILURE_RE = re.compile(
+    r"\b(?:no|without|zero|0)\s+(?:errors?|failures?|conflicts?|faults?"
+    r"|defects?|duplicates?|problems?)\b", re.I)
+_STEP_RE = re.compile(r"\b(?:Given|When|Then)\b", re.I)
+
+
+def _stepless_question(body):  # implements: REQ-CLARIFY-956
+    """The one question about labelled cases with no Given, When or Then."""
+    bare = [b["label"] for b in _acc_blocks(body)
+            if b["label"] and not _STEP_RE.search(b["text"])]
+    if not bare:
+        return []
+    return [_clarify_item(
+        "case-without-steps", "advisory", "Cases", "",
+        "What input, action and result do these cases describe: {}? They "
+        "hold no Given, When or Then.".format(", ".join(bare)),
+        "Write the input after Given, the action after When and the "
+        "result after Then.")]
 
 
 def _clause_questions(clauses):
@@ -173,13 +217,8 @@ def _clause_questions(clauses):
         h = next((x for x in _hedge_re().finditer(low) if x.group(1)),
                  None)
         if h:
-            out.append(_clarify_item(
-                "vague-term", "advisory", where, c,
-                'What is the measurable threshold behind "{}"?'
-                .format(h.group(1)),
-                "Replace it with a number and a unit, or with the "
-                "observable "
-                "condition it stands for."))
+            out.append(_clarify_item("vague-term", "advisory", where, c,
+                                     *_hedge_ask(h.group(1))))
         # the subject only: "the system placeholder" mid-clause is a noun,
         # and "The System Map" a name
         if re.match(r"(?:[Ii]t|[Tt]he system) [a-z]", c):
@@ -294,7 +333,7 @@ def _clarify_questions(rid, r, reqs=None, domain=None):
     body = r["body"]
     clauses = _from_any(_bullets, body, CONTRACT_LABELS)
     cases = " ".join(_case_texts(body))
-    cases_low = cases.lower()
+    cases_low = _NO_FAILURE_RE.sub(" ", cases.lower())
     n_cases = _count_ac(body)
     out = []
 
@@ -312,6 +351,7 @@ def _clarify_questions(rid, r, reqs=None, domain=None):
             "What observable behaviour proves this requirement holds? "
             "No labelled case is present.",
             "Add `CASE-1` with Given / When / Then, one per clause."))
+    out.extend(_stepless_question(body))
 
     out.extend(_clause_questions(clauses))
     if n_cases and r["meta"].get("layer") != "need":
@@ -350,12 +390,15 @@ def _clarify_questions(rid, r, reqs=None, domain=None):
 def cmd_clarify(reqs, cap_id, as_json=False):
     # implements: ARCH-CLARIFY-062  # implements: REQ-CLARIFY-957
     """Print the open questions for one requirement (or the whole
-    corpus's blocking ones when no id is given). Advisory: always exit
-    0, writes nothing, and is never a gate rule -- an unanswered
-    question is a conversation, not a build failure."""
+    corpus's blocking ones when no id is given). Advisory: exit 0
+    unless the id is unknown, writes nothing, and is never a gate rule --
+    an unanswered question is a conversation, not a build failure."""
     if cap_id and cap_id not in reqs:
-        print("no requirement with id {} (expected requirements/{}.md)"
-              .format(cap_id, cap_id))
+        msg = "no requirement with id {} (expected requirements/{}.md)".format(
+            cap_id, cap_id)
+        print(json.dumps({"engine_version": MAP_ENGINE_VERSION, "id": cap_id,
+                          "error": msg, "requirements": []})
+              if as_json else msg)
         return 1
     ids = [cap_id] if cap_id else sorted(reqs)
     items = []

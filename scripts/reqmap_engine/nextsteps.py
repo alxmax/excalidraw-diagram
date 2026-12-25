@@ -5,11 +5,13 @@ bare `reqmap.py`. It reads what the bare gate, the map check and the risk
 buckets already find: no rule of its own, and it never writes.
 """
 import io
+import os
 from contextlib import redirect_stderr, redirect_stdout
 
 from .gate import GateMode, cmd_check
 from .mapcmd import cmd_map
 from .model import GateResult
+from .parse import load_requirements
 from .risk import pending_buckets
 
 LIMIT = 3
@@ -34,6 +36,27 @@ def workspace_flags(argv):  # implements: REQ-NEXT-1163
         elif tok == "--cache":
             out.append(tok)
     return "".join(" " + t for t in out)
+
+
+def nearby_corpora(root, depth=2, most=2):  # implements: REQ-CMDREGISTRY-1169
+    """The directories up to `depth` levels under `root` whose `requirements/`
+    holds one, largest corpus first: what a gate in the wrong place missed."""
+    found, level = [], [root or "."]
+    for step in range(depth + 1):
+        below = []
+        for base in level:
+            n = len(load_requirements(os.path.join(base, "requirements")))
+            if n:
+                found.append((-n, os.path.normpath(base).replace(os.sep, "/")))
+            try:
+                names = sorted(os.listdir(base)) if step < depth else []
+            except OSError:
+                continue
+            below += [os.path.join(base, d) for d in names
+                      if not d.startswith(".") and d != "node_modules"
+                      and os.path.isdir(os.path.join(base, d))]
+        level = below
+    return [d for _n, d in sorted(found)[:most]]
 
 
 def _gate_findings(ws):

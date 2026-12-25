@@ -283,7 +283,7 @@ def load_targets(reqs_dir):
         clean_lanes = [s.strip() for s in lanes
                        if isinstance(s, str) and s.strip()]
         if clean_lanes:
-            out["lanes"] = clean_lanes
+            out["lanes"] = list(dict.fromkeys(clean_lanes))
 
     bars = raw.get("bars")
     if isinstance(bars, list):

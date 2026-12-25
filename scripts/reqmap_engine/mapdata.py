@@ -238,6 +238,23 @@ def _absorb_roadmap_line(stripped, items, seen_item, section_date):
     return section_date
 
 
+_ROADMAP_ITEM_RE = re.compile(r"^-\s+\[([ xX])\]\s+(.+)$")
+
+
+def _lost_roadmap_headings(root):  # implements: REQ-ROADMAP-998
+    """[(heading, item count)] for each `## ` heading of ROADMAP.md that is
+    no horizon and holds items, which the parser therefore skips."""
+    head, lost = None, {}
+    for line in (_roadmap_text(root) or "").splitlines():
+        s = line.strip()
+        if s.startswith("## "):
+            name = s[3:].strip()
+            head = None if name.lower() in ROADMAP_HORIZONS else name
+        elif head and _ROADMAP_ITEM_RE.match(s):
+            lost[head] = lost.get(head, 0) + 1
+    return list(lost.items())
+
+
 def _parse_roadmap_from_text(text):
     # implements: ARCH-ROADMAP-038  # implements: REQ-ROADMAP-998
     """ROADMAP.md content -> list of {name, horizon, req, unpark, done}.
@@ -272,7 +289,7 @@ def _parse_roadmap_from_text(text):
             # a category inside a horizon, never an item's prose
             category, seen_item = stripped[4:].strip(), False
             continue
-        m = re.match(r"^-\s+\[([ xX])\]\s+(.+)$", stripped)
+        m = _ROADMAP_ITEM_RE.match(stripped)
         if not m:
             if horizon:
                 section_date = _absorb_roadmap_line(
@@ -294,7 +311,14 @@ def _parse_roadmap_from_text(text):
 
 def _read_roadmap(root):
     # implements: ARCH-ROADMAP-038  # implements: REQ-ROADMAP-998
-    """Parsed ROADMAP.md items, or None when the file is absent in
+    """Parsed ROADMAP.md items, or None when there is no such file."""
+    text = _roadmap_text(root)
+    return None if text is None else _parse_roadmap_from_text(text)
+
+
+def _roadmap_text(root):
+    # implements: ARCH-ROADMAP-038  # implements: REQ-ROADMAP-998
+    """ROADMAP.md's text, or None when the file is absent in
     either the root or its parent (the `plugin-full/` dogfood layout
     `_roadmap_signals` already handles)."""
     for base in dict.fromkeys([root, os.path.dirname(os.path.abspath(root))]):
@@ -303,7 +327,7 @@ def _read_roadmap(root):
             continue
         try:
             with open(path, encoding="utf-8") as f:
-                return _parse_roadmap_from_text(f.read())
+                return f.read()
         except OSError:
             return None
     return None
@@ -339,10 +363,10 @@ def _roadmap_plan_problems(root, reqs):
     can name a change that was never made and read identically to one
     that was. These two say only what the file
     itself already promises."""
-    items = _read_roadmap(root)
-    if not items:
-        return []
-    lines = []
+    items = _read_roadmap(root) or []
+    lines = ["ROADMAP.md heading `## {}` is not Now, Next, Later or Not now - "
+             "its {} item(s) are not read".format(head, n)
+             for head, n in _lost_roadmap_headings(root)]
     missing, parked = _roadmap_plan_gaps(items, reqs)
     dangling = sorted({it["req"] for it in missing})
     if dangling:

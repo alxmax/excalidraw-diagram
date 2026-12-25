@@ -8,6 +8,7 @@ from . import ENGINE_DIR
 from .draft import cmd_extract
 from .mapdata import _roadmap_signals
 from .gate import cmd_check
+from .git import _git
 from .mapcmd import cmd_map
 from .mcpconfig import seed_mcp_files
 from .versions import version_files
@@ -259,30 +260,39 @@ def _reqmapignore_seed(code_root, reqs_dir):
             "scripts/reqmap_engine/**\n")
 
 
-def _ignore_rendered_map(code_root, reqs_dir):
+def _ignore_generated_map(code_root, reqs_dir):
     # implements: ARCH-INIT-012  # implements: REQ-INIT-860
-    """Add the rendered viewer `_map.html` to `.gitignore`, once. It is
-    regenerated from `_map.json` on every `sync` (ADR-0034), so a
-    committed copy only rewrites itself and conflicts on every parallel
-    branch. Appends; never rewrites a line already there. Returns True
-    when it added the entry."""
-    entry = os.path.relpath(os.path.join(reqs_dir, "_map.html"),
-                            code_root).replace(os.sep, "/")
+    # implements: REQ-MAPUNTRACKED-1175
+    """Add the map files to `.gitignore`, once. Every `sync` rebuilds them
+    (ADR-0034, ADR-0111), so a committed copy only rewrites itself and
+    conflicts on every parallel branch. A file git already tracks is left
+    out: that repository chose to commit it. Appends; never rewrites a
+    line already there. Returns the entries it added."""
+    entries = [os.path.relpath(os.path.join(reqs_dir, name),
+                               code_root).replace(os.sep, "/")
+               for name in ("_map.html", "_map.json", "_map.md")
+               if _git(["ls-files", "--error-unmatch", "--", name],
+                       cwd=reqs_dir) is None]
+    if not entries:
+        return []
     path = os.path.join(code_root, ".gitignore")
     text = ""
     if os.path.exists(path):
         with open(path, encoding="utf-8", errors="surrogateescape") as f:
             text = f.read()
     if "\0" in text or text.startswith(("\udcff\udcfe", "\udcfe\udcff")):
-        print("note: .gitignore is UTF-16, left as it is - add " + entry)
-        return False
-    if {entry, "/" + entry} & {ln.strip() for ln in text.splitlines()}:
-        return False
+        print("note: .gitignore is UTF-16, left as it is - add "
+              + ", ".join(entries))
+        return []
+    there = {ln.strip().lstrip("/") for ln in text.splitlines()}
+    entries = [entry for entry in entries if entry not in there]
+    if not entries:
+        return []
     with open(path, "a", encoding="utf-8") as f:
         f.write(("\n" if text and not text.endswith("\n") else "")
-                + "# Rebuilt by reqmap sync from _map.json; never "
-                "committed.\n" + entry + "\n")
-    return True
+                + "# Rebuilt by every reqmap sync; never committed.\n"
+                + "\n".join(entries) + "\n")
+    return entries
 
 
 def _seed_plan_files(code_root, reqs_dir, created):
@@ -386,8 +396,7 @@ def _print_assistant_block(code_root):
 
 def _wipe_flags(wipe, dry_run, apply_it):
     # implements: REQ-INIT-1161
-    """None when the wipe flags agree, else exit 2 after saying why. A bare
-    `--wipe` still wipes, and says on stderr that v9.0.0 makes it a preview."""
+    """None when the wipe flags agree, else exit 2 after saying why."""
     if (dry_run or apply_it) and not wipe:
         print("usage: reqmap init --wipe [--dry-run | --apply] "
               "(--dry-run and --apply act on a wipe and need --wipe)")
@@ -395,9 +404,6 @@ def _wipe_flags(wipe, dry_run, apply_it):
     if dry_run and apply_it:
         print("usage: reqmap init --wipe [--dry-run | --apply] (one of the two)")
         return 2
-    if wipe and not dry_run and not apply_it:
-        print("note: from v9.0.0 `init --wipe` alone only previews; pass "
-              "`--apply` to keep deleting.", file=sys.stderr)
     return None
 
 
@@ -407,20 +413,24 @@ def cmd_init(reqs_dir, code_root, wipe=False, no_site=False, minimal=False,
     """First-use bootstrap for a fresh repo: create requirements/, seed
     a minimal .reqmapignore (idempotent — never clobbers an existing
     one), draft requirements from existing code, build the lock + map,
-    then print guided next steps. Pass wipe=True (--wipe flag) for a
-    hard reset: all non-generated requirement files are deleted and
-    membership tags stripped from source before re-extracting. With
-    dry_run (--wipe --dry-run) it lists what the wipe would change and
-    stops before writing anything, scaffolding included; apply_it
-    (--wipe --apply) is the spelling that still deletes after v9.0.0."""
+    then print guided next steps. Pass wipe=True with apply_it
+    (--wipe --apply) for a hard reset: all non-generated requirement
+    files are deleted and membership tags stripped from source before
+    re-extracting. A wipe without apply_it lists what it would change
+    and stops before writing anything, scaffolding included; it exits 1
+    unless dry_run asked for the preview."""
     bad_flags = _wipe_flags(wipe, dry_run, apply_it)
     if bad_flags is not None:
         return bad_flags
-    if dry_run:  # implements: REQ-INIT-1161
+    if wipe and not apply_it:  # implements: REQ-INIT-1161
         if not os.path.exists(os.path.join(code_root, ".reqmapignore")):
             print("note: no .reqmapignore yet. A real run seeds one before "
                   "wiping, so it may strip fewer files than listed here.")
-        return 1 if _wipe(reqs_dir, code_root, dry_run=True) else 0
+        failed = _wipe(reqs_dir, code_root, dry_run=True)
+        if not dry_run:
+            print("wipe: preview only, nothing was deleted. Pass `--apply` "
+                  "to delete.", file=sys.stderr)
+        return 0 if dry_run and not failed else 1
     created = []
     if not os.path.isdir(reqs_dir):
         os.makedirs(reqs_dir, exist_ok=True)
@@ -435,14 +445,14 @@ def cmd_init(reqs_dir, code_root, wipe=False, no_site=False, minimal=False,
         with open(ignore, "w", encoding="utf-8") as f:
             f.write(_reqmapignore_seed(code_root, reqs_dir))
         created.append(".reqmapignore")
-    if _ignore_rendered_map(code_root, reqs_dir):
-        created.append(".gitignore entry for _map.html")
+    if _ignore_generated_map(code_root, reqs_dir):
+        created.append(".gitignore entries for the map")
     release_notes = ([] if minimal else
                      _seed_plan_files(code_root, reqs_dir, created))
     if wipe and _wipe(reqs_dir, code_root):  # implements: REQ-INIT-1161
         print("wipe: stopped before re-extracting, so no draft is written "
               "over a half-wiped corpus. Fix the paths above and run "
-              "`init --wipe` again.")
+              "`init --wipe --apply` again.")
         return 1
     print("Bootstrapping draft requirements from existing code...\n")
     cmd_extract(Workspace(load_requirements(reqs_dir),

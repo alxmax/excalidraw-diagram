@@ -5,7 +5,9 @@ words that make one untestable, with the clause readers they share.
 import re
 
 from . import config as cfg
-from .sections import ACCEPTANCE_LABELS, CONTRACT_LABELS, _section_lines
+from .sections import (ACCEPTANCE_LABELS, CONTRACT_LABELS, _atomic_spans,
+                       _section_lines)
+from .text import _bullets
 
 # Closed list of vague QUALITY words that make a normative bullet
 # un-testable (IEEE 29148 "Unambiguous"). Deliberately excludes size
@@ -84,8 +86,11 @@ def _prose_lint(body, name):
     a ``` fence — are skipped so the linter never flags code or markup
     as unreadable. Fence state is tracked BEFORE heading detection, so a
     `## ` comment inside a fenced block is treated as code, not a section
-    boundary."""
+    boundary. In the atomic form the quoted statement IS the Contract, so
+    it is read once, under the current label."""
     out = []
+    if name in CONTRACT_LABELS and _atomic_spans(body):
+        return _bullets(body, name) if name == CONTRACT_LABELS[0] else []
     for s in _section_prose(body, name):
         if not s or s.startswith(("|", ">", "#")):
             continue
@@ -256,8 +261,9 @@ def _terms_lint(body):
     # modal dropped into a non-English clause. Same
     # one-finding-per-distinct-term shape as vague-term, above. Same
     # CONTRACT_LABELS iteration as vague-term, above, for the same reason.
+    # A story states a need in its reader's words, so its "must" binds nothing.
     seen_modal = set()
-    for name in CONTRACT_LABELS:
+    for name in () if _atomic_spans(body) else CONTRACT_LABELS:
         for ln in _prose_lint(body, name):
             bare = _bare(ln)
             for w in _WORD_RE.findall(bare):

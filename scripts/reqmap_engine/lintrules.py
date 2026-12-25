@@ -2,7 +2,7 @@
 oversize predicate and the thresholds they read.
 
 """
-import os
+import os, re
 
 from . import config as cfg
 from .acceptance import _acc_blocks
@@ -11,7 +11,7 @@ from .sections import (
     ACCEPTANCE_LABELS, CONTRACT_LABELS, _atomic_scenario_then_count,
     _atomic_spans, _atomic_story_bullets, _from_any, _has_any
 )
-from .text import _bullets, _is_label_line, _section_raw
+from .text import _bullets, _is_label_line, _section_raw, _TODO_LINE_RE
 
 
 def _oversize(rid, r, threshold=None):
@@ -67,6 +67,11 @@ LINT_ATOMIC_STORY_BULLETS_MAX = 3  # an atomic story quote may enumerate
                                # produced it (0 in / 12 out).
 
 
+# A step whose whole text is the placeholder; `Given a TODO comment` is prose.
+_TODO_STEP_RE = re.compile(
+    r"^\s*TODO\b(?!\.\w)|\b(?:Given|When|Then)\s+TODO\s*(?=$|When\b|Then\b|And\b)")
+
+
 def _count_ac(body):
     """Count acceptance criteria in the HOW — Acceptance section. Handles both
     bullet-list ACs (- ...) and labeled AC blocks (AC-N ...). Delegates to
@@ -100,7 +105,21 @@ def _sections_lint(body):
         findings.append({
             "severity": "warn", "check": "empty-section",
             "detail": "'## Cases' section present but has no criteria"})
-    return findings
+    return findings + _placeholder_lint(body)
+
+
+def _placeholder_lint(body):
+    # implements: ARCH-LINTCHECKS-025  # implements: REQ-LINT-1171
+    """A clause or case still holding the scaffold text it was created with:
+    the section is not empty, yet it says nothing."""
+    clauses = sum(bool(_TODO_LINE_RE.match(b.strip()))
+                  for b in _from_any(_bullets, body, CONTRACT_LABELS))
+    cases = sum(bool(_TODO_STEP_RE.search(b["text"])) for b in _acc_blocks(body))
+    return [{"severity": "warn", "check": "empty-section",
+             "detail": "'## {}' still holds {} unwritten TODO {}(s)".format(
+                 name, n, unit)}
+            for name, n, unit in (("Description", clauses, "clause"),
+                                  ("Cases", cases, "case")) if n]
 
 def _acceptance_lint(body, r, rid):
     # implements: ARCH-LINTCHECKS-025  # implements: REQ-LINT-863

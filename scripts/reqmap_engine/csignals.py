@@ -39,6 +39,7 @@ def c_signals(src):  # implements: REQ-EXTRACT-1142
     if spans is None:
         return None
     lines = mask_c(src).split("\n")
+    raw = src.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     out = []
     for _lead, first, last, _name in spans:
         body = range(first, min(last, len(lines)) + 1)
@@ -55,6 +56,9 @@ def c_signals(src):  # implements: REQ-EXTRACT-1142
             if _EXIT_RE.search(text) and not _GUARD_RE.search(prev):
                 nxt = next((k for k in range(n + 1, last + 1)
                             if lines[k - 1].strip()), None)
-                if nxt and not _NOT_DEAD_RE.match(lines[nxt - 1]):
+                # an `#else` or `#endif` between the two: another build's line
+                split = nxt and any(x.lstrip().startswith("#")
+                                    for x in raw[n:nxt - 1])
+                if nxt and not split and not _NOT_DEAD_RE.match(lines[nxt - 1]):
                     out.append((nxt, "dead"))
     return out

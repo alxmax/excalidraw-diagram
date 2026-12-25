@@ -34,7 +34,7 @@ def _since_changed_files(ref, code_root, previous=None, reqs_dir=None):
     to keep a removed file's requirements in scope even after its last
     tag disappears. None asks the caller for a genuine full scan."""
     import fnmatch
-    from .watch import _commit
+    from .git import _commit
     from .scan import load_ignore
     from .revisions import _blob_texts
     from .tags import _is_code_file, _scan_file_tags
@@ -62,7 +62,7 @@ def _since_changed_files(ref, code_root, previous=None, reqs_dir=None):
             continue
         if set(rel.split("/")[:-1]).intersection((".git", "node_modules", "__pycache__")):
             continue
-        if any(fnmatch.fnmatch(rel, pattern) for pattern in ignore):
+        if any(fnmatch.fnmatchcase(rel, pattern) for pattern in ignore):
             continue
         if "\n" in rel or "\r" in rel:
             return None
@@ -139,8 +139,6 @@ def _build_json_text(data, compact=None, stamped=False):
         payload["planning"] = data["planning"]
     if data.get("trace"):                       # implements: REQ-MAP-1144
         payload["trace"] = data["trace"]
-    if data.get("audit"):                       # implements: REQ-AUDITRUN-1108
-        payload["audit"] = data["audit"]
     if data.get("bugs"):                        # implements: REQ-BUGS-1117
         payload["bugs"] = data["bugs"]
     for key in ("bugs_fixed", "bug_format"):    # implements: REQ-BUGS-1129

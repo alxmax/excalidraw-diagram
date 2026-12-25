@@ -102,6 +102,11 @@ def cited_refs(text):
     return {"paths": paths, "symbols": symbols}
 
 
+def _plain(cited):  # implements: REQ-PLANDRIFT-1002
+    """`cited` with `/` separators and no leading `./` or `../`."""
+    return re.sub(r"^(?:\.{1,2}/)+", "", cited.replace("\\", "/")).strip("/")
+
+
 def _resolves(cited, known):
     # implements: REQ-PLANDRIFT-1002
     """The real repo-relative path a cited one names, or None.
@@ -113,7 +118,7 @@ def _resolves(cited, known):
     wrong, because the module differs. Matching on whole SEGMENTS is
     what separates them; a plain `endswith` would call `errors.py` a
     match for `my_errors.py` and quietly rehabilitate real typos."""
-    want = cited.replace("\\", "/").strip("/")
+    want = _plain(cited)
     if want in known:
         return want
     tail = want.split("/")
@@ -144,7 +149,7 @@ def _is_new_ground(cited, known):
     basename gone, parent dir there -> the file moved or was deleted  (report)
     neither                         -> nothing like it exists yet     (silent)
     """
-    want = cited.replace("\\", "/").strip("/")
+    want = _plain(cited)
     base = want.rsplit("/", 1)[-1]
     if any(real.rsplit("/", 1)[-1] == base for real in known):
         return False

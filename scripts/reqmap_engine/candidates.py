@@ -1,6 +1,6 @@
 """`plan`: read-only capability-extraction plan from file facts (Python, JS,
 Markdown)."""
-import ast, fnmatch, json, os, re
+import ast, json, os, re
 
 from . import MAP_ENGINE_VERSION, config as cfg
 from .model import _as_list
@@ -106,31 +106,6 @@ def _js_facts(src):
     return facts
 
 
-def _md_facts(src):  # implements: ARCH-CANDIDATES-009
-    """Best-effort capability facts from a Markdown prompt/spec file (no
-    parser): the first H1 (`# `) is the title, the first blockquote (`>`)
-    AFTER that H1 is the intent, and each `## ` H2 heading is a
-    structural-signature line.
-    Free prose is never hashed — these facts only seed a human-authored
-    requirement (Stage 2); the binding hash anchors on the authored
-    Contract+Acceptance, like any code requirement."""
-    facts = {"signatures": [], "docstrings": {}, "imports": []}
-    title, intent, after_h1 = None, None, False
-    for line in src.splitlines():
-        s = line.strip()
-        if title is None and s.startswith("# "):
-            title = s[2:].strip(); after_h1 = True; continue
-        if after_h1 and intent is None and s.startswith(">"):
-            intent = s.lstrip(">").strip()
-        if s.startswith("## "):
-            facts["signatures"].append("## " + s[3:].strip())
-    if title:
-        facts["docstrings"]["title"] = title[:200]
-    if intent:
-        facts["docstrings"]["module"] = intent[:200]
-    return facts
-
-
 def _file_facts(path, rel):
     # implements: ARCH-CANDIDATES-009  # implements: REQ-CANDIDATES-826
     src, _problem = read_source_text(path)
@@ -141,8 +116,6 @@ def _file_facts(path, rel):
         return {"signatures": [], "docstrings": {}, "imports": [], "loc": 0}
     if rel.endswith(".py"):
         facts = _py_facts(src)
-    elif rel.endswith(".md"):
-        facts = _md_facts(src)
     elif rel.endswith(CANDIDATE_EXTS):
         facts = _js_facts(src)
     # a candidate the engine has no parser for: still listed, facts empty
@@ -184,23 +157,15 @@ def _mint_cap_id(rel):
     return (slug or "MOD") + "-001"
 
 
-def _collect_files(code_root, reqs_dir, md_globs=None):
+def _collect_files(code_root, reqs_dir):
     # implements: ARCH-CANDIDATES-009  # implements: REQ-CANDIDATES-826
     """Sorted rel paths of candidate source files, honoring _prune_dirs (noise +
-    the SSOT dir) and .reqmapignore — the same exclusions scan_members uses.
-
-    `md_globs` is the opt-in, scope-bounding allowlist for non-code discovery: a
-    `.md` file is included ONLY when it matches one of these globs (and is not
-    ignored). Empty/None -> no `.md` is ever collected (behavior unchanged). The
-    presence of a glob IS the opt-in; there is no separate on/off flag."""
-    md_globs = md_globs or []
+    the SSOT dir) and .reqmapignore — the same exclusions scan_members uses. No
+    prose file is ever collected."""
     out = []
     for fp, rel in _walk_files(code_root, reqs_dir):
         fn = os.path.basename(fp)
         if _is_code_file(fn) and not fn.endswith(PROSE_EXTS):
-            out.append(rel)
-        elif fn.endswith(".md") and any(
-                fnmatch.fnmatch(rel, g) for g in md_globs):
             out.append(rel)
     return out
 
@@ -329,7 +294,7 @@ def _annotate_fanin(cands):
         )
 
 
-def _annotate_pyramid(cands):
+def _annotate_pyramid(cands, code_root):
     # implements: ARCH-CANDIDATES-009  # implements: REQ-PLANLEVEL-1006
     # implements: REQ-PLANDRAFTID-1010
     """Mutate cands in place with the rung and architecture parent `init` would
@@ -341,16 +306,18 @@ def _annotate_pyramid(cands):
     every file first. A candidate that is already linked in code is not drafted,
     so it gets no rung — stating one would describe a write that will not
     happen."""
-    dirs = set()
+    dirs, first_of = set(), {}
     for c in cands:
-        drafted = not c["existing_req"]
-        c["level"] = "code" if drafted else None
-        if drafted:
-            dirs.update(
-                os.path.dirname(f).replace(os.sep, "/") for f in c["files"])
+        # `init` drafts no test file (REQ-INITTAG-1008)
+        code = [] if c["existing_req"] else [
+            f for f in c["files"]
+            if not _is_test_path(f, os.path.join(code_root, f))]
+        c["level"] = "code" if code else None
+        first_of[c["suggested_id"]] = code[0] if code else None
+        dirs.update(os.path.dirname(f).replace(os.sep, "/") for f in code)
     id_of = _assign_arch_ids(dirs)
     for c in cands:
-        first = c["files"][0] if (c["level"] and c["files"]) else None
+        first = first_of[c["suggested_id"]]
         c["arch_id"] = (
             id_of[os.path.dirname(first).replace(os.sep, "/")]
             if first else None
@@ -369,17 +336,14 @@ def _annotate_pyramid(cands):
            "system": SYS_PLACEHOLDER_ID if arch else None}
 
 
-def cmd_candidates(ws, out, md_globs=None):
+def cmd_candidates(ws):
     # implements: ARCH-CANDIDATES-009  # implements: REQ-CANDIDATES-826
     """Emit a deterministic JSON capability-extraction plan and write NO .md.
     Grouping: authoritative `requirements/_capmap.json` when present, else one
-    candidate per file (the Stage-2 agent merges/splits using judgment).
-    `md_globs` opts non-code `.md` files (prompts, specs) into discovery —
-    advisory only, never auto-written; a human authors + confirms each
-    into the SSOT."""
+    candidate per file (the Stage-2 agent merges/splits using judgment)."""
     reqs = ws.reqs
     members, reqs_dir, code_root = ws.members, ws.reqs_dir, ws.code_root
-    files = _collect_files(code_root, reqs_dir, md_globs)
+    files = _collect_files(code_root, reqs_dir)
     facts_by_file = {rel: _file_facts(os.path.join(code_root, rel), rel)
                      for rel in files}
 
@@ -401,7 +365,7 @@ def cmd_candidates(ws, out, md_globs=None):
              "test_by_stem": test_by_stem}
     cands = _build_candidates(groups, facts_by_file, index, tagged, code_root)
     _annotate_fanin(cands)
-    pyramid = _annotate_pyramid(cands)
+    pyramid = _annotate_pyramid(cands, code_root)
 
     authored = sum(1 for c in cands if c["existing_req"])
     plan = {
@@ -425,13 +389,7 @@ def cmd_candidates(ws, out, md_globs=None):
                      if c["suggested_layer"] == "bus"),
         "candidates": cands,
     }
-    text = json.dumps(plan, indent=2, ensure_ascii=False)
-    if out and out != "-":
-        with open(out, "w", encoding="utf-8") as f:
-            f.write(text)
-        print("wrote {} ({} candidates)".format(out, len(cands)))
-    else:
-        print(text)
+    print(json.dumps(plan, indent=2, ensure_ascii=False))
     return 0
 
 
