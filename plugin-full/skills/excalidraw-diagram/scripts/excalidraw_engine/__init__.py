@@ -24,6 +24,7 @@ the examples and every generated stub use; this package is how it is organised.
     svg         the scene as a standalone SVG: scene_svg(), render_svg()
     discover    discover_stub()
     spec        scene_from_spec() / scene_from_json()
+    split       where to cut a graph past the node budget
     rebuild     rebuild(): make a diagram again from its recipe
     cli         the command line
     selftest    the no-argument smoke run

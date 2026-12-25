@@ -93,7 +93,7 @@ def vacuous_tests(code_root, ac_cover):  # implements: REQ-TESTGAPS-1146
             out += cpp_vacuous(code_root, fp, by_file[fp])
             continue
         try:
-            with open(os.path.join(code_root, fp), encoding="utf-8") as fh:
+            with open(os.path.join(code_root, fp), encoding="utf-8-sig") as fh:
                 tree = ast.parse(fh.read())
         except (OSError, SyntaxError, ValueError):
             continue

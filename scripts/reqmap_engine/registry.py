@@ -1,7 +1,9 @@
 import json, os, re
 
 from . import ENGINE_DIR
-from .commands import COMMANDS, COMMAND_GROUPS
+from .commands import (
+    BUG_HEADING, COMMAND_GROUPS, COMMANDS, split_bug_flags
+)
 
 
 def _cli_choices():  # implements: REQ-CMDREGISTRY-834
@@ -77,7 +79,11 @@ def _generate_command_table():  # implements: REQ-CMDREGISTRY-834
     for name, spec in COMMANDS.items():
         if spec.get("internal"):
             continue
-        flags = ", ".join("`" + p["flag"] + "`" for p in spec["params"]) or "—"
+        own, bugs = (", ".join("`" + p["flag"] + "`" for p in part)
+                     for part in split_bug_flags(name))
+        flags = own or "—"
+        if bugs:  # implements: REQ-CMDREGISTRY-1169
+            flags += "; {}: {}".format(BUG_HEADING, bugs)
         rows.append("| `{}` | {} | {} |".format(name, spec["summary"], flags))
     return "\n".join(rows)
 

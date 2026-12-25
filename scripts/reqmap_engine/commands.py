@@ -10,7 +10,7 @@ command (data only).
 # The parser, tool_definition.json and the command table derive from it.
 # ---------------------------------------------------------------------------
 # implements: ARCH-CMDREGISTRY-033  # implements: REQ-NEWGONE-1034
-# implements: REQ-SURFACE-1095
+# implements: REQ-SURFACE-1095  # implements: ARCH-ADOPT-075
 COMMANDS = {
     "init": {
         "summary": (
@@ -19,10 +19,7 @@ COMMANDS = {
             "the lock and map, and print guided next steps. Idempotent — safe "
             "to re-run; never clobbers an existing .reqmapignore. --plan emits "
             "the extraction plan as JSON and writes no requirement files, for "
-            "looking before authoring. --watch REF prints draft suggestions "
-            "for code files changed since REF, and the commit subjects in "
-            "between, and writes nothing. --propose TEXT prints one "
-            "requirement draft for a person to confirm, and writes nothing. "
+            "looking before authoring. "
        
         ),
         "arg": None,
@@ -32,14 +29,6 @@ COMMANDS = {
              "type": "bool",
              "help": "Emit the extraction plan as JSON instead of writing "
                      "requirement files."},
-            {"name": "out", "flag": "--out", "consumer": "none recorded",
-             "type": "str",
-             "help": "With --plan: write the plan JSON here ('-' or omitted "
-                     "= stdout)."},
-            {"name": "md_glob", "flag": "--md-glob",
-             "consumer": "none recorded", "type": "str",
-             "help": "With --plan: also scan these non-code globs for "
-                     "capabilities (repeatable)."},
             {"name": "wipe", "flag": "--wipe", "consumer": "none recorded",
              "type": "bool",
              "help": "Hard-reset: delete all non-generated requirements and "
@@ -52,9 +41,8 @@ COMMANDS = {
                      "stop. Writes nothing, scaffolding included."},
             {"name": "do_apply", "flag": "--apply",
              "consumer": "docs/commands.md", "type": "bool",
-             "help": "With --wipe: perform the wipe. Through v8.x a bare "
-                     "--wipe does the same and warns; from v9.0.0 a bare "
-                     "--wipe only previews."},
+             "help": "With --wipe: perform the wipe. A bare --wipe "
+                     "previews it and exits 1."},
             {"name": "minimal", "flag": "--minimal", "type": "bool",
              "consumer": "docs/commands.md",
              "help": "Skip planning, release, MCP and site scaffolding."},
@@ -65,28 +53,6 @@ COMMANDS = {
              "type": "bool",
              "help": "Skip the final site step (scaffolding "
                      "docs/architecture.html)."},
-            {"name": "watch", "flag": "--watch",
-             "consumer": [
-                 "docs/commands.md",
-                 "docs/stability.md",
-             ],
-             "type": "str",
-             "help": "Print draft suggestions for code files changed since "
-                     "this git ref, and the commit subjects in between. "
-                     "Writes nothing and exits 0."},
-            {"name": "propose", "flag": "--propose",
-             "consumer": [
-                 "docs/commands.md",
-                 "docs/stability.md",
-             ],
-             "type": "str",
-             "help": "Print one requirement draft from this description. "
-                     "status stays draft. Writes nothing."},
-            {"name": "propose_files", "flag": "--propose-files",
-             "consumer": "docs/commands.md",
-             "type": "str",
-             "help": "With --propose: comma-separated paths the draft is "
-                     "about."},
         ],
     },
     "gate": {
@@ -150,11 +116,8 @@ COMMANDS = {
              ],
              "type": "bool",
              "help": "With --risk: report membership-tag coverage per "
-                     "directory."},
-            {"name": "as_badge", "flag": "--badge", "consumer": "none recorded",
-             "type": "bool",
-             "help": "With --risk: print the coherence score as a badge "
-                     "string."},
+                     "directory; with --since too, the new public Python "
+                     "functions no requirement names."},
             {"name": "strict", "flag": "--strict",
              "consumer": [
                  "plugin-full/skills/requirement-manager/SKILL.md",
@@ -171,7 +134,8 @@ COMMANDS = {
             {"name": "since", "flag": "--since",
              "consumer": "plugin-full/scripts/reqmap_engine/mcp.py", "type": "str",
              "help": "Scope the gate to requirements whose member files "
-                     "changed since this git ref (e.g. 'main', 'HEAD~1')."},
+                     "changed since this git ref (e.g. 'main', 'HEAD~1'), and "
+                     "list the confirmed ones whose code changed."},
             {"name": "no_lint", "flag": "--no-lint",
              "consumer": "check/action.yml", "type": "bool",
              "help": "Skip the requirement readability check."},
@@ -193,10 +157,7 @@ COMMANDS = {
             "gate's: --search ranks requirements by relevance, --dupes ranks "
             "overlapping contracts, --design reviews the code against the OOP "
             "pillars, --review emits the machine-readable review plan, --bugs "
-            "lists the known bugs by module, --mutation scores one "
-            "requirement's traced tests against small changes to its code. "
-            "--mutation is the one mode that runs tests, in a temporary "
-            "copy of the repository. Exactly one mode per call. Since v8.0.0, "
+            "lists the known bugs by module. Exactly one mode per call. Since v8.0.0, "
             "`gate` refuses "
             "these flags and names `ask`. "
         ),
@@ -252,24 +213,6 @@ COMMANDS = {
             {"name": "prio", "flag": "--prio",
              "consumer": "docs/commands.md", "type": "str",
              "help": "With --bugs: only these priorities, as P1 or P0,P1."},
-            {"name": "mode_mutation", "flag": "--mutation",
-             "consumer": "none recorded", "type": "str",
-             "help": "Report-only mutation testing for one requirement: "
-                     "changes its def-level Python members one at a time "
-                     "and RUNS its traced unittest tests against each "
-                     "change. Every change is written to a temporary copy "
-                     "of the git-tracked files, never to the working tree. "
-                     "Prints killed, survived and timeout counts, the score "
-                     "and each survivor as file:line:operator. Takes --max "
-                     "and --json. Always exits 0."},
-            {"name": "max", "flag": "--max", "consumer": "none recorded",
-             "type": "int",
-             "help": "With --mutation: run at most this many mutants "
-                     "(default 60)."},
-            {"name": "mode_i18n", "flag": "--i18n", "consumer": "none recorded",
-             "type": "bool",
-             "help": "Removed in v8.2.0 (ADR-0047): accepted and ignored, "
-                     "refused from v9.0.0."},
             {"name": "top", "flag": "--top",
              "consumer": "plugin-full/scripts/reqmap_engine/mcp.py", "type": "int",
              "help": "With --search or --dupes: how many results to print."},
@@ -287,19 +230,13 @@ COMMANDS = {
             "The write path. Rescan code members, advance the drift baseline, "
             "and regenerate the map, the findings file and the generated "
             "integration artifacts in one step. Run after editing requirement "
-            "files or tagging new code members. --accept-drift is required "
-            "when a confirmed or implemented contract changed. "
+            "files or tagging new code members. A confirmed or implemented "
+            "contract that changed goes back to draft unless --accept-drift "
+            "is given. "
        
         ),
         "arg": None,
         "params": [
-            {"name": "mode_retire", "flag": "--retire",
-             "consumer": "none recorded", "type": "list",
-             "help": "Take these requirements out of service instead of "
-                     "confirming them. Accepts one id or many; a batch "
-                     "retires in an order computed from the graph, under one "
-                     "working-tree check. Prints the blast radius; writes "
-                     "nothing without --apply."},
             {"name": "mode_release", "flag": "--release",
              "consumer": [
                  "docs/planning.md",
@@ -315,42 +252,24 @@ COMMANDS = {
                      "--apply. With --json it also reports the declared "
                      "version, whether its tag exists and its notes, which "
                      "is what a release workflow reads."},
-            {"name": "delete", "flag": "--delete", "consumer": "none recorded",
-             "type": "bool",
-             "help": "With --retire: also remove the block, its lock entries "
-                     "and its membership tags. Never a function body."},
             {"name": "do_apply", "flag": "--apply",
              "consumer": [
                  "docs/planning.md",
                  "plugin-full/scripts/reqmap_engine/mcp.py",
              ],
              "type": "bool",
-             "help": "With --retire or --release: actually write the change. "
+             "help": "With --release: actually write the change. "
                      "Without it, the run is a dry report."},
             {"name": "force", "flag": "--force", "consumer": "none recorded",
              "type": "bool",
-             "help": "With --retire: proceed even though dependents still "
-                     "point at this requirement, or the working tree is "
-                     "dirty. Dependents that are already deprecated, and "
-                     "those retired in the same call, never block."},
-            {"name": "findings", "flag": "--findings",
-             "consumer": "none recorded", "type": "bool",
-             "help": "Also regenerate the aggregated open-questions file."},
+             "help": "With --bug: add the bug even though its module already "
+                     "holds one with a title like it."},
             {"name": "history", "flag": "--history",
              "consumer": "docs/commands.md", "type": "bool",
              "help": "Also put every requirement's contract revisions, read "
                      "from git, in _map.html, where the viewer shows them "
                      "under each requirement. Never in _map.json; a plain "
                      "sync does not walk git for them."},
-            {"name": "attach", "flag": "--attach",
-             "consumer": [
-                 "plugin-full/skills/requirement-manager/SKILL.md",
-                 "plugin-full/skills/requirement-manager/references/site.md",
-             ],
-             "type": "str",
-             "help": "HTML page to refresh the site's engine-owned regions "
-                     "in (scaffolds it if absent). Without it, `sync` "
-                     "refreshes docs/architecture.html when that exists."},
             {"name": "accept_drift", "flag": "--accept-drift",
              "consumer": [
                  "plugin-full/skills/requirement-manager/SKILL.md",
@@ -358,44 +277,19 @@ COMMANDS = {
              ],
              "type": "str",
              "help": "Explicitly advance the baseline when a confirmed or "
-                     "implemented contract changed. Required when those "
-                     "contracts differ from the lock; sync exits non-zero "
-                     "without it. Takes an optional reason, recorded in "
+                     "implemented contract changed, keeping its status. "
+                     "Pass it on the first sync after the edit: a sync "
+                     "without it sets the requirement back to draft. Takes "
+                     "an optional reason, recorded in "
                      "requirements/_driftlog.json so the waiver and its "
                      "justification land in the diff."},
-            {"name": "strict", "flag": "--strict", "consumer": "none recorded",
-             "type": "bool",
-             "help": "Promote drift and test-link integrity from warn to "
-                     "error."},
             {"name": "json", "flag": "--json",
              "consumer": [
                  "plugin-full/scripts/reqmap_engine/release.py",
                  "plugin-full/scripts/reqmap_engine/mcp.py",
              ],
              "type": "bool",
-             "help": "With --retire or --release: emit the plan as JSON."},
-            {"name": "audit_plan", "flag": "--audit-plan",
-             "consumer": "plugin-full/skills/requirement-manager/references/audit.md",
-             "type": "bool",
-             "help": "Write an audit plan to requirements/_audit.json instead "
-                     "of syncing: a ranked set and a seeded random set of "
-                     "confirmed requirements, and the decision bands. Written "
-                     "once; an existing file is never replaced (ADR-0076)."},
-            {"name": "ranked", "flag": "--ranked",
-             "consumer": "plugin-full/skills/requirement-manager/references/audit.md",
-             "type": "int",
-             "help": "With --audit-plan: how many requirements to rank by "
-                     "risk (default 25)."},
-            {"name": "audit_random", "flag": "--random",
-             "consumer": "plugin-full/skills/requirement-manager/references/audit.md",
-             "type": "int",
-             "help": "With --audit-plan: how many to draw at random from the "
-                     "rest (default 25)."},
-            {"name": "seed", "flag": "--seed",
-             "consumer": "plugin-full/skills/requirement-manager/references/audit.md",
-             "type": "int",
-             "help": "With --audit-plan: the seed of the random draw "
-                     "(default: today as YYYYMMDD)."},
+             "help": "With --release: emit the plan as JSON."},
             {"name": "mode_bug", "flag": "--bug",
              "consumer": "app/src/views/problems/BugsPanel.jsx", "type": "str",
              "help": "Add one bug to the module's file under "
@@ -464,7 +358,7 @@ COMMANDS = {
         "summary": (
             "Ask what a requirement has not answered yet: vague terms with no "
             "threshold, numbers with no unit, clauses "
-            "with no case, a missing failure path. Read-only, always exit 0, "
+            "with no case, a missing failure path. Read-only; exit 1 only for an unknown id; "
             "never a gate rule. --decompose is the write half of the same "
             "question: it splits a requirement into code-rung children along "
             "the bold group labels in its Description (--apply writes), or "
@@ -558,3 +452,21 @@ CORE_PATH = {"init": (), "gate": ("--full",), "sync": ()}
 # lists every flag (ADR-0102). Help only: no generated artifact reads it.
 EVERYDAY = {"init": ("--minimal",), "sync": ("--accept-drift",),
             "gate": ("--risk", "--show", "--full")}
+
+# The bug register's flags, set apart under one heading wherever every flag
+# is listed: they read or write a list of bugs and none of them syncs.
+BUG_HEADING = "bug register (does NOT sync)"
+BUG_FLAGS = {
+    "sync": ("--bug", "--force", "--module", "--prio", "--date", "--where", "--why",
+             "--source", "--fix", "--commit", "--version", "--note", "--new",
+             "--duplicate-of"),
+    "ask": ("--bugs", "--module", "--prio"),
+}
+
+
+def split_bug_flags(name):  # implements: REQ-CMDREGISTRY-1169
+    """(the verb's own flags, its bug-register flags), in registry order."""
+    apart = BUG_FLAGS.get(name, ())
+    params = COMMANDS[name]["params"]
+    return ([p for p in params if p["flag"] not in apart],
+            [p for p in params if p["flag"] in apart])

@@ -80,12 +80,21 @@ def _python_floor_error(version_info=None):
             % (MIN_PYTHON[0], MIN_PYTHON[1], major, minor,
                MIN_PYTHON[0], MIN_PYTHON[1]))
 
+class _Parser(argparse.ArgumentParser):  # implements: REQ-CMDREGISTRY-1169
+    """argparse, with a refusal short enough to read: its own usage line
+    listed all sixty-odd flags of the flat parser above the error."""
+
+    def error(self, message):
+        from reqmap_engine.usage import parse_error
+        self.exit(2, parse_error(message, sys.argv[1:]) + "\n")
+
+
 def _build_parser():  # implements: ARCH-CMDREGISTRY-033
     """The argument parser for every verb and flag, built from the command
     registry; flag registration lives in the `_add_*_flags` helpers below.
     Help is not its job: `reqmap_engine/usage.py` renders it from the
     registry before this parser runs."""
-    ap = argparse.ArgumentParser(prog="reqmap", add_help=False)
+    ap = _Parser(prog="reqmap", add_help=False)
     ap.add_argument("cmd", choices=_cli_choices())
     ap.add_argument("arg", nargs="?")
     _add_workspace_flags(ap)
@@ -103,13 +112,14 @@ def _dispatch_gate(a, ws, code_root, reqs_dir):
         from reqmap_engine.audit import cmd_audit
         return cmd_audit(ws, strict=a.strict, as_json=a.as_json)
     if a.mode_risk:
-        if a.as_badge:
-            return cmd_health(ws, False, True)
         if a.as_json:
-            return cmd_health(ws, True, False)
+            return cmd_health(ws, True)
         if a.untagged:
-            return cmd_coverage(ws, False)
-        cmd_health(ws, False, False, headline_only=True)
+            from reqmap_engine.since import print_new_functions
+            rc = cmd_coverage(ws, False)
+            print_new_functions(ws, a.since)
+            return rc
+        cmd_health(ws, False, headline_only=True)
         from reqmap_engine.nextsteps import workspace_flags
         return cmd_next(ws, a.show_all, flags=workspace_flags(sys.argv[1:]))
     if a.mode_show is not None:
@@ -133,10 +143,6 @@ def _dispatch_gate(a, ws, code_root, reqs_dir):
     # prints every readability warning, as `gate` did before v8.4.0.
     quiet = not getattr(a, "full", False)
     inputs = [("INPUT:config", m) for m in getattr(a, "config_problems", ())]
-    if os.path.isfile(os.path.join(reqs_dir, "_audit.json")):
-        # implements: REQ-AUDITRUN-1106 — loaded only while an audit runs
-        from reqmap_engine.auditrun import input_problems
-        inputs += [("INPUT:audit", m) for m in input_problems(reqs_dir)]
     if cfg.bugs_declared(reqs_dir):  # implements: REQ-BUGS-1118
         from reqmap_engine.bugs import input_problems as bug_problems
         inputs += [("INPUT:bugs", m) for m in bug_problems(code_root, reqs_dir)]
@@ -157,6 +163,9 @@ def _dispatch_gate(a, ws, code_root, reqs_dir):
             cmd_lint(ws, strict=True, quiet=quiet, findings=result)
         if not a.no_map_check:
             cmd_map(ws, code_root, True, findings=result)
+        if a.since and not any(f["rule"] == "RM000" for f in result):
+            from reqmap_engine.since import print_code_changed
+            print_code_changed(ws, a.since)
     if a.as_json:
         print(json.dumps(result.payload()))
         return result.exit_code
@@ -167,12 +176,37 @@ def _dispatch_gate(a, ws, code_root, reqs_dir):
     # readability sub-report's count. An auditor read that as the gate
     # under-reporting itself by 32. The sub-reports now say which check they
     # belong to, and this line is the verdict: nothing may print below it.
-    print("\ngate: {} — link sync + drift + test links{}{}{}.".format(
+    print("\n" + _verdict_line(a, rc, ws.reqs, reqs_dir, quiet))
+    return rc
+
+
+def _verdict_line(a, rc, reqs, reqs_dir, quiet):
+    # implements: REQ-CMDREGISTRY-1169  # implements: REQ-CMDREGISTRY-1174
+    """The gate's last line. A run that found no requirement and no error has
+    nothing to pass, so it names the path it read instead. One that found tags
+    but no requirement fails, and names where requirements are. The counts say how
+    much of the corpus the verdict holds the code to."""
+    if not rc and not reqs:
+        return ("gate: nothing checked — no requirements at {}. Check the "
+                "path, or run `reqmap.py init --minimal`.".format(reqs_dir))
+    if not reqs:
+        from reqmap_engine.nextsteps import nearby_corpora
+        found = nearby_corpora(a.root)
+        return ("gate: FAIL — no requirements at {}, so every tag dangles. "
+                "{}.".format(reqs_dir, (
+                    "Requirements found: " + "; ".join(
+                        "`gate --root {} --code {}`".format(d, a.code or a.root)
+                        for d in found)) if found else
+                    "Check the path, or pass --root or --reqs"))
+    held = [r["meta"].get("status") for r in reqs.values()]
+    return ("gate: {} — link sync + drift + test links{}{}; {} confirmed, "
+            "{} draft (text not enforced){}.").format(
         "PASS" if rc == 0 else "FAIL",
         "" if a.no_lint else ", readability",
         "" if a.no_map_check else ", map freshness",
-        "" if not quiet else " (advice: `gate --full`)"))
-    return rc
+        held.count("confirmed"), held.count("draft"),
+        "" if not quiet else " (advice: `gate --full`)")
+
 def _no_verb(argv):  # implements: REQ-NEXT-1163
     """True when every argument is a workspace flag or its value: the call
     that prints the Next block. Any other word still reaches the parser, so
@@ -187,30 +221,10 @@ def _no_verb(argv):  # implements: REQ-NEXT-1163
     return True
 
 
-def _removed_flag(flag):  # implements: REQ-CMDREGISTRY-1031
-    """One stderr line for a flag v8.2.0 removed with its capability (ADR-0047),
-    and exit 0: through v8.x the flag is accepted and ignored, as ADR-0037's
-    alias rule gave every earlier removal one release of warning; v9.0.0 refuses
-    it."""
-    print("note: `{}` was removed in v8.2.0 (ADR-0047) and did nothing; "
-          "v9.0.0 will refuse it.".format(flag), file=sys.stderr)
-    return 0
-
-
 def _dispatch_ask(a, ws):  # implements: REQ-CMDREGISTRY-1031
     """`ask`: the read-only questions that are not the verdict (ADR-0044).
     Returns the question's exit code; with no mode, a usage line and 2."""
     reqs, members, reqs_dir = ws.reqs, ws.members, ws.reqs_dir
-    if a.mode_i18n:
-        return _removed_flag("ask --i18n")
-    if a.mode_mutation is not None:  # implements: REQ-MUTATION-1160
-        if a.mode_bugs or a.mode_design or a.mode_dupes or \
-                a.mode_search is not None or a.mode_review is not None:
-            print("usage: reqmap ask --mutation ID [--max N] [--json] "
-                  "(exactly one mode per call)")
-            return 2
-        from reqmap_engine.mutation import cmd_mutation  # loaded on use only
-        return cmd_mutation(ws, a.mode_mutation, a.mutation_max, a.as_json)
     if a.mode_bugs:  # implements: REQ-BUGS-1120
         from reqmap_engine.bugs import cmd_bugs
         return cmd_bugs(ws.code_root, reqs_dir, a.module, a.prio, a.as_json)
@@ -229,33 +243,23 @@ def _dispatch_ask(a, ws):  # implements: REQ-CMDREGISTRY-1031
         # No id plans the whole corpus: what cmd_review and the review skill
         # always said.
         from reqmap_engine.review import cmd_review
-        return cmd_review(reqs, a.mode_review or None, reqs_dir)
+        return cmd_review(reqs, a.mode_review or None)
     if a.mode_dupes:
         return cmd_similar(reqs,
                            a.threshold if a.threshold is not None
                            else cfg.SIMILAR_THRESHOLD,
                            members, top=a.top, as_json=a.as_json)
     print("usage: reqmap ask --search QUERY | --dupes | --design | "
-          "--review [ID] | --bugs | --mutation ID")
+          "--review [ID] | --bugs")
     return 2
 def _sync_write_mode(a, ws):
-    """The exit code of a `sync` write mode (`--retire`, `--release`,
-    `--audit-plan`, `--bug`, `--fix`), or None when none was asked for."""
+    """The exit code of a `sync` write mode (`--release`, `--bug`, `--fix`),
+    or None when none was asked for."""
     code_root, reqs_dir = ws.code_root, ws.reqs_dir
-    if a.mode_retire is not None:
-        if not a.mode_retire:
-            print("usage: reqmap sync --retire AREA-NAME-NNN [ID ...]")
-            return 2
-        from reqmap_engine.retire import cmd_retire
-        return cmd_retire(ws, a.mode_retire, delete=a.delete,
-                          do_apply=a.do_apply, force=a.force, as_json=a.as_json)
     if a.mode_release is not None:
         from reqmap_engine.release import cmd_release
         return cmd_release(ws, code_root, reqs_dir, version=a.mode_release,
                            apply_it=a.do_apply, as_json=a.as_json)
-    if a.audit_plan:  # implements: REQ-AUDITRUN-1105
-        from reqmap_engine.auditrun import cmd_audit_plan
-        return cmd_audit_plan(ws, a.ranked, a.audit_random, a.seed)
     if a.mode_bug is not None:  # implements: REQ-BUGS-1119
         from reqmap_engine.bugs import cmd_bug_add
         return cmd_bug_add(reqs_dir, a.mode_bug, a)
@@ -267,9 +271,6 @@ def _sync_write_mode(a, ws):
 
 def _dispatch_sync(a, ws, code_root, reqs_dir):
     """`sync` and its write modes. Returns the exit code."""
-    if a.strict:  # implements: REQ-CMDREGISTRY-1162
-        print("note: `sync --strict` is removed in v9.0.0; `gate --strict` "
-              "gives the same verdict.", file=sys.stderr)
     rc = _sync_write_mode(a, ws)
     if rc is not None:
         return rc
@@ -287,7 +288,7 @@ def _dispatch_sync(a, ws, code_root, reqs_dir):
     # drift is detected without --accept-drift. `--accept-drift` alone yields
     # True, with a reason the string, absent False; cmd_check reads all three.
     demoted = []
-    rc = cmd_check(ws, True, strict=a.strict,
+    rc = cmd_check(ws, True,
                    accept_drift=getattr(a, "accept_drift", False),
                    demoted=demoted)
     # The map is written whatever the verdict: a first check of an existing
@@ -297,7 +298,7 @@ def _dispatch_sync(a, ws, code_root, reqs_dir):
     if rc == 0:
         after_passing_sync(a, ws)
     else:
-        # Only the map is rebuilt on a failing gate; the findings digest, the
+        # Only the map is rebuilt on a failing gate; the
         # site page and the advisories wait for a passing one.
         # implements: REQ-CHECK-1133
         print("sync: gate failed — the map was written with the errors above "
@@ -386,10 +387,6 @@ def main():
     if a.cmd == "mcp":      # a long-running server: no workspace of its own
         from reqmap_engine.mcp import serve
         return serve(a)
-    if a.cmd == "init" and (a.watch or a.propose or a.propose_files):
-        # implements: REQ-WATCH-1092  # implements: REQ-PROPOSE-1093
-        from reqmap_engine.watch import dispatch_adopt
-        return dispatch_adopt(a, code_root)
     if a.cmd == "init" and not a.plan:
         from reqmap_engine.init import cmd_init  # only on init (ADR-0053)
         return cmd_init(reqs_dir, code_root, wipe=a.wipe,
@@ -402,10 +399,7 @@ def main():
     # duplicated there.
     ws = Workspace.load(reqs_dir, code_root, cache=a.cache)
     if a.cmd == "init":            # init --plan: the read-only extraction plan
-        md_globs = []
-        for g in (a.md_glob or []):
-            md_globs += [x.strip() for x in g.split(",") if x.strip()]
-        return cmd_candidates(ws, a.out, md_globs)
+        return cmd_candidates(ws)
     if a.cmd in ("gate", "ask"):
         return _dispatch_gate(a, ws, code_root, reqs_dir)
     if a.cmd == "sync":
@@ -473,12 +467,12 @@ _ENGINE_MODULES = (
 # them, so a command that never asks for them (`gate` above all) never
 # loads them. Searched
 # after every eager module, in this order.
-_LAZY_MODULES = ("retire", "retireapply", "review", "mcp", "audit", "design",
+_LAZY_MODULES = ("review", "mcp", "audit", "design",
                  "design_python", "design_brace", "design_report", "usage",
                  "plandrift", "planschema", "release",
-                 "testgaps", "init", "levelshape", "watch", "todoparse",
-                 "draftquestions", "auditrun", "customtrace", "bugs", "bugclose",
-                 "bugreqs", "sourcerows", "revisions", "mutation", "nextsteps")
+                 "testgaps", "init", "levelshape", "todoparse",
+                 "draftquestions", "customtrace", "bugs", "bugclose",
+                 "bugreqs", "sourcerows", "revisions", "nextsteps", "since")
 
 
 def __getattr__(name):

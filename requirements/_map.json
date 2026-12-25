@@ -1,5 +1,5 @@
 {
-  "engine_version": "2026-12-22.6",
+  "engine_version": "2026-12-25",
   "repo": "alxmax/excalidraw-diagram",
   "nodes": [
     {
@@ -202,7 +202,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:743"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:744"
         },
         {
           "role": "implements",
@@ -282,7 +282,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:743"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:744"
         },
         {
           "role": "implements",
@@ -340,7 +340,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:891"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:892"
         },
         {
           "role": "implements",
@@ -409,7 +409,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1649"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1659"
         },
         {
           "role": "implements",
@@ -468,7 +468,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1745"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1755"
         },
         {
           "role": "implements",
@@ -587,7 +587,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:198"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:199"
         },
         {
           "role": "implements",
@@ -656,11 +656,11 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:198"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:199"
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1029"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1030"
         },
         {
           "role": "implements",
@@ -744,7 +744,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1910"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1920"
         },
         {
           "role": "implements",
@@ -822,7 +822,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1986"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1996"
         },
         {
           "role": "implements",
@@ -899,7 +899,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2059"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2069"
         },
         {
           "role": "implements",
@@ -1042,7 +1042,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:552"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:553"
         },
         {
           "role": "implements",
@@ -1082,7 +1082,8 @@
         "Every key the description accepts maps to one `Scene` call: `title` and `subtitle` to `title()` and `label()`, `takeaway` to `takeaway()`, `notes` to `note()`, `roles` and `legend` to `legend()`, `glossary` to `glossary()`, a node's `link` to `link()`, `seed` and `accent` to `Scene(seed=..., accent=...)`, and `oversize` to `Gates(oversize=...)`. `details` holds descriptions, each a scene of its own.",
         "`scene_from_json` saves with every defect gate set to `\"error\"` (`Gates.strict()`), so a description that cannot be drawn readably fails instead of shipping; the design gates that only advise warn. `scene_from_spec(spec, out_dir, name)` does the same for a description already in memory, and its `gates=` replaces the default.",
         "A description the builder cannot use raises `ValueError`, and the CLI turns that into one line on stderr and exit code 1. Invoking `scene` with no description prints usage and exits 2.",
-        "`scene_from_spec()` names the list and the index of an entry of the wrong type."
+        "`scene_from_spec()` names the list and the index of an entry of the wrong type.",
+        "An edge without `src` or `dst` is refused by its index. The refusal names a key such as `from` or `target` when the edge holds it instead."
       ],
       "verify": [],
       "notes": [
@@ -1093,7 +1094,7 @@
         "`scene_from_spec()` and `scene_from_json()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py`, and the `scene` verb in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/cli.py`.",
         "`CasesExcalidrawSceneVerb` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
       ],
-      "accept": "CASE-1 — a coordinate-free description writes both files\n  Given  a `graph.json` naming four nodes, four edges and one group, with no\n         coordinate anywhere in it\n  When   `scene --from-json graph.json -o <dir>` runs\n  Then   both files exist in `<dir>` and the scene parses as JSON with\n         `type: \"excalidraw\"` and a non-empty `elements` list\n\nCASE-2 — a seeded description is byte-identical on re-run\n  Given  a description carrying a `seed`\n  When   it is built twice into separate directories\n  Then   the two `.excalidraw` files are byte-for-byte identical\n\nCASE-3 — the title, legend and glossary reach the canvas\n  Given  a description with a `title`, declared `roles` and a `glossary` entry\n  When   it is built\n  Then   the scene contains the title text, the legend's heading, and the\n         glossary line for that entry\n\nCASE-4 — a malformed description exits 1 with one readable line\n  Given  five broken files. One is not JSON. One holds an array, not an object.\n         One has no nodes. One names an unknown node in an edge. One has an\n         `edges` value that is not a list\n  When   the `scene` verb runs on each\n  Then   the process exits 1 and stderr holds one line starting `error: `, with\n         no traceback\n\nCASE-5 — the verb without a description prints usage and exits 2\n  Given  `scene`, or `scene --from-json` with nothing after it\n  When   the CLI runs\n  Then   it exits 2 and prints a usage line\n\nCASE-6 — a wrong entry is named by its place\n  Given  a description with a `null` node, a text edge, or a group whose `members` is not a list\n  When   it is built\n  Then   `ValueError` names the list and the index, such as `nodes[1]`",
+      "accept": "CASE-1 — a coordinate-free description writes both files\n  Given  a `graph.json` naming four nodes, four edges and one group, with no\n         coordinate anywhere in it\n  When   `scene --from-json graph.json -o <dir>` runs\n  Then   both files exist in `<dir>` and the scene parses as JSON with\n         `type: \"excalidraw\"` and a non-empty `elements` list\n\nCASE-2 — a seeded description is byte-identical on re-run\n  Given  a description carrying a `seed`\n  When   it is built twice into separate directories\n  Then   the two `.excalidraw` files are byte-for-byte identical\n\nCASE-3 — the title, legend and glossary reach the canvas\n  Given  a description with a `title`, declared `roles` and a `glossary` entry\n  When   it is built\n  Then   the scene contains the title text, the legend's heading, and the\n         glossary line for that entry\n\nCASE-4 — a malformed description exits 1 with one readable line\n  Given  five broken files. One is not JSON. One holds an array, not an object.\n         One has no nodes. One names an unknown node in an edge. One has an\n         `edges` value that is not a list\n  When   the `scene` verb runs on each\n  Then   the process exits 1 and stderr holds one line starting `error: `, with\n         no traceback\n\nCASE-5 — the verb without a description prints usage and exits 2\n  Given  `scene`, or `scene --from-json` with nothing after it\n  When   the CLI runs\n  Then   it exits 2 and prints a usage line\n\nCASE-6 — a wrong entry is named by its place\n  Given  a description with a `null` node, a text edge, or a group whose `members` is not a list\n  When   it is built\n  Then   `ValueError` names the list and the index, such as `nodes[1]`\n\nCASE-7 — an edge written with another format's keys\n  Given  an edge that holds `from` and `to`, and an edge that holds only `src`\n  When   each is built\n  Then   `ValueError` names `edges[0]` and the missing key. For the first it also names `from` and `to`",
       "input": "",
       "output": "",
       "desc": "",
@@ -1106,23 +1107,27 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1476"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1477"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:136"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:62"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:225"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:153"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:243"
         }
       ],
       "test_exempt": null,
       "milestone": null,
       "priority": "",
       "risks": [],
-      "clauses": 6,
-      "covered": 6,
+      "clauses": 7,
+      "covered": 7,
       "clarify": []
     },
     {
@@ -1221,7 +1226,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1809"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1819"
         },
         {
           "role": "implements",
@@ -1256,6 +1261,8 @@
         "A detail takes every role its nodes use from the nearest description above that declares it. Its title defaults to the title above it and the node's label.",
         "No two diagrams of a set share a file name, at any depth and in any letter case.",
         "Every scene of the set passes the gates before the first file is written. A refusal names the diagram at fault, and the output folder stays as it was.",
+        "A refusal past the node budget ends with one way to split the graph: the node ids of each part, at most 12 in one, and how many arrows cross between parts.",
+        "The suggested parts keep a group whole when it fits, and are the same on every run.",
         "A `details` key that is no node, a detail that is not a graph, or a node with both a detail and a `link` raises `ValueError` naming the place.",
         "`Scene.link(id, href)` makes a shape or a text open `href`. It accepts a relative file, `http`, `https` and `mailto`. Any other scheme, or a control character, raises `ValueError`.",
         "A link to a file beside the page that does not exist after the set is written is a warning.",
@@ -1270,10 +1277,11 @@
       ],
       "current_impl": [
         "`levels()`, `link_ok()` and `suffixes()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/levels.py`; `Scene.link()` in `excalidraw_engine/canvas.py`; the set in `scene_from_spec()`, `excalidraw_engine/spec.py`; the click in `excalidraw_engine/viewer.py`; the `<a>` in `excalidraw_engine/svg.py`.",
+        "The suggested parts: `parts()` and `advice()` in `excalidraw_engine/split.py`.",
         "`references/levels.md`, and `references/levels_example.json`, an invented system of five modules.",
         "`CasesExcalidrawLevels` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
       ],
-      "accept": "CASE-1 — details become linked diagrams\n  Given  a description of three nodes with `details` for two of them\n  When   `scene_from_spec()` builds it\n  Then   three scenes are written, the overview first. Each detailed node links to its diagram,\n         and each detail links back\n\nCASE-2 — a detail looks like the diagram above it\n  Given  a detail that sets no title, seed or roles, under a description that sets them\n  When   the set is built\n  Then   the detail's title is \"<title>: <node label>\", and its legend lists only the roles its\n         nodes use\n\nCASE-3 — a detail is split the same way\n  Given  a detail that holds `details` for one of its nodes, and an inner node painted in a role that\n         only the overview uses\n  When   the set is built\n  Then   the inner diagram is named after both nodes and links back to the detail. The node has the\n         overview's colour\n\nCASE-4 — a set is written whole or not at all\n  Given  a set whose second diagram holds 13 nodes\n  When   it is built\n  Then   `ValueError` names that diagram, and the output folder is empty\n\nCASE-5 — a malformed set names the place\n  Given  a detail for an unknown node, a detail with no nodes, and a node with both a detail and a link\n  When   each is built from a file\n  Then   each raises `ValueError` naming the file and the entry, and nothing is written\n\nCASE-6 — a dead link is named\n  Given  a node whose `link` names a file that is not in the output folder\n  When   the set is built\n  Then   the files are written, and a warning names the node and the missing file\n\nCASE-7 — a link never runs code\n  Given  an element linked to `javascript:alert(1)`, plain or with a line break inside the scheme\n  When   it is set with `link()`, or arrives in a scene edited elsewhere and is drawn as SVG\n  Then   `link()` raises `ValueError`, and the SVG holds no such address\n\nCASE-8 — a click opens the next diagram\n  Given  the `.html` of an overview, on a wide screen and on a phone\n  When   a reader clicks or taps a linked box\n  Then   the page of that part opens in the same tab",
+      "accept": "CASE-1 — details become linked diagrams\n  Given  a description of three nodes with `details` for two of them\n  When   `scene_from_spec()` builds it\n  Then   three scenes are written, the overview first. Each detailed node links to its diagram,\n         and each detail links back\n\nCASE-2 — a detail looks like the diagram above it\n  Given  a detail that sets no title, seed or roles, under a description that sets them\n  When   the set is built\n  Then   the detail's title is \"<title>: <node label>\", and its legend lists only the roles its\n         nodes use\n\nCASE-3 — a detail is split the same way\n  Given  a detail that holds `details` for one of its nodes, and an inner node painted in a role that\n         only the overview uses\n  When   the set is built\n  Then   the inner diagram is named after both nodes and links back to the detail. The node has the\n         overview's colour\n\nCASE-4 — a set is written whole or not at all\n  Given  a set whose second diagram holds 13 nodes\n  When   it is built\n  Then   `ValueError` names that diagram, and the output folder is empty\n\nCASE-5 — a malformed set names the place\n  Given  a detail for an unknown node, a detail with no nodes, and a node with both a detail and a link\n  When   each is built from a file\n  Then   each raises `ValueError` naming the file and the entry, and nothing is written\n\nCASE-6 — a dead link is named\n  Given  a node whose `link` names a file that is not in the output folder\n  When   the set is built\n  Then   the files are written, and a warning names the node and the missing file\n\nCASE-7 — a link never runs code\n  Given  an element linked to `javascript:alert(1)`, plain or with a line break inside the scheme\n  When   it is set with `link()`, or arrives in a scene edited elsewhere and is drawn as SVG\n  Then   `link()` raises `ValueError`, and the SVG holds no such address\n\nCASE-8 — a click opens the next diagram\n  Given  the `.html` of an overview, on a wide screen and on a phone\n  When   a reader clicks or taps a linked box\n  Then   the page of that part opens in the same tab\n\nCASE-9 — a refusal says where to cut\n  Given  a graph of 15 nodes in two clusters joined by one arrow\n  When   it is built, and then built again as the suggested parts under `details`\n  Then   the first `ValueError` lists both clusters and one crossing arrow. The second build is written",
       "input": "",
       "output": "",
       "desc": "",
@@ -1290,11 +1298,15 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2231"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2241"
+        },
+        {
+          "role": "tested-by",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2370"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/canvas.py:168"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/canvas.py:169"
         },
         {
           "role": "implements",
@@ -1302,7 +1314,15 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:137"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:154"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/split.py:16"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/split.py:61"
         }
       ],
       "test_exempt": null,
@@ -1314,8 +1334,8 @@
           "advice": "Draft/baseline, not yet validated: review the contract, wire its `tested-by` tests, then promote to `confirmed`. Until then it is tracked, not enforced."
         }
       ],
-      "clauses": 8,
-      "covered": 8,
+      "clauses": 9,
+      "covered": 9,
       "clarify": [
         {
           "rule": "clause-without-case",
@@ -1323,7 +1343,7 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "There are 12 clauses and 8 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "question": "There are 14 clauses and 9 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         },
         {
@@ -1332,7 +1352,7 @@
           "basis": "count",
           "where": "Description",
           "quote": "",
-          "question": "This requirement carries 12 clauses and 8 cases (advisory limits 10 and 7). Which of them is a separate requirement?",
+          "question": "This requirement carries 14 clauses and 9 cases (advisory limits 10 and 7). Which of them is a separate requirement?",
           "suggest": "Split the ones that could change for a different reason."
         }
       ]
@@ -1382,7 +1402,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2478"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2524"
         },
         {
           "role": "implements",
@@ -1390,7 +1410,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/gates.py:177"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/gates.py:179"
         },
         {
           "role": "implements",
@@ -1466,7 +1486,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2582"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2628"
         },
         {
           "role": "implements",
@@ -1541,7 +1561,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2854"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2900"
         },
         {
           "role": "implements",
@@ -1615,7 +1635,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:3029"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:3075"
         },
         {
           "role": "implements",
@@ -1707,7 +1727,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1050"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1051"
         }
       ],
       "test_exempt": null,
@@ -1763,7 +1783,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2121"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2131"
         },
         {
           "role": "implements",
@@ -1909,7 +1929,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1118"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1119"
         },
         {
           "role": "implements",
@@ -1971,7 +1991,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1118"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1119"
         },
         {
           "role": "implements",
@@ -3701,7 +3721,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:198"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:199"
         },
         {
           "role": "implements",
@@ -3769,7 +3789,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1606"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1616"
         },
         {
           "role": "implements",
@@ -4484,9 +4504,9 @@
     },
     {
       "month": "2026-12",
-      "count": 20,
+      "count": 21,
       "first": "2026-12-07",
-      "last": "2026-12-24",
+      "last": "2026-12-25",
       "versions": [
         "v2.22.3",
         "v2.22.4",
@@ -4507,11 +4527,20 @@
         "v2.30.1",
         "v2.31.0",
         "v2.32.0",
-        "v2.33.0"
+        "v2.33.0",
+        "v2.34.0"
       ],
-      "landmark": "v2.33.0",
-      "headline": "A text can come from a file, and a diagram says how far to trust it",
+      "landmark": "v2.34.0",
+      "headline": "A refusal says what to change",
       "entries": [
+        {
+          "version": "v2.34.0",
+          "date": "2026-12-25",
+          "headline": "A refusal says what to change",
+          "body": "**A refusal says what to change.** Full edition only; the directory edition changes its version\nnumber alone.\n\n- An edge written with `from` and `to`, or `source` and `target`, is refused with the keys it needs\n  and the ones it has. It said `edge '' -> '' names a node that does not exist`.\n- A graph past the node budget is refused with one way to split it: the nodes of each part, at most\n  12, and how many arrows cross between parts. Nodes that talk to each other stay together, and so\n  does a group that fits. The budget itself is unchanged.",
+          "first_commit": "2026-12-25",
+          "last_commit": "2026-12-25"
+        },
         {
           "version": "v2.33.0",
           "date": "2026-12-24",
@@ -4679,20 +4708,12 @@
     {
       "name": "init",
       "group": "author",
-      "summary": "First-use bootstrap: scaffold requirements/ and .reqmapignore if missing, draft requirements from existing code and prose, build the lock and map, and print guided next steps. Idempotent — safe to re-run; never clobbers an existing .reqmapignore. --plan emits the extraction plan as JSON and writes no requirement files, for looking before authoring. --watch REF prints draft suggestions for code files changed since REF, and the commit subjects in between, and writes nothing. --propose TEXT prints one requirement draft for a person to confirm, and writes nothing.",
+      "summary": "First-use bootstrap: scaffold requirements/ and .reqmapignore if missing, draft requirements from existing code and prose, build the lock and map, and print guided next steps. Idempotent — safe to re-run; never clobbers an existing .reqmapignore. --plan emits the extraction plan as JSON and writes no requirement files, for looking before authoring.",
       "arg": null,
       "flags": [
         {
           "flag": "--plan",
           "help": "Emit the extraction plan as JSON instead of writing requirement files."
-        },
-        {
-          "flag": "--out",
-          "help": "With --plan: write the plan JSON here ('-' or omitted = stdout)."
-        },
-        {
-          "flag": "--md-glob",
-          "help": "With --plan: also scan these non-code globs for capabilities (repeatable)."
         },
         {
           "flag": "--wipe",
@@ -4704,7 +4725,7 @@
         },
         {
           "flag": "--apply",
-          "help": "With --wipe: perform the wipe. Through v8.x a bare --wipe does the same and warns; from v9.0.0 a bare --wipe only previews."
+          "help": "With --wipe: perform the wipe. A bare --wipe previews it and exits 1."
         },
         {
           "flag": "--minimal",
@@ -4713,18 +4734,6 @@
         {
           "flag": "--no-site",
           "help": "Skip the final site step (scaffolding docs/architecture.html)."
-        },
-        {
-          "flag": "--watch",
-          "help": "Print draft suggestions for code files changed since this git ref, and the commit subjects in between. Writes nothing and exits 0."
-        },
-        {
-          "flag": "--propose",
-          "help": "Print one requirement draft from this description. status stays draft. Writes nothing."
-        },
-        {
-          "flag": "--propose-files",
-          "help": "With --propose: comma-separated paths the draft is about."
         }
       ]
     },
@@ -4756,11 +4765,7 @@
         },
         {
           "flag": "--untagged",
-          "help": "With --risk: report membership-tag coverage per directory."
-        },
-        {
-          "flag": "--badge",
-          "help": "With --risk: print the coherence score as a badge string."
+          "help": "With --risk: report membership-tag coverage per directory; with --since too, the new public Python functions no requirement names."
         },
         {
           "flag": "--strict",
@@ -4772,7 +4777,7 @@
         },
         {
           "flag": "--since",
-          "help": "Scope the gate to requirements whose member files changed since this git ref (e.g. 'main', 'HEAD~1')."
+          "help": "Scope the gate to requirements whose member files changed since this git ref (e.g. 'main', 'HEAD~1'), and list the confirmed ones whose code changed."
         },
         {
           "flag": "--no-lint",
@@ -4791,7 +4796,7 @@
     {
       "name": "ask",
       "group": "read",
-      "summary": "Ask the corpus a question without running the verdict. Never writes to the working tree, and its exit code is the question's, never the gate's: --search ranks requirements by relevance, --dupes ranks overlapping contracts, --design reviews the code against the OOP pillars, --review emits the machine-readable review plan, --bugs lists the known bugs by module, --mutation scores one requirement's traced tests against small changes to its code. --mutation is the one mode that runs tests, in a temporary copy of the repository. Exactly one mode per call. Since v8.0.0, `gate` refuses these flags and names `ask`.",
+      "summary": "Ask the corpus a question without running the verdict. Never writes to the working tree, and its exit code is the question's, never the gate's: --search ranks requirements by relevance, --dupes ranks overlapping contracts, --design reviews the code against the OOP pillars, --review emits the machine-readable review plan, --bugs lists the known bugs by module. Exactly one mode per call. Since v8.0.0, `gate` refuses these flags and names `ask`.",
       "arg": null,
       "flags": [
         {
@@ -4823,18 +4828,6 @@
           "help": "With --bugs: only these priorities, as P1 or P0,P1."
         },
         {
-          "flag": "--mutation",
-          "help": "Report-only mutation testing for one requirement: changes its def-level Python members one at a time and RUNS its traced unittest tests against each change. Every change is written to a temporary copy of the git-tracked files, never to the working tree. Prints killed, survived and timeout counts, the score and each survivor as file:line:operator. Takes --max and --json. Always exits 0."
-        },
-        {
-          "flag": "--max",
-          "help": "With --mutation: run at most this many mutants (default 60)."
-        },
-        {
-          "flag": "--i18n",
-          "help": "Removed in v8.2.0 (ADR-0047): accepted and ignored, refused from v9.0.0."
-        },
-        {
           "flag": "--top",
           "help": "With --search or --dupes: how many results to print."
         },
@@ -4851,68 +4844,32 @@
     {
       "name": "sync",
       "group": "build",
-      "summary": "The write path. Rescan code members, advance the drift baseline, and regenerate the map, the findings file and the generated integration artifacts in one step. Run after editing requirement files or tagging new code members. --accept-drift is required when a confirmed or implemented contract changed.",
+      "summary": "The write path. Rescan code members, advance the drift baseline, and regenerate the map, the findings file and the generated integration artifacts in one step. Run after editing requirement files or tagging new code members. A confirmed or implemented contract that changed goes back to draft unless --accept-drift is given.",
       "arg": null,
       "flags": [
-        {
-          "flag": "--retire",
-          "help": "Take these requirements out of service instead of confirming them. Accepts one id or many; a batch retires in an order computed from the graph, under one working-tree check. Prints the blast radius; writes nothing without --apply."
-        },
         {
           "flag": "--release",
           "help": "Cut a release instead of syncing: the next version planned in _planning.json above what is already declared, or the vX.Y.Z named here. Prints the plan - version files to bump, the CHANGELOG entry, the milestone the plan drops - and writes nothing without --apply. With --json it also reports the declared version, whether its tag exists and its notes, which is what a release workflow reads."
         },
         {
-          "flag": "--delete",
-          "help": "With --retire: also remove the block, its lock entries and its membership tags. Never a function body."
-        },
-        {
           "flag": "--apply",
-          "help": "With --retire or --release: actually write the change. Without it, the run is a dry report."
+          "help": "With --release: actually write the change. Without it, the run is a dry report."
         },
         {
           "flag": "--force",
-          "help": "With --retire: proceed even though dependents still point at this requirement, or the working tree is dirty. Dependents that are already deprecated, and those retired in the same call, never block."
-        },
-        {
-          "flag": "--findings",
-          "help": "Also regenerate the aggregated open-questions file."
+          "help": "With --bug: add the bug even though its module already holds one with a title like it."
         },
         {
           "flag": "--history",
           "help": "Also put every requirement's contract revisions, read from git, in _map.html, where the viewer shows them under each requirement. Never in _map.json; a plain sync does not walk git for them."
         },
         {
-          "flag": "--attach",
-          "help": "HTML page to refresh the site's engine-owned regions in (scaffolds it if absent). Without it, `sync` refreshes docs/architecture.html when that exists."
-        },
-        {
           "flag": "--accept-drift",
-          "help": "Explicitly advance the baseline when a confirmed or implemented contract changed. Required when those contracts differ from the lock; sync exits non-zero without it. Takes an optional reason, recorded in requirements/_driftlog.json so the waiver and its justification land in the diff."
-        },
-        {
-          "flag": "--strict",
-          "help": "Promote drift and test-link integrity from warn to error."
+          "help": "Explicitly advance the baseline when a confirmed or implemented contract changed, keeping its status. Pass it on the first sync after the edit: a sync without it sets the requirement back to draft. Takes an optional reason, recorded in requirements/_driftlog.json so the waiver and its justification land in the diff."
         },
         {
           "flag": "--json",
-          "help": "With --retire or --release: emit the plan as JSON."
-        },
-        {
-          "flag": "--audit-plan",
-          "help": "Write an audit plan to requirements/_audit.json instead of syncing: a ranked set and a seeded random set of confirmed requirements, and the decision bands. Written once; an existing file is never replaced (ADR-0076)."
-        },
-        {
-          "flag": "--ranked",
-          "help": "With --audit-plan: how many requirements to rank by risk (default 25)."
-        },
-        {
-          "flag": "--random",
-          "help": "With --audit-plan: how many to draw at random from the rest (default 25)."
-        },
-        {
-          "flag": "--seed",
-          "help": "With --audit-plan: the seed of the random draw (default: today as YYYYMMDD)."
+          "help": "With --release: emit the plan as JSON."
         },
         {
           "flag": "--bug",
@@ -4971,7 +4928,7 @@
     {
       "name": "clarify",
       "group": "author",
-      "summary": "Ask what a requirement has not answered yet: vague terms with no threshold, numbers with no unit, clauses with no case, a missing failure path. Read-only, always exit 0, never a gate rule. --decompose is the write half of the same question: it splits a requirement into code-rung children along the bold group labels in its Description (--apply writes), or scaffolds one draft per over-long clause when it has none. Run it before implementing, so the ambiguity is resolved in the requirement instead of guessed in code.",
+      "summary": "Ask what a requirement has not answered yet: vague terms with no threshold, numbers with no unit, clauses with no case, a missing failure path. Read-only; exit 1 only for an unknown id; never a gate rule. --decompose is the write half of the same question: it splits a requirement into code-rung children along the bold group labels in its Description (--apply writes), or scaffolds one draft per over-long clause when it has none. Run it before implementing, so the ambiguity is resolved in the requirement instead of guessed in code.",
       "arg": "AREA-NAME-NNN",
       "flags": [
         {
@@ -5006,8 +4963,8 @@
     }
   ],
   "design": {
-    "files": 39,
-    "clean_files": 32,
+    "files": 40,
+    "clean_files": 33,
     "score": 82,
     "candidates": {
       "encapsulation": 5,
@@ -5077,7 +5034,7 @@
         "pillar": "encapsulation",
         "kind": "long-parameter-list",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py",
-        "line": 123,
+        "line": 140,
         "name": "scene_from_spec",
         "detail": "`scene_from_spec` takes 8 parameters (over 7)"
       },
@@ -5085,9 +5042,9 @@
         "pillar": "standards",
         "kind": "line-too-long",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py",
-        "line": 133,
+        "line": 150,
         "name": "spec.py",
-        "detail": "1 line(s) wider than 120 columns, first at line 133"
+        "detail": "1 line(s) wider than 120 columns, first at line 150"
       }
     ],
     "advice": {
@@ -5215,10 +5172,10 @@
   },
   "trace": {
     "coverage": {
-      "code_files": 43,
-      "tagged_files": 43,
-      "production_files": 39,
-      "drift_files": 33
+      "code_files": 44,
+      "tagged_files": 44,
+      "production_files": 40,
+      "drift_files": 34
     },
     "suggestions": {
       "REQ-DATAMODEL-914": {
@@ -5262,7 +5219,7 @@
     "vacuous": [
       {
         "file": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py",
-        "line": 237,
+        "line": 238,
         "test": "test_save_crossing_check_warn_default_does_not_raise",
         "kind": "no assertion",
         "cases": [
@@ -5272,7 +5229,7 @@
       },
       {
         "file": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py",
-        "line": 448,
+        "line": 449,
         "test": "test_save_short_arrow_allow_escape",
         "kind": "no assertion",
         "cases": [

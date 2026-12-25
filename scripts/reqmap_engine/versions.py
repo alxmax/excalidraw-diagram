@@ -225,6 +225,19 @@ def stale_plan_milestones(reqs_dir, code_root):
     return {"baseline": base[1], "source": base[2], "milestones": stale}
 
 
+def overdue_milestones(reqs_dir, code_root, today):
+    # implements: ARCH-ROADMAP-038  # implements: REQ-PLANOVERDUE-1177
+    """[(name, due)] of the planned versions whose `due` is before `today`
+    and that no version file, tag or CHANGELOG heading has declared, in
+    date order. Read-only: never a gate rule."""
+    plan = load_targets(reqs_dir).get("milestones", {})
+    late = sorted((entry["due"], name) for name, entry in plan.items()
+                  if semver3(name) and (entry.get("due") or today) < today)
+    base = shipped_baseline(reqs_dir, code_root) if late else None
+    return [(name, due) for due, name in late
+            if base is None or semver3(name) > base[0]]
+
+
 def next_planned_version(reqs_dir, code_root):
     # implements: ARCH-RELEASE-072  # implements: REQ-NEXTVERSION-1017
     """The milestone name the next release takes: the lowest planned

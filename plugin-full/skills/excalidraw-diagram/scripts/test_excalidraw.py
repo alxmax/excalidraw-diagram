@@ -48,6 +48,7 @@ sys.path.insert(0, HERE)
 import excalidraw_builder as eb  # noqa: E402
 from excalidraw_engine import assets  # noqa: E402
 from excalidraw_engine import recipe as recipes  # noqa: E402
+from excalidraw_engine import split  # noqa: E402
 from excalidraw_engine.viewer import html_page  # noqa: E402
 from excalidraw_engine.discover import render_stub  # noqa: E402
 from excalidraw_engine.geometry import polyline_midpoint, text_extent  # noqa: E402
@@ -1572,6 +1573,15 @@ class CasesExcalidrawSceneVerb(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-
             with self.assertRaisesRegex(ValueError, why):
                 eb.scene_from_spec(spec, HERE)
 
+    def test_an_edge_with_another_formats_keys_names_both(self):  # verifies: REQ-EXCALIDRAW-850#CASE-7
+        nodes = [{"id": "a"}, {"id": "b"}]
+        for edge, why in (({"from": "a", "to": "b"}, r"edges\[0\] needs 'src' and 'dst': it has "
+                                                     r"'from' instead of 'src' and 'to' instead of 'dst'"),
+                          ({"src": "a", "target": "b"}, r"edges\[0\] needs 'dst': it has 'target'"),
+                          ({"src": "a"}, r"edges\[0\] needs 'dst'$")):
+            with self.assertRaisesRegex(ValueError, why):
+                eb.scene_from_spec({"nodes": nodes, "edges": [edge]}, HERE)
+
     def test_the_verb_without_a_spec_exits_2_with_usage(self):  # verifies: REQ-EXCALIDRAW-850#CASE-5
         for args in (["scene"], ["scene", "--from-json"], ["scene", "-o", "out"]):
             r = subprocess.run([sys.executable, "-X", "utf8", self.BUILDER] + args,
@@ -2333,6 +2343,42 @@ class CasesExcalidrawLevels(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-865
         _scenes, files, err = self._build(self._spec(till=dict(crowd, oversize="one queue")))
         self.assertEqual(len(files), 4)
         self.assertEqual(err.count("WARNING [node_budget]"), 1)
+
+    @staticmethod
+    def _chain(*names):
+        return [{"src": a, "dst": b} for a, b in zip(names, names[1:])]
+
+    def test_a_refusal_says_where_to_cut(self):  # verifies: REQ-EXCALIDRAW-865#CASE-9
+        left, right = ["l%d" % i for i in range(8)], ["r%d" % i for i in range(7)]
+        ids = [n for pair in zip(left, right) for n in pair] + left[7:]     # interleaved
+        edges = self._chain(*left) + self._chain(*right) + [{"src": "l7", "dst": "r0"}]
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(ValueError) as refused:
+                eb.scene_from_spec({"nodes": [{"id": n} for n in ids], "edges": edges}, d)
+        self.assertIn("part 1 (8 nodes): %s; part 2 (7 nodes): %s. Arrows between parts: 1."
+                      % (", ".join(left), ", ".join(right)), str(refused.exception))
+        found = split.parts([{"id": n} for n in ids], edges)
+        self.assertEqual(found, [left, right])
+        details = {"p%d" % k: {"nodes": [{"id": n} for n in part],
+                               "edges": [e for e in edges if {e["src"], e["dst"]} <= set(part)]}
+                   for k, part in enumerate(found)}
+        _scenes, files, _err = self._build(
+            {"name": "cut", "nodes": [{"id": "p0"}, {"id": "p1"}],
+             "edges": [{"src": "p0", "dst": "p1"}], "details": details})
+        self.assertEqual(len(files), 6)
+
+    def test_the_parts_hold_every_node_once_and_fit(self):  # tested-by: REQ-EXCALIDRAW-865
+        ids = ["n%d" % i for i in range(50)]
+        nodes = [{"id": n} for n in ids]
+        edges = [{"src": ids[i // 3], "dst": ids[i]} for i in range(1, 50)]
+        for links in (edges, [], [{"src": ids[0], "dst": n} for n in ids[1:]]):
+            found = split.parts(nodes, links)
+            self.assertEqual(sorted(n for part in found for n in part), sorted(ids))
+            self.assertLessEqual(max(map(len, found)), 12)
+            self.assertEqual(found, split.parts(nodes, links))
+        self.assertEqual(len(split.parts(nodes, [])), 5)
+        grouped = split.parts(nodes, edges, [{"members": ["n40", "n1", "n30"]}])
+        self.assertTrue(any({"n40", "n1", "n30"} <= set(part) for part in grouped))
 
     def test_a_malformed_set_names_the_place(self):  # verifies: REQ-EXCALIDRAW-865#CASE-5
         linked = self._spec(till=self._part())

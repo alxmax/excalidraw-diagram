@@ -1,4 +1,4 @@
-"""The open questions a code draft asks: one per signal the scan can point at."""
+"""The question a code draft asks, and the other lines worth a look."""
 import ast, io, re, tokenize
 
 # A draft used to ask every file the same thing ("anything that looks like an
@@ -147,11 +147,12 @@ def draft_questions(rel, src):
     most DRAFT_QUESTION_MAX of them, the number left out, and why the
     parsed signals were not looked for ('' when they were). Each bullet
     reads `Observed at `rel:N`: `code` <question>`. Empty when the scan
-    finds nothing: the caller then keeps the generic question. A Python
+    finds nothing. A Python
     marker counts only in a comment token, and none when the file does
     not tokenize; elsewhere string literals are blanked first, and comments
     too before looking for an empty `catch`."""
-    lines = src.splitlines()
+    # as ast and tokenize count them: a form feed ends no line
+    lines = re.split(r"\r\n|\r|\n", src)
     is_py = rel.endswith(".py")
     is_c = rel.lower().endswith(_C_EXTS)  # implements: REQ-EXTRACT-1142
     comments = _py_comments(src) if is_py else None
@@ -190,15 +191,19 @@ def draft_questions(rel, src):
 
 def verify_section(rel, src):
     # implements: ARCH-EXTRACT-008  # implements: REQ-EXTRACT-1099
-    """(the Verify-intent bullets, a Context note on what the cap left out
-    and what the scan could not look for) for one code draft. A file with
-    no signal keeps the generic question."""
+    """(the Verify-intent section, a Context note) for one code draft. The
+    section asks about the first line only, and is empty when the scan found
+    none. The note lists the other lines, how many the cap left out, and
+    what the scan could not look for."""
     asks, more, partial = draft_questions(rel, src)
-    text = "".join("- {}\n".format(q) for q in asks) or (
-        "- TODO: anything that looks like an accident (swallowed error, "
-        "magic constant, dead branch) — intended, or a bug to fix?\n")
-    note = "\n{} more signal(s) past the first {} — read the file.\n".format(
-        more, DRAFT_QUESTION_MAX) if more else ""
+    text = ("## Verify intent (open questions for the human)\n- {}\n\n"
+            .format(asks[0]) if asks else "")
+    note = "".join("- {}\n".format(q) for q in asks[1:])
+    if note:
+        note = "\n**Also worth a look**\n" + note
+    if more:
+        note += "\n{} more signal(s) past the first {} — read the file.\n".format(
+            more, DRAFT_QUESTION_MAX)
     if partial:
         note += _PARTIAL.format(rel, *partial)
     return text, note

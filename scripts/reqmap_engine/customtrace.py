@@ -225,7 +225,8 @@ def _repo_root(code_root):  # implements: REQ-CUSTOMTRACE-1137
 
 
 def _matching(base, pattern):
-    return sorted(p for p in glob.glob(os.path.join(base, pattern), recursive=True)
+    return sorted(p for p in glob.glob(os.path.join(glob.escape(base), pattern),
+                                      recursive=True)
                   if os.path.isfile(p))
 
 
@@ -266,4 +267,5 @@ def load_sources(reqs, code_root):
                         rid, path))
                     continue
                 reqs[rid] = Requirement(meta=meta, body=body, path=path, block=n)
+                reqs[rid]["rel"] = os.path.relpath(path, base).replace(os.sep, "/")
     return reqs

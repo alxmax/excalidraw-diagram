@@ -18,8 +18,9 @@ from .git import _git
 from .history import (
     changelog_style, entry_body, parse_changelog, release_heading
 )
+from .author import _parse_todos
 from .mapdata import _read_roadmap
-from .targets import PLANNING_FILES
+from .targets import PLANNING_FILES, load_targets
 from .versions import (
     VERSION_FILE_CANDIDATES, newest_tag, next_planned_version, semver3,
     shipped_baseline, tag_form, version_files, write_version_file
@@ -72,7 +73,8 @@ def _released_work(reqs_dir, key):
     name = next((n for n in milestones if semver3(n) == key), None)
     entry = milestones.get(name) if name else None
     label = entry.get("label") if isinstance(entry, dict) else None
-    bars = [b for b in raw.get("bars", []) if isinstance(b, dict)
+    raw["bars"] = raw["bars"] if isinstance(raw.get("bars"), list) else []
+    bars = [b for b in raw["bars"] if isinstance(b, dict)
             and semver3(b.get("milestone")) == key]
     return raw, name, label, bars
 
@@ -156,6 +158,29 @@ def _release_notices(code_root, files, problems):
     return notices
 
 
+def _not_ready(name, reqs_dir, code_root, base):
+    # implements: REQ-RELEASEREADY-1176
+    """Why the milestone the plan would release next is not ready, or
+    None: its `due` is still ahead, or TODO.md holds open items under it.
+    Taking it anyway would name a hotfix after a version months away."""
+    # A bar may say `v2.0` where the plan dates `v2.0.0`: same version.
+    due, why = max([e.get("due") or "" for n, e in load_targets(
+        reqs_dir).get("milestones", {}).items()
+        if semver3(n) == semver3(name)], default=""), []
+    if due > datetime.date.today().isoformat():
+        why.append("due " + due)
+    left = sum(1 for it in _parse_todos(code_root) if not it.get("done")
+               and semver3(it.get("milestone")) == semver3(name))
+    if left:
+        why.append("{} open item(s) in TODO.md".format(left))
+    if not why:
+        return None
+    patch = base[0][:2] + (base[0][2] + 1,) if base else semver3(name)
+    return ("the next planned milestone is {} ({}) - name the version you "
+            "are releasing: sync --release {}".format(
+                name, ", ".join(why), tag_form(patch)))
+
+
 def release_plan(ws, code_root, reqs_dir, version=True):
     # implements: ARCH-RELEASE-072  # implements: REQ-RELEASECMD-1018
     # implements: REQ-NEXTVERSION-1017
@@ -195,6 +220,9 @@ def release_plan(ws, code_root, reqs_dir, version=True):
     if key is None:
         return plan
     _, name, label, bars = _released_work(reqs_dir, key)
+    if not isinstance(version, str):
+        late = _not_ready(wanted, reqs_dir, code_root, base)
+        problems.extend([late] if late else [])
     # The aliases the plan reader accepts, on a copy the plan never sees
     bars = [dict(b, title=b.get("title") or b.get("name") or "",
                  req=b.get("req") or b.get("reqId")) for b in bars]
@@ -226,13 +254,16 @@ def apply_release(plan, code_root, reqs_dir):
     text = _read(path)
     if not any(semver3(e["version"]) == semver3(plan["target"])
                for e in parse_changelog(text)):
-        with open(path, "w", encoding="utf-8", newline="") as f:
-            f.write(_insert_entry(text, plan["changelog"]))
-    raw, name, _, bars = _released_work(reqs_dir, semver3(plan["target"]))
+        from .bugs import write_text  # keeps the file's line ending and BOM
+        write_text(path, _insert_entry(text, plan["changelog"]))
+    key = semver3(plan["target"])
+    raw, name, _, bars = _released_work(reqs_dir, key)
     if name or bars:
         if name:
-            del raw["milestones"][name]
-        raw["bars"] = [b for b in raw.get("bars", []) if b not in bars]
+            # every spelling of the version: `v1.1` and `v1.1.0` are one
+            raw["milestones"] = {n: e for n, e in raw["milestones"].items()
+                                 if semver3(n) != key}
+        raw["bars"] = [b for b in raw["bars"] if b not in bars]
         with open(_planning_path(reqs_dir), "w", encoding="utf-8") as f:
             f.write(json.dumps(raw, ensure_ascii=False, indent=2) + "\n")
 

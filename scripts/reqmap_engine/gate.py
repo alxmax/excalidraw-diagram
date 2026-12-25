@@ -156,10 +156,10 @@ def _demote_drifted_confirmed(reqs, confirmed_drift, full_members):
                   % rid)
     print("  These no longer gate. Re-read the code above against the new "
           "contract,")
-    print("  change whichever is wrong, then set the status back by hand — or "
-          "re-run")
-    print("  with --accept-drift if the edit did not change what the code must "
-          "do.")
+    print("  change whichever is wrong, then set the status back by hand. To "
+          "keep a status")
+    print("  through the next edit, pass --accept-drift on the first sync "
+          "after it.")
     return kept
 
 
@@ -169,9 +169,25 @@ def demotion_summary(demoted):  # implements: REQ-PROMOTE-974
     the count a reader compares before and after."""
     if not demoted:
         return None
-    return ("Demoted %d confirmed -> draft (contract changed): %s — re-confirm "
-            "after review, or re-run with --accept-drift \"<reason>\""
+    return ("Demoted %d confirmed -> draft (contract changed): %s — after "
+            "review, set the status back by hand (--accept-drift keeps it only "
+            "on the first sync after an edit)"
             % (len(demoted), ", ".join(demoted)))
+
+
+def _lock_writer(sha, root):  # implements: REQ-PROMOTE-974
+    """The engine that wrote the locks committed at `sha`, or None. The
+    member lock names it; a commit from before it did has the version only
+    in the map beside it."""
+    for name in ("_memberlock.json", "_map.json"):
+        try:
+            wrote = json.loads(_git(["show", sha + ":./" + name], cwd=root)
+                               or "").get("engine_version")
+        except (ValueError, AttributeError):
+            continue
+        if wrote:
+            return wrote
+    return None
 
 
 def _unchanged_since_lock(reqs, reqs_dir, rids):  # implements: REQ-PROMOTE-974
@@ -184,21 +200,17 @@ def _unchanged_since_lock(reqs, reqs_dir, rids):  # implements: REQ-PROMOTE-974
     holds on the first sync after an upgrade (one consumer, 2026-09-21: 17 of
     17). That holds only if the engine changed, and the file being unchanged
     does not show it: a lock committed with a contract edit it never took up
-    leaves the same picture. The map committed beside that lock records the
-    engine that wrote it, so the exception needs that engine to differ from
+    leaves the same picture. The commit records the engine that wrote the
+    lock (`_lock_writer`), so the exception needs that engine to differ from
     this one. Fail-closed: no git, a lock never committed, a file git does not
-    track (added after the lock), or no map to read all answer "edited"."""
+    track (added after the lock), or no engine named all answer "edited"."""
     root = os.path.dirname(os.path.abspath(lock_path(reqs_dir)))
     sha = (_git(["log", "-1", "--format=%H", "--",
                  os.path.basename(lock_path(reqs_dir))],
                 cwd=root) or "").strip()
     if not sha:
         return [], ""
-    try:
-        wrote = json.loads(_git(["show", sha + ":./_map.json"], cwd=root)
-                           or "").get("engine_version")
-    except (ValueError, AttributeError):
-        wrote = None
+    wrote = _lock_writer(sha, root)
     if not wrote or wrote == MAP_ENGINE_VERSION:
         return [], ""
     same = []
@@ -342,6 +354,21 @@ def _drift_acceptance(accept_drift):
     return accept_drift is not False, None
 
 
+def _first_per_rule(findings, keep=3):  # implements: REQ-CMDREGISTRY-1169
+    """The first `keep` findings of each rule, then one line that counts the
+    rest. With no requirement loaded every tag dangles, and one cause printed
+    hundreds of times hides itself."""
+    seen, out = {}, []
+    for f in findings:
+        seen[f["rule"]] = seen.get(f["rule"], 0) + 1
+        if seen[f["rule"]] <= keep:
+            out.append(f)
+    return out + [Finding(rule, "error" if any(
+        f["rule"] == rule and f["severity"] == "error" for f in findings)
+        else "warn", None, "… and {} more like these".format(n - keep))
+        for rule, n in seen.items() if n > keep]
+
+
 def _print_gate_verdict(as_json, errors, warns, _stale, reqs, members):
     # implements: ARCH-CHECK-006  # implements: ARCH-RULES-059
     # implements: REQ-CHECK-832  # implements: REQ-CHECK-833
@@ -360,7 +387,10 @@ def _print_gate_verdict(as_json, errors, warns, _stale, reqs, members):
         print(json.dumps(GateResult(errors + warns).payload()))
         return 1 if errors else 0
 
-    for finding in warns + errors:
+    shown = warns + errors
+    if not reqs:  # implements: REQ-CMDREGISTRY-1169
+        shown = _first_per_rule(shown)
+    for finding in shown:
         print("ERROR" if finding["severity"] == "error" else "WARN ",
               finding["rule"], str(finding))
     if _stale:

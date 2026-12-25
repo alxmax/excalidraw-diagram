@@ -184,6 +184,8 @@ Every bullet below is binding.
   into one line on stderr and exit code 1. Invoking `scene` with no description
   prints usage and exits 2.
 - `scene_from_spec()` names the list and the index of an entry of the wrong type.
+- An edge without `src` or `dst` is refused by its index. The refusal names a key such as `from`
+  or `target` when the edge holds it instead.
 
 ## Cases
 CASE-1 — a coordinate-free description writes both files
@@ -221,6 +223,11 @@ CASE-6 — a wrong entry is named by its place
   Given  a description with a `null` node, a text edge, or a group whose `members` is not a list
   When   it is built
   Then   `ValueError` names the list and the index, such as `nodes[1]`
+
+CASE-7 — an edge written with another format's keys
+  Given  an edge that holds `from` and `to`, and an edge that holds only `src`
+  When   each is built
+  Then   `ValueError` names `edges[0]` and the missing key. For the first it also names `from` and `to`
 
 ## Context
 **Notes**
@@ -434,6 +441,9 @@ Every bullet below is binding.
 - No two diagrams of a set share a file name, at any depth and in any letter case.
 - Every scene of the set passes the gates before the first file is written. A refusal names the
   diagram at fault, and the output folder stays as it was.
+- A refusal past the node budget ends with one way to split the graph: the node ids of each part,
+  at most 12 in one, and how many arrows cross between parts.
+- The suggested parts keep a group whole when it fits, and are the same on every run.
 - A `details` key that is no node, a detail that is not a graph, or a node with both a detail and a
   `link` raises `ValueError` naming the place.
 - `Scene.link(id, href)` makes a shape or a text open `href`. It accepts a relative file, `http`,
@@ -488,6 +498,11 @@ CASE-8 — a click opens the next diagram
   When   a reader clicks or taps a linked box
   Then   the page of that part opens in the same tab
 
+CASE-9 — a refusal says where to cut
+  Given  a graph of 15 nodes in two clusters joined by one arrow
+  When   it is built, and then built again as the suggested parts under `details`
+  Then   the first `ValueError` lists both clusters and one crossing arrow. The second build is written
+
 ## Context
 **Notes**
 - The links are relative, so the files of a set stay in one folder. An `.excalidraw` opened on
@@ -502,6 +517,7 @@ CASE-8 — a click opens the next diagram
   `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/levels.py`; `Scene.link()` in
   `excalidraw_engine/canvas.py`; the set in `scene_from_spec()`, `excalidraw_engine/spec.py`; the
   click in `excalidraw_engine/viewer.py`; the `<a>` in `excalidraw_engine/svg.py`.
+- The suggested parts: `parts()` and `advice()` in `excalidraw_engine/split.py`.
 - `references/levels.md`, and `references/levels_example.json`, an invented system of five modules.
 - `CasesExcalidrawLevels` in
   `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`.

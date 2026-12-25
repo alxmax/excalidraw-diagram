@@ -126,13 +126,24 @@ def _git_remote_web_url(root):  # implements: ARCH-SITE-026
     return _normalise_remote(_git_remote_url(root))
 
 
-def _git_dirty(root):  # implements: REQ-RETIRE-961
-    """True when the working tree has uncommitted changes. Fails OPEN
-    (False) when git is absent or this is not a repository: a missing
-    safety net must not block a legitimate operation, and the plan was
-    printed before this point either way."""
-    return bool((_git(["status", "--porcelain"], cwd=root or ".",
-                     timeout=20) or "").strip())
+def _commit(code_root, ref):
+    # implements: REQ-CHECK-828
+    """The commit sha for ref, or None.
+
+    A ref that starts with '-' is refused before git sees it. Otherwise it
+    would be an option (`--output=...`) on the diff that follows, and git
+    would write a file while this command reports that it wrote nothing.
+    """
+    if not ref or ref.startswith("-"):
+        return None
+    out = _git(["rev-parse", "--verify", "--end-of-options",
+                ref + "^{commit}"], cwd=code_root)
+    if not out:
+        return None
+    sha = out.strip().splitlines()[0].strip()
+    if not sha or sha.startswith("-"):
+        return None
+    return sha
 
 
 def _git_branch(root):

@@ -102,9 +102,7 @@ MCP_TOOLS = (
                     "most similar first, as JSON.",
      "params": [_param("threshold", "number",
                        "Cosine cutoff in (0, 1], default 0.35.",
-                       "--threshold"),
-                _param("top", "int", "Print only this many pairs.",
-                       "--top")]},
+                       "--threshold")]},
     {"name": "reqmap_untagged", "argv": ["gate", "--risk", "--untagged"],
      "writes": False,
      "description": "Tag coverage per directory, and the source files no "
@@ -326,8 +324,10 @@ def read_resource(uri, server):  # implements: REQ-MCPRESOURCES-1030
             raise LookupError("no committed map: run `reqmap.py sync`")
     elif isinstance(uri, str) and uri.startswith(REQUIREMENT_URI):
         rid = uri[len(REQUIREMENT_URI):]
-        rc, text = server["run"](["gate", "--json", "--show", rid],
-                                 server["workspace"])
+        # held to a tool's id rule, so it is never read as an option
+        rc, text = (server["run"](["gate", "--json", "--show", rid],
+                                  server["workspace"])
+                    if _ID_ARGS["check"](rid) else (1, ""))
         if rc != 0:
             raise LookupError("no requirement with id {}".format(rid))
     else:
@@ -422,7 +422,7 @@ def serve(a, stdin=None, stdout=None, run=run_tool):
             continue
         try:
             reply = handle(json.loads(line), server)
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, RecursionError):  # or nested too deep
             reply = _error(None, -32700, "parse error")
         if reply is not None:
             stdout.write(json.dumps(reply, ensure_ascii=False).encode(

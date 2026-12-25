@@ -22,6 +22,10 @@ def _scalar_value(v):  # implements: ARCH-PARSE-001
 
 
 
+# one item of an inline list: a comma inside a quoted item splits nothing
+_LIST_ITEM_RE = re.compile(r"""\s*(?:"[^"]*"|'[^']*')[^,]*|[^,]+""")
+
+
 def _parse_meta_lines(lines):
     # implements: ARCH-PARSE-001  # implements: REQ-PARSE-891
     """The frontmatter key/value reader: scalars, inline `[a, b]` lists,
@@ -41,8 +45,8 @@ def _parse_meta_lines(lines):
             # inline list; tolerate a missing `]` (lenient) — a '#' inside
             # the brackets is data, a '#' after the close is a comment
             inner = v[1:v.index("]")] if "]" in v else v[1:]
-            meta[k] = [x for x in
-                      (_scalar_value(x) for x in inner.split(",")) if x]
+            meta[k] = [x for x in (_scalar_value(m.group())
+                                   for m in _LIST_ITEM_RE.finditer(inner)) if x]
         elif not v:
             # block-style list: consume following indented `- item` lines.
             # No items -> keep the empty scalar (e.g. an unset superseded_by).
@@ -105,7 +109,8 @@ def split_requirement_blocks(text):  # implements: REQ-MODULEFILE-056
         masked.append(" " * end + line[end:] if fence or marker else line)
     starts = [m.start() for m in _REQ_BLOCK_RE.finditer(text if fence else "".join(masked))]
     if not starts:
-        return [text]
+        bare = text.lstrip()   # a blank first line hides no frontmatter
+        return [bare if bare.startswith("---") else text]
     return ([text[:starts[0]]] if text[:starts[0]].strip() else []) + [
         text[a:b] for a, b in zip(starts, starts[1:] + [None])]
 

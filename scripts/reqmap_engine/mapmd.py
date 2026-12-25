@@ -25,7 +25,8 @@ def _mlabel(text):
                  ("{", "("), ("}", ")"), ("|", "/"), ("\\", "/"),
                  ("<", "‹"), (">", "›")):
         text = text.replace(a, b)
-    return text
+    # `#name;` and `#123;` are Mermaid entities: escape the `#` itself
+    return re.sub(r"#(?=\w+;)", "#35;", text)
 
 
 def _node_label(n):
@@ -281,7 +282,6 @@ def _design_header(data):  # implements: REQ-DESIGN-954
 
 def _build_md_text(data):
     # implements: ARCH-MAPDIAGRAMS-055  # implements: REQ-MAPDIAGRAMS-874
-    from datetime import datetime
 
     if cfg.MAP_PROFILE == "compact":
         return _compact_md(data)
@@ -304,7 +304,6 @@ def _build_md_text(data):
         # two branches that produced an identical graph still conflicted
         # here, and the resolution was always "regenerate", never "merge".
         # Git already records when.
-        "generated: {}".format(datetime.now().strftime("%Y-%m-%d")),
         "engine: {}".format(MAP_ENGINE_VERSION),
         "nodes: {}".format(len(data["nodes"])),
         "edges: {}".format(len(data["edges"])),

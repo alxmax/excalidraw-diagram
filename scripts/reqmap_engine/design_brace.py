@@ -52,7 +52,12 @@ def _mask_quote_end(src, q, j, n):
     return j
 
 
-def _design_mask(src):  # implements: REQ-DESIGN-955
+# `1'000'000` in C++14, and a lifetime `'a` in Rust, which no `'` closes
+_DIGIT_SEP_RE = re.compile(r"(?<![\w'])\d[\w.]*(?:'[0-9A-Fa-f]+)+")
+_LIFETIME_RE = re.compile(r"'[A-Za-z_]\w*(?!\w*')")
+
+
+def _design_mask(src, rust=False):  # implements: REQ-DESIGN-955
     """The source with comments and string/char literals replaced by spaces
     (newlines kept), so brace matching and keyword searches never see text.
     """
@@ -65,6 +70,10 @@ def _design_mask(src):  # implements: REQ-DESIGN-955
         elif two == "/*":
             j = src.find("*/", i + 2)
             j = n if j == -1 else j + 2
+        elif c.isdigit() and _DIGIT_SEP_RE.match(src, i):
+            j = _DIGIT_SEP_RE.match(src, i).end()
+        elif c == "'" and rust and _LIFETIME_RE.match(src, i):
+            j = _LIFETIME_RE.match(src, i).end()
         elif c in "\"'`":
             j = min(_mask_quote_end(src, c, i + 1, n) + 1, n)
         else:
@@ -131,7 +140,7 @@ def _brace_fns(masked):  # implements: REQ-DESIGN-955
                     "n_lines": masked[brace:end].count("\n") + 1,
                     "depth": max(best - 1, 0),
                     "params": _design_param_names(params),
-                    "top": top, "end": end})
+                    "top": top, "start": m.start(1), "end": end})
     return sorted(fns, key=lambda f: f["line"])
 
 
@@ -146,8 +155,7 @@ def _brace_classes(src, masked, fns):  # implements: REQ-DESIGN-955
         methods = {}
         for f in fns:
             if start < f["end"] <= end:
-                fstart = masked.rfind(f["name"], start, f["end"])
-                body = src[fstart:f["end"]]
+                body = src[f["start"]:f["end"]]
                 methods[f["name"]] = re.sub(r"\s+", " ", body).strip()
         classes.append({"name": m.group(1),
                         "line": _line_of(masked, m.start()),
@@ -180,7 +188,7 @@ def _brace_chains(masked):  # implements: REQ-DESIGN-955
 
 def _design_brace(rel, src):  # implements: REQ-DESIGN-955
     """The four pillars for one brace-language file, from masked text."""
-    masked = _design_mask(src)
+    masked = _design_mask(src, rust=rel.endswith(".rs"))
     fns = _brace_fns(masked)
     classes = _brace_classes(src, masked, fns)
     return (shape_findings(rel, fns, classes)

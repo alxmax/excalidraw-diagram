@@ -4,6 +4,7 @@ Rendered from the command registry, so the help cannot name a flag the parser
 does not take or a verb it refuses. Loaded only for those three calls: the
 parser itself stays flat, and no other command pays for this module.
 """
+import difflib
 import io
 import os
 import sys
@@ -11,7 +12,9 @@ import textwrap
 from contextlib import redirect_stdout
 
 from .cliflags import WORKSPACE_FLAGS
-from .commands import COMMAND_GROUPS, COMMANDS, EVERYDAY
+from .commands import (
+    BUG_HEADING, COMMAND_GROUPS, COMMANDS, EVERYDAY, split_bug_flags
+)
 
 # Verbs an assistant calls more than a person types: marked, never hidden.
 ASSISTANT_VERBS = ("ask", "mcp")
@@ -54,28 +57,54 @@ def overview():  # implements: REQ-CMDREGISTRY-1085
     return "\n".join(lines)
 
 
-def verb_help(name, show_all=False):  # implements: REQ-CMDREGISTRY-1085
-    """One verb's help: its summary, its everyday flags (every flag with
-    show_all) and the workspace flags every verb takes. Nothing another verb
-    owns. A flag left out is counted, never hidden without a word."""
-    spec = COMMANDS[name]
-    params = [p for p in spec["params"]
-              if show_all or p["flag"] in EVERYDAY.get(name, ())]
-    lines = ["usage: reqmap.py {} [flags]".format(_verb_label(name)), ""]
-    lines += textwrap.wrap(spec["summary"], 78)
-    lines += ["", "Flags:"] if params else []
+def _flag_lines(params):  # implements: REQ-CMDREGISTRY-1085
+    """Each flag with the type of its value, its help wrapped under it."""
+    lines = []
     for p in params:
         value = "" if p.get("type") == "bool" else " <{}>".format(p["type"])
         lines.append("  " + p["flag"] + value)
         lines += textwrap.wrap(p.get("help", ""), 72,
                                initial_indent="      ",
                                subsequent_indent="      ")
-    more = len(spec["params"]) - len(params)
+    return lines
+
+
+def verb_help(name, show_all=False):  # implements: REQ-CMDREGISTRY-1085
+    """One verb's help: its summary, its everyday flags (every flag with
+    show_all) and the workspace flags every verb takes. Nothing another verb
+    owns. A flag left out is counted, never hidden without a word."""
+    spec = COMMANDS[name]
+    params, bugs = split_bug_flags(name) if show_all else (
+        [p for p in spec["params"] if p["flag"] in EVERYDAY.get(name, ())], [])
+    lines = ["usage: reqmap.py {} [flags]".format(_verb_label(name)), ""]
+    lines += textwrap.wrap(spec["summary"], 78)
+    lines += ["", "Flags:"] + _flag_lines(params) if params else []
+    if bugs:  # implements: REQ-CMDREGISTRY-1169
+        lines += ["", BUG_HEADING[0].upper() + BUG_HEADING[1:] + ":"]
+        lines += _flag_lines(bugs)
+    more = len(spec["params"]) - len(params) - len(bugs)
     if more:
         lines += ["", "{} more flag(s): reqmap.py {} --help --all".format(
             more, name)]
     lines += ["", "Workspace flags: " + " ".join(WORKSPACE_FLAGS)]
     return "\n".join(lines)
+
+
+def parse_error(message, argv):  # implements: REQ-CMDREGISTRY-1169
+    """At most three lines for a call the parser refused: the verbs, what was
+    wrong, and the nearest verb or flag, or where the help is."""
+    verb = next((a for a in argv if a in COMMANDS), None)
+    known = list(COMMANDS) if verb is None else (
+        [p["flag"] for p in COMMANDS[verb]["params"]] + list(WORKSPACE_FLAGS))
+    typed = [a.partition("=")[0] for a in argv
+             if a.startswith("-") == (verb is not None)]
+    near = next((m[0] for m in (difflib.get_close_matches(a, known, 1)
+                                for a in typed if a not in known) if m), None)
+    call = "reqmap.py " + (verb + " " if verb else "")
+    hint = "Did you mean `{}{}`?".format(call, near) if near else (
+        "See `{}--help`.".format(call))
+    return "usage: reqmap.py {{{}}} [flags]\nreqmap: error: {}\n{}".format(
+        ",".join(COMMANDS), message.split(" (choose from")[0], hint)
 
 
 def _workspace_args(argv):
