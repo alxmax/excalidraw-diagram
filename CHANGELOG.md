@@ -1,5 +1,22 @@
 # Changelog
 
+## plugin `v2.34.1` — 2027-01-01
+
+**`rebuild` stays inside the project, and a wrong value is named.** Full edition only; the directory
+edition changes its version number alone.
+
+- **Security.** `rebuild` followed a path in a diagram to a file in any folder above it. A diagram from
+  someone else could name such a file, and its text was drawn. Now only the diagram's folder and its
+  git repository count, as the README said. Update before you rebuild a diagram you were sent.
+- **Security.** A path that is absolute or on the network is refused before it is looked at. On Windows
+  the look alone could sign in to another computer. A link to a network path is no longer looked for.
+- **With no git repository**, a source in a folder above the diagram is now kept by its name alone.
+  `rebuild` then draws the copy of a graph, and refuses a data model or a script. Keep the source in the
+  diagram's folder, or the project in git.
+- A value of the wrong type in a graph description is refused by name, such as `nodes[1].fill`. It was
+  a Python traceback on the command line and an internal error from the MCP tool.
+- A number as an arrow's label is drawn. It stopped the builder.
+
 ## plugin `v2.34.0` — 2026-12-25
 
 **A refusal says what to change.** Full edition only; the directory edition changes its version

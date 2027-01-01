@@ -409,7 +409,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1659"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1688"
         },
         {
           "role": "implements",
@@ -468,7 +468,7 @@
       "members": [
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1755"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1784"
         },
         {
           "role": "implements",
@@ -744,7 +744,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1920"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1949"
         },
         {
           "role": "implements",
@@ -822,7 +822,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1996"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2025"
         },
         {
           "role": "implements",
@@ -899,7 +899,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2069"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2098"
         },
         {
           "role": "implements",
@@ -1083,6 +1083,7 @@
         "`scene_from_json` saves with every defect gate set to `\"error\"` (`Gates.strict()`), so a description that cannot be drawn readably fails instead of shipping; the design gates that only advise warn. `scene_from_spec(spec, out_dir, name)` does the same for a description already in memory, and its `gates=` replaces the default.",
         "A description the builder cannot use raises `ValueError`, and the CLI turns that into one line on stderr and exit code 1. Invoking `scene` with no description prints usage and exits 2.",
         "`scene_from_spec()` names the list and the index of an entry of the wrong type.",
+        "A value of the wrong type raises `ValueError` naming its key and what belongs there. A number as an arrow's label is drawn as text.",
         "An edge without `src` or `dst` is refused by its index. The refusal names a key such as `from` or `target` when the edge holds it instead."
       ],
       "verify": [],
@@ -1094,7 +1095,7 @@
         "`scene_from_spec()` and `scene_from_json()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py`, and the `scene` verb in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/cli.py`.",
         "`CasesExcalidrawSceneVerb` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
       ],
-      "accept": "CASE-1 — a coordinate-free description writes both files\n  Given  a `graph.json` naming four nodes, four edges and one group, with no\n         coordinate anywhere in it\n  When   `scene --from-json graph.json -o <dir>` runs\n  Then   both files exist in `<dir>` and the scene parses as JSON with\n         `type: \"excalidraw\"` and a non-empty `elements` list\n\nCASE-2 — a seeded description is byte-identical on re-run\n  Given  a description carrying a `seed`\n  When   it is built twice into separate directories\n  Then   the two `.excalidraw` files are byte-for-byte identical\n\nCASE-3 — the title, legend and glossary reach the canvas\n  Given  a description with a `title`, declared `roles` and a `glossary` entry\n  When   it is built\n  Then   the scene contains the title text, the legend's heading, and the\n         glossary line for that entry\n\nCASE-4 — a malformed description exits 1 with one readable line\n  Given  five broken files. One is not JSON. One holds an array, not an object.\n         One has no nodes. One names an unknown node in an edge. One has an\n         `edges` value that is not a list\n  When   the `scene` verb runs on each\n  Then   the process exits 1 and stderr holds one line starting `error: `, with\n         no traceback\n\nCASE-5 — the verb without a description prints usage and exits 2\n  Given  `scene`, or `scene --from-json` with nothing after it\n  When   the CLI runs\n  Then   it exits 2 and prints a usage line\n\nCASE-6 — a wrong entry is named by its place\n  Given  a description with a `null` node, a text edge, or a group whose `members` is not a list\n  When   it is built\n  Then   `ValueError` names the list and the index, such as `nodes[1]`\n\nCASE-7 — an edge written with another format's keys\n  Given  an edge that holds `from` and `to`, and an edge that holds only `src`\n  When   each is built\n  Then   `ValueError` names `edges[0]` and the missing key. For the first it also names `from` and `to`",
+      "accept": "CASE-1 — a coordinate-free description writes both files\n  Given  a `graph.json` naming four nodes, four edges and one group, with no\n         coordinate anywhere in it\n  When   `scene --from-json graph.json -o <dir>` runs\n  Then   both files exist in `<dir>` and the scene parses as JSON with\n         `type: \"excalidraw\"` and a non-empty `elements` list\n\nCASE-2 — a seeded description is byte-identical on re-run\n  Given  a description carrying a `seed`\n  When   it is built twice into separate directories\n  Then   the two `.excalidraw` files are byte-for-byte identical\n\nCASE-3 — the title, legend and glossary reach the canvas\n  Given  a description with a `title`, declared `roles` and a `glossary` entry\n  When   it is built\n  Then   the scene contains the title text, the legend's heading, and the\n         glossary line for that entry\n\nCASE-4 — a malformed description exits 1 with one readable line\n  Given  five broken files. One is not JSON. One holds an array, not an object.\n         One has no nodes. One names an unknown node in an edge. One has an\n         `edges` value that is not a list\n  When   the `scene` verb runs on each\n  Then   the process exits 1 and stderr holds one line starting `error: `, with\n         no traceback\n\nCASE-5 — the verb without a description prints usage and exits 2\n  Given  `scene`, or `scene --from-json` with nothing after it\n  When   the CLI runs\n  Then   it exits 2 and prints a usage line\n\nCASE-6 — a wrong entry is named by its place\n  Given  a description with a `null` node, a text edge, a group whose `members` is not a list, or a list\n         where a number, a colour or a shape goes\n  When   it is built\n  Then   `ValueError` names the place, such as `nodes[1]` or `nodes[1].fill`. An arrow labelled `5` is drawn\n\nCASE-7 — an edge written with another format's keys\n  Given  an edge that holds `from` and `to`, and an edge that holds only `src`\n  When   each is built\n  Then   `ValueError` names `edges[0]` and the missing key. For the first it also names `from` and `to`",
       "input": "",
       "output": "",
       "desc": "",
@@ -1111,15 +1112,19 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:62"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:71"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:153"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:83"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:243"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:191"
+        },
+        {
+          "role": "implements",
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:283"
         }
       ],
       "test_exempt": null,
@@ -1226,7 +1231,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1819"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1848"
         },
         {
           "role": "implements",
@@ -1298,11 +1303,11 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2241"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2270"
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2370"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2399"
         },
         {
           "role": "implements",
@@ -1314,7 +1319,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:154"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py:192"
         },
         {
           "role": "implements",
@@ -1368,7 +1373,7 @@
       "contract": [
         "`save()` keeps the recipe in the `customData` of one element, in the `.excalidraw` and in the page. An editor keeps that field and drops unknown top-level keys.",
         "The recipe names its `kind`: `graph`, `data-model`, `script`, or `part` of a linked set. It also names the `source`, relative to the diagram.",
-        "A source path is written only when the source is in the diagram's repository, or one of the two folders holds the other. Otherwise the recipe has the file's name alone, under `outside`.",
+        "A source path is written only when the source is in the diagram's folder or its git repository. Otherwise the recipe has the file's name alone, under `outside`.",
         "`made` is the day and `commit` the short id checked out in the repository that holds the diagram. The id is read from the files of `.git`, and no program is started.",
         "The same drawing keeps the day and the commit already in the file. From the same source it keeps the whole recipe, so no byte changes.",
         "A graph description is kept whole, with the seed it was drawn with.",
@@ -1385,7 +1390,7 @@
         "`plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/recipe.py`; the write in `Scene._write()`, `excalidraw_engine/gates.py`; the copy in `_with_copy()`, `excalidraw_engine/spec.py`; the options in `_recipe()`, `excalidraw_engine/data_model.py`.",
         "`CasesExcalidrawRecipe` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
       ],
-      "accept": "CASE-1 — a described graph keeps its source and a copy\n  Given  a `graph.json` with no seed, built into a folder of the same project\n  When   the saved scene and the page are read\n  Then   both hold the same recipe on one element, with the relative path, the description and a seed\n\nCASE-2 — a path that does not belong is not written down\n  Given  a `graph.json` in another folder of the disk, whose name is a client's\n  When   it is built into the project\n  Then   the recipe holds `graph.json` under `outside`. The folder's name is nowhere in the files\n\nCASE-3 — the commit comes from the repository's files\n  Given  a branch in a file of its own, a packed branch, a detached commit, a worktree, and a broken HEAD\n  When   `commit()` reads each\n  Then   the first four give the short id, and the last gives none\n\nCASE-4 — the same drawing on another day is the same bytes\n  Given  a seeded diagram saved on one day and commit\n  When   it is saved again on another, unchanged and then with a new title\n  Then   the first save changes no byte. The second carries the new day and commit\n\nCASE-5 — a script is named and its arguments are not\n  Given  a generator run with no argument, with the output folder, and with a token beside it\n  When   the recipes are read\n  Then   each names the script. The last says there were other arguments, and the token is nowhere\n\nCASE-6 — a data model keeps its options\n  Given  a DDL file drawn with its columns and a roles file\n  When   the recipe is read\n  Then   it names both files and the option\n\nCASE-7 — the recipe can be left out\n  Given  `EXCALIDRAW_DIAGRAM_RECIPE=0`\n  When   a diagram is saved\n  Then   neither file holds a recipe",
+      "accept": "CASE-1 — a described graph keeps its source and a copy\n  Given  a `graph.json` with no seed, built into a folder of the same project\n  When   the saved scene and the page are read\n  Then   both hold the same recipe on one element, with the relative path, the description and a seed\n\nCASE-2 — a path that does not belong is not written down\n  Given  a `graph.json` in another folder of the disk, whose name is a client's, and one in the folder\n         above a diagram with no repository\n  When   each is built\n  Then   the recipe holds the file's name under `outside`. The folder's name is nowhere in the files\n\nCASE-3 — the commit comes from the repository's files\n  Given  a branch in a file of its own, a packed branch, a detached commit, a worktree, and a broken HEAD\n  When   `commit()` reads each\n  Then   the first four give the short id, and the last gives none\n\nCASE-4 — the same drawing on another day is the same bytes\n  Given  a seeded diagram saved on one day and commit\n  When   it is saved again on another, unchanged and then with a new title\n  Then   the first save changes no byte. The second carries the new day and commit\n\nCASE-5 — a script is named and its arguments are not\n  Given  a generator run with no argument, with the output folder, and with a token beside it\n  When   the recipes are read\n  Then   each names the script. The last says there were other arguments, and the token is nowhere\n\nCASE-6 — a data model keeps its options\n  Given  a DDL file drawn with its columns and a roles file\n  When   the recipe is read\n  Then   it names both files and the option\n\nCASE-7 — the recipe can be left out\n  Given  `EXCALIDRAW_DIAGRAM_RECIPE=0`\n  When   a diagram is saved\n  Then   neither file holds a recipe",
       "input": "",
       "output": "",
       "desc": "",
@@ -1402,7 +1407,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2524"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2553"
         },
         {
           "role": "implements",
@@ -1454,12 +1459,15 @@
         "A scene or page that is not as the builder wrote it raises `ValueError` before any file of its set is written. One that lost its recipe counts as changed. `--force` writes over it.",
         "A diagram a script drew raises `ValueError` naming the command. `--run` runs that script, in the folder it was first run in, inside the same process.",
         "A script that fails, or does not write the diagram, raises `ValueError`.",
-        "A path in a recipe that leads outside the diagram's folder and repository raises `ValueError`.",
+        "A path in a recipe that leads outside the diagram's folder and repository raises `ValueError`. The folder above a diagram with no repository is outside.",
+        "A path that is not relative raises `ValueError` before the builder looks at it. A link that starts with a slash is not looked for.",
         "A data model is read again with the same options. The mapping file is not written again, and a notice says so.",
         "`rebuild` with no path, two paths or an unknown flag prints usage and exits 2. A refusal exits 1 with one line."
       ],
       "verify": [],
       "notes": [
+        "On Windows, a look at a network path signs in to the computer it names, so the check comes first.",
+        "The folder above is outside because a downloaded diagram has the home folder above it.",
         "A hand edit is found by a digest of the drawing, kept in the recipe. Opening a scene in the editor and saving it with no edit also counts, because the editor measures every text again.",
         "A copy saved under another name is neither checked nor written.",
         "The script runs in the same process because the full edition promises to start no other program.",
@@ -1469,7 +1477,7 @@
         "`rebuild()` in `plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/rebuild.py`, the `rebuild` verb in `excalidraw_engine/cli.py`, and the `rebuild` tool in `mcp_server.py`.",
         "`CasesExcalidrawRebuild` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
       ],
-      "accept": "CASE-1 — the source as it is now\n  Given  a diagram of a `graph.json` with no seed\n  When   it is rebuilt unchanged, after an edit to the file, and after the file is deleted\n  Then   the first changes no byte and the second shows the edit. The third draws the copy, with a notice\n\nCASE-2 — a part rebuilds its set\n  Given  an overview with two parts, and a source that now has one\n  When   the remaining part is rebuilt\n  Then   the overview and that part are written. A warning names the other, which is still there\n\nCASE-3 — a change made by hand is not lost\n  Given  a part moved by hand, a page saved with an edit, files whose element with the recipe was\n         deleted, and a set drawn by the same script\n  When   the overview is rebuilt\n  Then   `ValueError` names the changed file, and it is as it was. With `--force` it is written over\n\nCASE-4 — a script runs only when asked\n  Given  a diagram drawn by a script whose input has changed since\n  When   it is rebuilt without `--run`, then with it\n  Then   the first raises `ValueError` naming the script and draws nothing. The second shows the change\n\nCASE-5 — a recipe cannot lead out of the project\n  Given  recipes that name a script, a graph or a schema in another folder, and recipes of unknown shape\n  When   each is rebuilt with `--run`\n  Then   each raises `ValueError`, and the script did not run\n\nCASE-6 — a data model is read again\n  Given  a diagram of a DDL file, to which a column is then added\n  When   it is rebuilt\n  Then   it shows the column. With the file gone, `ValueError` names it\n\nCASE-7 — the command line\n  Given  no path, two paths, an unknown flag, a diagram with no recipe, and an `.html`\n  When   `rebuild` runs on each\n  Then   the first three exit 2 with usage. The others exit 1 with one line",
+      "accept": "CASE-1 — the source as it is now\n  Given  a diagram of a `graph.json` with no seed\n  When   it is rebuilt unchanged, after an edit to the file, and after the file is deleted\n  Then   the first changes no byte and the second shows the edit. The third draws the copy, with a notice\n\nCASE-2 — a part rebuilds its set\n  Given  an overview with two parts, and a source that now has one\n  When   the remaining part is rebuilt\n  Then   the overview and that part are written. A warning names the other, which is still there\n\nCASE-3 — a change made by hand is not lost\n  Given  a part moved by hand, a page saved with an edit, files whose element with the recipe was\n         deleted, and a set drawn by the same script\n  When   the overview is rebuilt\n  Then   `ValueError` names the changed file, and it is as it was. With `--force` it is written over\n\nCASE-4 — a script runs only when asked\n  Given  a diagram drawn by a script whose input has changed since\n  When   it is rebuilt without `--run`, then with it\n  Then   the first raises `ValueError` naming the script and draws nothing. The second shows the change\n\nCASE-5 — a recipe cannot lead out of the project\n  Given  recipes that name a script, a graph or a schema in another folder or in the folder above, and\n         recipes of unknown shape\n  When   each is rebuilt with `--run`\n  Then   each raises `ValueError`, and the script did not run. An absolute or a network path is not opened\n\nCASE-6 — a data model is read again\n  Given  a diagram of a DDL file, to which a column is then added\n  When   it is rebuilt\n  Then   it shows the column. With the file gone, `ValueError` names it\n\nCASE-7 — the command line\n  Given  no path, two paths, an unknown flag, a diagram with no recipe, and an `.html`\n  When   `rebuild` runs on each\n  Then   the first three exit 2 with usage. The others exit 1 with one line",
       "input": "",
       "output": "",
       "desc": "",
@@ -1486,7 +1494,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2628"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2659"
         },
         {
           "role": "implements",
@@ -1511,7 +1519,7 @@
           "basis": "wording",
           "where": "Cases",
           "quote": "",
-          "question": "There are 8 clauses and 7 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
+          "question": "There are 9 clauses and 7 cases. Does each clause have a case that proves it? This check compares counts, not coverage: one case may prove two clauses, so it cannot say which clause, if any, is unproven.",
           "suggest": "Read the clauses against the cases. If an obligation is unproven, add or extend a case, or move the clause to the requirement that already carries its cases."
         }
       ]
@@ -1544,7 +1552,7 @@
         "`plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/values.py`; `parse_yaml(raw=True)` in `excalidraw_engine/miniyaml.py`; the check of a copy in `_look_at_values()`, `excalidraw_engine/rebuild.py`.",
         "`CasesExcalidrawFileValues` in `plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py`."
       ],
-      "accept": "CASE-1 — a changed file changes the text\n  Given  a box with the port of a compose file\n  When   the port changes in the file and the diagram is rebuilt\n  Then   the box shows the new port. A comment added to the file changes no byte\n\nCASE-2 — the text is the one in the file\n  Given  a YAML, a JSON and an `.env` file with a version `1.10`, a number `010` and a port\n  When   `read_value()` reads each by `at`, by `match` or by both\n  Then   it returns the characters in the file\n\nCASE-3 — a value that is not there is an error\n  Given  a wrong key, a list, an empty value, a pattern with two results and one with none\n  When   `read_value()` reads each\n  Then   `ValueError` names the file, and for a wrong key the ones that are there\n\nCASE-4 — a malformed value is refused\n  Given  an unused value, a misspelled name, a value with no place, and a name inside `name`\n  When   each description is built\n  Then   `ValueError` names the entry, and nothing is written\n\nCASE-5 — the copy in the diagram reads the file again\n  Given  a diagram whose `graph.json` is gone\n  When   the port changes and it is rebuilt, and again with the compose file gone\n  Then   the first shows the new port. The second keeps it, with a notice\n\nCASE-6 — a copy cannot read outside the project\n  Given  a value from a folder outside the project, and a copy edited to name that folder\n  When   the diagram is built, then rebuilt from the edited copy\n  Then   the folder is not named in the files. The rebuild raises `ValueError`",
+      "accept": "CASE-1 — a changed file changes the text\n  Given  a box with the port of a compose file\n  When   the port changes in the file and the diagram is rebuilt\n  Then   the box shows the new port. A comment added to the file changes no byte\n\nCASE-2 — the text is the one in the file\n  Given  a YAML, a JSON and an `.env` file with a version `1.10`, a number `010` and a port\n  When   `read_value()` reads each by `at`, by `match` or by both\n  Then   it returns the characters in the file\n\nCASE-3 — a value that is not there is an error\n  Given  a wrong key, a list, an empty value, a pattern with two results and one with none\n  When   `read_value()` reads each\n  Then   `ValueError` names the file, and for a wrong key the ones that are there\n\nCASE-4 — a malformed value is refused\n  Given  an unused value, a misspelled name, a value with no place, and a name inside `name`\n  When   each description is built\n  Then   `ValueError` names the entry, and nothing is written\n\nCASE-5 — the copy in the diagram reads the file again\n  Given  a diagram whose `graph.json` is gone\n  When   the port changes and it is rebuilt, and again with the compose file gone\n  Then   the first shows the new port. The second keeps it, with a notice\n\nCASE-6 — a copy cannot read outside the project\n  Given  a value from a folder outside the project, and a copy edited to name that folder or the one above\n  When   the diagram is built, then rebuilt from the edited copy\n  Then   the folder is not named in the files. The rebuild raises `ValueError`",
       "input": "",
       "output": "",
       "desc": "",
@@ -1561,7 +1569,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2900"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2959"
         },
         {
           "role": "implements",
@@ -1635,7 +1643,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:3075"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:3137"
         },
         {
           "role": "implements",
@@ -1647,11 +1655,11 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/recipe.py:249"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/recipe.py:250"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/recipe.py:278"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/recipe.py:279"
         }
       ],
       "test_exempt": null,
@@ -1783,7 +1791,7 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2131"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:2160"
         },
         {
           "role": "implements",
@@ -1933,7 +1941,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:535"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:540"
         }
       ],
       "test_exempt": null,
@@ -1995,7 +2003,7 @@
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:536"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:541"
         }
       ],
       "test_exempt": null,
@@ -3789,11 +3797,11 @@
         },
         {
           "role": "tested-by",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1616"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/test_excalidraw.py:1645"
         },
         {
           "role": "implements",
-          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:186"
+          "loc": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/pack.py:191"
         }
       ],
       "test_exempt": null,
@@ -4702,6 +4710,27 @@
           "last_commit": "2026-12-07"
         }
       ]
+    },
+    {
+      "month": "2027-01",
+      "count": 1,
+      "first": "2027-01-01",
+      "last": "2027-01-01",
+      "versions": [
+        "v2.34.1"
+      ],
+      "landmark": "v2.34.1",
+      "headline": "`rebuild` stays inside the project, and a wrong value is named",
+      "entries": [
+        {
+          "version": "v2.34.1",
+          "date": "2027-01-01",
+          "headline": "`rebuild` stays inside the project, and a wrong value is named",
+          "body": "**`rebuild` stays inside the project, and a wrong value is named.** Full edition only; the directory\nedition changes its version number alone.\n\n- **Security.** `rebuild` followed a path in a diagram to a file in any folder above it. A diagram from\n  someone else could name such a file, and its text was drawn. Now only the diagram's folder and its\n  git repository count, as the README said. Update before you rebuild a diagram you were sent.\n- **Security.** A path that is absolute or on the network is refused before it is looked at. On Windows\n  the look alone could sign in to another computer. A link to a network path is no longer looked for.\n- **With no git repository**, a source in a folder above the diagram is now kept by its name alone.\n  `rebuild` then draws the copy of a graph, and refuses a data model or a script. Keep the source in the\n  diagram's folder, or the project in git.\n- A value of the wrong type in a graph description is refused by name, such as `nodes[1].fill`. It was\n  a Python traceback on the command line and an internal error from the MCP tool.\n- A number as an arrow's label is drawn. It stopped the builder.",
+          "first_commit": "2027-01-01",
+          "last_commit": "2027-01-01"
+        }
+      ]
     }
   ],
   "commands": [
@@ -5034,7 +5063,7 @@
         "pillar": "encapsulation",
         "kind": "long-parameter-list",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py",
-        "line": 140,
+        "line": 178,
         "name": "scene_from_spec",
         "detail": "`scene_from_spec` takes 8 parameters (over 7)"
       },
@@ -5042,9 +5071,9 @@
         "pillar": "standards",
         "kind": "line-too-long",
         "file": "plugin-full/skills/excalidraw-diagram/scripts/excalidraw_engine/spec.py",
-        "line": 150,
+        "line": 188,
         "name": "spec.py",
-        "detail": "1 line(s) wider than 120 columns, first at line 150"
+        "detail": "1 line(s) wider than 120 columns, first at line 188"
       }
     ],
     "advice": {

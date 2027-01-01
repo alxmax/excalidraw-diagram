@@ -141,13 +141,17 @@ and a `date` it says when the decision was taken, and `rebuild` leaves it as it 
 Nothing changed in the source means nothing changes in the file. A diagram you edited by hand is
 refused, not overwritten, and a script runs only when you add `--run`.
 
+A diagram may come from someone else, so `rebuild` follows the paths in it only inside the diagram's
+folder and its git repository. With no repository, keep the `graph.json` in the diagram's folder;
+from anywhere else, `rebuild` cannot read it again.
+
 ## MCP tools
 
 Installing the plugin also registers an MCP server (`plugin-full/.mcp.json`), so an assistant
 can call the builder as tools instead of shelling out: `build_scene` takes the same graph
-description as `scene --from-json`, plus `render_html`, `rebuild`, `discover_repo`, `data_model` for a SQL
-script or dbt project, and `graph_schema` for the description format. It speaks JSON-RPC over stdio and, like the builder, needs
-nothing but Python.
+description as `scene --from-json`, plus `render_html`, `rebuild`, `discover_repo`, `data_model`
+for a SQL script or dbt project, and `graph_schema` for the description format. It speaks
+JSON-RPC over stdio and, like the builder, needs nothing but Python.
 
 ## Why a builder rather than an LLM writing JSON
 
@@ -323,8 +327,8 @@ Nothing you draw leaves the computer you draw it on. There is no account, no upl
 telemetry and no call home — not while building, and not while viewing.
 
 **Building.** The builder is stdlib-only Python that reads your description and writes two
-files. It imports no HTTP client at all: `grep -r "urllib\|socket\|requests" ` over
-`excalidraw_engine/` comes back empty. The MCP server is the same code over stdio, a pipe
+files. It imports no HTTP client at all: `grep -rnE --include=*.py "urllib\.request|http\.client|socket"`
+over `excalidraw_engine/` comes back empty. The MCP server is the same code over stdio, a pipe
 between two local processes. Nothing is installed at build time either, from npm or PyPI.
 
 **Viewing.** The `.html` carries its own renderer: the pinned Excalidraw build, React and

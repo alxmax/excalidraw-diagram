@@ -407,12 +407,13 @@ python scripts/excalidraw_builder.py rebuild out/library.excalidraw
   they say when the drawing last changed.
 - **Changes made by hand are not lost.** A scene or a page saved from the editor since is refused.
   Save it under another name, or add `--force`.
-- **A path is kept only inside the project**: the diagram's repository, or a folder that holds the
-  other. Otherwise the file keeps the source's name alone. A script's arguments are never kept.
+- **A path is kept only inside the project**: the diagram's git repository or, with none, the
+  diagram's own folder. Otherwise the file keeps the source's name alone, and `rebuild` draws the copy
+  of a graph and refuses a data model or a script. A script's arguments are never kept.
 - **A diagram you share carries its recipe**: the relative path, and the whole description, so an
   overview holds the text of its parts. `EXCALIDRAW_DIAGRAM_RECIPE=0` leaves it out.
-- **A diagram from someone else** cannot point outside its folder and repository, and never runs a
-  script by itself. Read the script before you add `--run`.
+- **A diagram from someone else** cannot point outside its folder and repository, a folder above
+  included, and never runs a script by itself. Read the script before you add `--run`.
 
 `rebuild(path, run=False, force=False)` is the same call from Python; `rebuild` is the MCP tool, which
 never runs a script.
