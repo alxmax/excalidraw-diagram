@@ -184,6 +184,8 @@ Every bullet below is binding.
   into one line on stderr and exit code 1. Invoking `scene` with no description
   prints usage and exits 2.
 - `scene_from_spec()` names the list and the index of an entry of the wrong type.
+- A value of the wrong type raises `ValueError` naming its key and what belongs there. A number as an
+  arrow's label is drawn as text.
 - An edge without `src` or `dst` is refused by its index. The refusal names a key such as `from`
   or `target` when the edge holds it instead.
 
@@ -220,9 +222,10 @@ CASE-5 — the verb without a description prints usage and exits 2
   Then   it exits 2 and prints a usage line
 
 CASE-6 — a wrong entry is named by its place
-  Given  a description with a `null` node, a text edge, or a group whose `members` is not a list
+  Given  a description with a `null` node, a text edge, a group whose `members` is not a list, or a list
+         where a number, a colour or a shape goes
   When   it is built
-  Then   `ValueError` names the list and the index, such as `nodes[1]`
+  Then   `ValueError` names the place, such as `nodes[1]` or `nodes[1].fill`. An arrow labelled `5` is drawn
 
 CASE-7 — an edge written with another format's keys
   Given  an edge that holds `from` and `to`, and an edge that holds only `src`
@@ -547,8 +550,8 @@ Every bullet below is binding.
   page. An editor keeps that field and drops unknown top-level keys.
 - The recipe names its `kind`: `graph`, `data-model`, `script`, or `part` of a linked set. It also
   names the `source`, relative to the diagram.
-- A source path is written only when the source is in the diagram's repository, or one of the two
-  folders holds the other. Otherwise the recipe has the file's name alone, under `outside`.
+- A source path is written only when the source is in the diagram's folder or its git repository.
+  Otherwise the recipe has the file's name alone, under `outside`.
 - `made` is the day and `commit` the short id checked out in the repository that holds the diagram.
   The id is read from the files of `.git`, and no program is started.
 - The same drawing keeps the day and the commit already in the file. From the same source it keeps the
@@ -564,9 +567,10 @@ CASE-1 — a described graph keeps its source and a copy
   Then   both hold the same recipe on one element, with the relative path, the description and a seed
 
 CASE-2 — a path that does not belong is not written down
-  Given  a `graph.json` in another folder of the disk, whose name is a client's
-  When   it is built into the project
-  Then   the recipe holds `graph.json` under `outside`. The folder's name is nowhere in the files
+  Given  a `graph.json` in another folder of the disk, whose name is a client's, and one in the folder
+         above a diagram with no repository
+  When   each is built
+  Then   the recipe holds the file's name under `outside`. The folder's name is nowhere in the files
 
 CASE-3 — the commit comes from the repository's files
   Given  a branch in a file of its own, a packed branch, a detached commit, a worktree, and a broken HEAD
@@ -638,6 +642,9 @@ Every bullet below is binding.
   folder it was first run in, inside the same process.
 - A script that fails, or does not write the diagram, raises `ValueError`.
 - A path in a recipe that leads outside the diagram's folder and repository raises `ValueError`.
+  The folder above a diagram with no repository is outside.
+- A path that is not relative raises `ValueError` before the builder looks at it. A link that starts
+  with a slash is not looked for.
 - A data model is read again with the same options. The mapping file is not written again, and a
   notice says so.
 - `rebuild` with no path, two paths or an unknown flag prints usage and exits 2. A refusal exits 1 with
@@ -666,9 +673,10 @@ CASE-4 — a script runs only when asked
   Then   the first raises `ValueError` naming the script and draws nothing. The second shows the change
 
 CASE-5 — a recipe cannot lead out of the project
-  Given  recipes that name a script, a graph or a schema in another folder, and recipes of unknown shape
+  Given  recipes that name a script, a graph or a schema in another folder or in the folder above, and
+         recipes of unknown shape
   When   each is rebuilt with `--run`
-  Then   each raises `ValueError`, and the script did not run
+  Then   each raises `ValueError`, and the script did not run. An absolute or a network path is not opened
 
 CASE-6 — a data model is read again
   Given  a diagram of a DDL file, to which a column is then added
@@ -682,6 +690,8 @@ CASE-7 — the command line
 
 ## Context
 **Notes**
+- On Windows, a look at a network path signs in to the computer it names, so the check comes first.
+- The folder above is outside because a downloaded diagram has the home folder above it.
 - A hand edit is found by a digest of the drawing, kept in the recipe. Opening a scene in the editor
   and saving it with no edit also counts, because the editor measures every text again.
 - A copy saved under another name is neither checked nor written.
@@ -757,7 +767,7 @@ CASE-5 — the copy in the diagram reads the file again
   Then   the first shows the new port. The second keeps it, with a notice
 
 CASE-6 — a copy cannot read outside the project
-  Given  a value from a folder outside the project, and a copy edited to name that folder
+  Given  a value from a folder outside the project, and a copy edited to name that folder or the one above
   When   the diagram is built, then rebuilt from the edited copy
   Then   the folder is not named in the files. The rebuild raises `ValueError`
 

@@ -46,13 +46,22 @@ from .levels import levels
 from .pack import PackOptions
 from .scene import Scene
 from .split import advice
-from .style import Font
+from .style import Font, Paint
 
 
 # the type each list's entries must have, with its JSON name
 _ENTRIES = {"nodes": (dict, "an object"), "edges": (dict, "an object"),
             "groups": (dict, "an object"), "notes": (dict, "an object"),
             "glossary": ((list, tuple), "a [term, meaning] list")}
+# the type each of these values must have, with its JSON name; true and false are neither
+_NUMBER = ((int, float, str), "a number")           # "140" is one
+_COLOUR = ((str, Paint, type(None)), "a colour or a role")
+_TYPES = {"gap": _NUMBER, "seed": (_NUMBER[0] + (type(None),), "a number"), "accent": _COLOUR}
+_NODE_TYPES = {"fill": _COLOUR, "kind": (str, "a shape name"), "max_chars": _NUMBER,
+               "step": (_NUMBER[0] + (type(None),), "a number"), "w": _NUMBER, "h": _NUMBER,
+               "font": ((int, float, dict, Font, type(None)), "a size or an object")}
+_FONT_TYPES = {"size": ((int, float, type(None)), "a number"), "color": _COLOUR,
+               "align": ((str, type(None)), "a text")}
 # what other graph formats call an edge's two ends
 _ENDS = {"src": ("from", "source", "start"), "dst": ("to", "target", "end")}
 
@@ -67,6 +76,30 @@ def _check_ends(edge, place):
                for key in _ENDS[end] if key in edge][:2]
     raise ValueError("%s needs %s%s" % (place, " and ".join(map(repr, missing)),
                                         ": it has " + " and ".join(renames) if renames else ""))
+
+
+def _check_types(holder, types, place):
+    """ValueError naming `place` and the key when a value of `holder` is of the wrong type."""
+    # implements: REQ-EXCALIDRAW-850
+    for key, (kind, wanted) in types.items():
+        value = holder.get(key)
+        if key in holder and (isinstance(value, bool) or not isinstance(value, kind)):
+            raise ValueError("%s%s must be %s, not %s"
+                             % (place, key, wanted, json.dumps(value, default=repr)))
+
+
+def _check_node(node, place):
+    """ValueError when a value of `node`, or of its font, is of the wrong type."""
+    _check_types(node, _NODE_TYPES, place + ".")
+    for side in ("w", "h"):
+        if side in node and not float(node[side]) > 0:
+            raise ValueError("%s.%s must be more than 0, not %s" % (place, side, node[side]))
+    font = node.get("font")
+    if isinstance(font, dict):
+        if set(font) - set(_FONT_TYPES):
+            raise ValueError("%s.font: unknown key %r; it has size, color and align"
+                             % (place, sorted(set(font) - set(_FONT_TYPES))[0]))
+        _check_types(font, _FONT_TYPES, place + ".font.")
 
 
 def _checked(spec, where):
@@ -96,6 +129,11 @@ def _checked(spec, where):
             raise ValueError("%s: groups[%d].members must be a list of node ids" % (where, i))
     if not isinstance(spec.get("roles") or {}, dict):
         raise ValueError("%s: 'roles' must be an object of name: colour" % where)
+    _check_types(spec, _TYPES, where + ": ")
+    roles = spec.get("roles") or {}
+    _check_types(roles, dict.fromkeys(roles, _COLOUR), where + ": roles.")
+    for i, node in enumerate(nodes):
+        _check_node(node, "%s: nodes[%d]" % (where, i))
     if spec.get("purpose") is not None:
         try:
             as_purpose(spec["purpose"], spec.get("date"))
@@ -192,11 +230,13 @@ def _with_copy(recipe, spec, out_dir):
 
 
 def _warn_dead_links(set_of, out_dir):
-    """Name every link to a file beside the page that is not there."""
+    """Name every link to a file beside the page that is not there. An address that starts
+    with a slash is not beside it, and //host/share is not even on this computer."""
     for level in set_of:
         for nid, href in sorted(level.links.items()):
             target = unquote(href.split("#")[0])
-            if ":" in target or not target or os.path.exists(os.path.join(out_dir, target)):
+            if ":" in target or not target or target[0] in "/\\" \
+                    or os.path.exists(os.path.join(out_dir, target)):
                 continue
             print("WARNING [link]: %s: node %r opens %s, which is not in %s"
                   % (level.name, nid, target, out_dir), file=sys.stderr)

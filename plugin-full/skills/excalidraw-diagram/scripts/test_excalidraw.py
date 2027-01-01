@@ -1573,6 +1573,35 @@ class CasesExcalidrawSceneVerb(unittest.TestCase):  # tested-by: REQ-EXCALIDRAW-
             with self.assertRaisesRegex(ValueError, why):
                 eb.scene_from_spec(spec, HERE)
 
+    def test_a_value_of_the_wrong_type_is_named_by_its_key(self):  # verifies: REQ-EXCALIDRAW-850#CASE-6
+        def node(**keys):
+            return {"nodes": [{"id": "a"}, dict({"id": "b"}, **keys)]}
+        top = {"nodes": [{"id": "a"}]}
+        for spec, why in ((dict(top, gap=None), ": gap must be a number, not null"),
+                          (dict(top, seed=[1]), r": seed must be a number, not \[1\]"),
+                          (dict(top, accent={}), ": accent must be a colour"),
+                          (dict(top, roles={"svc": 5}), r": roles\.svc must be a colour or a role, not 5"),
+                          (node(fill=True), r"nodes\[1\]\.fill must be a colour or a role, not true"),
+                          (node(kind=["process"]), r"nodes\[1\]\.kind must be a shape name"),
+                          (node(step={}), r"nodes\[1\]\.step must be a number"),
+                          (node(max_chars=None), r"nodes\[1\]\.max_chars must be a number, not null"),
+                          (node(w=-1), r"nodes\[1\]\.w must be more than 0, not -1"),
+                          (node(w=[]), r"nodes\[1\]\.w must be a number"),
+                          (node(font="big"), r"nodes\[1\]\.font must be a size or an object"),
+                          (node(font={"size": "big"}), r"nodes\[1\]\.font\.size must be a number"),
+                          (node(font={"bold": 1}), r"nodes\[1\]\.font: unknown key 'bold'"),
+                          (dict(top, details={"a": node(fill=5)}), r"details\['a'\]: nodes\[1\]\.fill")):
+            with self.assertRaisesRegex(ValueError, why):
+                eb.scene_from_spec(spec, HERE)
+
+    def test_a_number_on_an_arrow_is_a_text(self):  # verifies: REQ-EXCALIDRAW-850#CASE-6
+        for style in ("straight", "orthogonal"):
+            with tempfile.TemporaryDirectory() as d:
+                path = eb.scene_from_spec({"edge_style": style, "nodes": [{"id": "a"}, {"id": "b"}],
+                                           "edges": [{"src": "a", "dst": "b", "label": 5}]}, d)[0]
+                with open(path, encoding="utf-8") as fh:
+                    self.assertIn("5", [e.get("text") for e in json.load(fh)["elements"]])
+
     def test_an_edge_with_another_formats_keys_names_both(self):  # verifies: REQ-EXCALIDRAW-850#CASE-7
         nodes = [{"id": "a"}, {"id": "b"}]
         for edge, why in (({"from": "a", "to": "b"}, r"edges\[0\] needs 'src' and 'dst': it has "
@@ -2550,10 +2579,12 @@ class CasesExcalidrawRecipe(_Project):  # tested-by: REQ-EXCALIDRAW-867
         self.assertNotIn("source", self._recipe())
         for ext in (".excalidraw", ".html"):
             self.assertNotIn("a client of mine", self._file("shop" + ext))
-        # with no repository, a folder and what is under it still belong together
+        # with no repository, only the diagram's own folder is known to be the project
         shutil.rmtree(os.path.join(self.repo, ".git"))
         self._graph()
-        self.assertEqual(self._recipe()["source"], "../shop.json")
+        self.assertEqual(self._recipe()["outside"], "shop.json")
+        self._graph(path="out/shop.json")
+        self.assertEqual(self._recipe()["source"], "shop.json")
 
     def test_the_commit_is_read_from_the_repository_files(self):  # verifies: REQ-EXCALIDRAW-867#CASE-3
         self._graph()
@@ -2824,6 +2855,34 @@ class CasesExcalidrawRebuild(_Project):  # tested-by: REQ-EXCALIDRAW-868
             with self.assertRaises(ValueError):
                 self._rebuild(run=True)
 
+    def test_a_recipe_cannot_reach_the_folder_above(self):  # verifies: REQ-EXCALIDRAW-868#CASE-5
+        self._graph()
+        shutil.rmtree(os.path.join(self.repo, ".git"))      # a download: no repository around it
+        self._put("evil.py", "open(%r, 'w').close()" % os.path.join(self.top, "ran"))
+        for kind, source in (("script", "../evil.py"), ("graph", "../shop.json"), ("data-model", "../shop.sql")):
+            self._edit("shop", lambda s: self._set(s, kind=kind, source=source))
+            with self.assertRaisesRegex(ValueError, "outside this folder and its repository"):
+                self._rebuild(run=True, force=True)
+        self.assertFalse(os.path.exists(os.path.join(self.top, "ran")))
+
+    def test_a_path_that_is_not_relative_is_refused_unopened(self):  # verifies: REQ-EXCALIDRAW-868#CASE-5
+        paths = ["//192.0.2.1/share/shop.json", os.path.join(self.out, "shop.json")]
+        if os.name == "nt":
+            paths += [r"\\192.0.2.1\share\shop.json", r"\\?\UNC\192.0.2.1\share\shop.json", "C:shop.json"]
+        for path in paths:
+            with mock.patch.object(recipes.os.path, "realpath", side_effect=lambda p: p) as looked:
+                with self.assertRaisesRegex(ValueError, "outside this folder and its repository"):
+                    recipes.found(path, self.out)
+            self.assertEqual([c.args[0] for c in looked.call_args_list], [self.out])
+
+    def test_a_link_to_another_computer_is_not_looked_for(self):  # verifies: REQ-EXCALIDRAW-868#CASE-5
+        for link in ("//192.0.2.1/share/x.html", "%5C%5C192.0.2.1%5Cshare%5Cx.html"):
+            spec = dict(self.GRAPH, nodes=[{"id": "till", "link": link}, {"id": "bank"}])
+            real, looked = os.path.exists, []
+            with mock.patch.object(os.path, "exists", side_effect=lambda p: looked.append(str(p)) or real(p)):
+                eb.scene_from_spec(spec, self.out, name="shop")
+            self.assertEqual([p for p in looked if "192.0.2.1" in p], [])
+
     def test_a_data_model_is_read_again(self):  # verifies: REQ-EXCALIDRAW-868#CASE-6
         sql = self._put("shop.sql", "CREATE TABLE till (id int primary key);")
         eb.scene_from_ddl(sql, self.out, columns=True)
@@ -3065,11 +3124,14 @@ volumes:
         self.assertNotIn("a client of mine", self._file("shop.excalidraw") + self._file("shop.html"))
         os.remove(os.path.join(self.repo, "shop.json"))
         self.assertIn("s.env is not here", self._rebuild()[1])
-        for path in ("../../a client of mine/s.env", secret):
+        self._put("s.env", "KEY=above\n")
+        shutil.rmtree(os.path.join(self.repo, ".git"))      # now the folder above is outside too
+        for path in ("../../a client of mine/s.env", secret, "../s.env"):
             self._edit("shop", lambda s: recipes.read(s)["graph"]["values"].update(
                 port={"file": path, "match": "KEY=(.*)", "was": "x"}))
             with self.assertRaisesRegex(ValueError, "outside this folder and its repository"):
                 self._rebuild(force=True)
+        self.assertNotIn("above", " ".join(self._texts()))
 
 
 class CasesExcalidrawPurpose(_Project):  # tested-by: REQ-EXCALIDRAW-870

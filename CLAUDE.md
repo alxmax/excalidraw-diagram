@@ -63,7 +63,7 @@ python -X utf8 plugin-full/skills/excalidraw-diagram/scripts/excalidraw_builder.
 # valid while the diagram becomes unreadable.
 cd plugin-full/skills/excalidraw-diagram/scripts && python -X utf8 excalidraw_builder.py
 
-cd plugin-full/skills/excalidraw-diagram/scripts && python -X utf8 -m unittest test_excalidraw test_mcp_server -v
+cd plugin-full/skills/excalidraw-diagram/scripts && python -X utf8 -m unittest test_excalidraw test_mcp_server test_data_model -v
 cd plugin-full/skills/excalidraw-diagram/scripts && python -X utf8 -m unittest test_excalidraw.ClassName.test_name -v
 
 # every worked example must still run; each takes an output directory
@@ -139,7 +139,7 @@ rather than implementing a capability, so tagging one claims a requirement it do
 match), with their `REQ-*` children.
 `requirements/_config.json` raises `LINT_FILE_SPREAD_MAX` to 6: the engine is one module
 per responsibility on purpose, so a REQ spanning up to five modules is cohesive, not
-diffuse. The count is what `reqmap.py gate` prints, not a number to carry by hand. All are `confirmed`, so the gate enforces them as truth. Editing a confirmed
+diffuse. The count is what `reqmap.py gate` prints, not a number to carry by hand. The gate enforces the text of `confirmed` ones only; a new REQ stays `draft` until the owner confirms it. Editing a confirmed
 contract demotes it to `draft` — set `status: confirmed` back and
 `sync --accept-drift "<why>"`.
 
@@ -184,6 +184,7 @@ plugin-full/skills/excalidraw-diagram/
   scripts/mcp_server.py                    the MCP server (stdio JSON-RPC)
   scripts/test_excalidraw.py               the builder's tests, every example included
   scripts/test_mcp_server.py               the MCP server's tests
+  scripts/test_data_model.py               the SQL and dbt reader's tests
   examples/make_*.py                       worked generators, each runnable standalone
 .claude-plugin/marketplace.json            the marketplace manifest
 requirements/                              the corpus, its lock files and the generated map
@@ -220,6 +221,15 @@ Excalidraw's format has invariants that are easy to break and hard to see: bound
 need reciprocal ids on both shapes, `seed`/`versionNonce` drive the hand-drawn look, and
 overlapping boxes render as a mess rather than an error. The builder owns those invariants
 and checks its own output, so the model describes a diagram instead of emitting JSON.
+
+## A diagram is untrusted input
+
+`rebuild` reads a file that may come from someone else. Every path taken from a recipe goes through
+`recipe.found()`, which refuses one that is not relative **before** touching the disk (on Windows,
+looking at `//host/share` signs in to that host) and one outside the diagram's folder and git
+repository. A folder above does not count: above a download is the home folder. A new key in the
+recipe that names a file must use `found()` too, and a link is never looked up when it starts with
+a slash. Keep `plugin-full/README.md` and `references/builder_api.md` in step with this rule.
 
 ## Python floor
 

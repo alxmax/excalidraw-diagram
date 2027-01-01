@@ -106,8 +106,8 @@
       "reason": "2.0.0: the Scene API takes at/paint/font/Gates values, the builder became the excalidraw_engine package, and the MCP server was added; contracts renamed to match, obligations unchanged, and REQ-853/REQ-852 added"
     },
     "REQ-EXCALIDRAW-850": {
-      "hash": "7be657721cc3",
-      "reason": "an edge with another format's keys is refused by name"
+      "hash": "e65302a28401",
+      "reason": "a wrong type is named by its key (v2.34.1)"
     },
     "REQ-EXCALIDRAW-851": {
       "hash": "c04e1e49e5eb",

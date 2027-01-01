@@ -45,11 +45,9 @@ def repository(path):
 
 
 def _belongs(path, folder):
-    """Whether `path` belongs with a diagram in `folder`: the same repository, or one of
-    the two folders holding the other."""
-    root = repository(folder)
-    return bool(root and _inside(path, root)) or _inside(path, folder) \
-        or _inside(folder, os.path.dirname(path))
+    """Whether `path` belongs with a diagram in `folder`: in that folder, or in the same
+    repository. A folder above it does not count: above a download is the home folder."""
+    return _inside(path, repository(folder) or folder)
 
 
 def kept(path, folder):
@@ -62,10 +60,13 @@ def kept(path, folder):
 
 def found(relative, folder):
     """The path a recipe's `relative` stands for. ValueError when it leads anywhere
-    kept() would not have written: the recipe may come from someone else's file."""
-    folder = os.path.realpath(folder)
-    path = os.path.realpath(os.path.join(folder, str(relative)))
-    if not _belongs(path, folder):
+    kept() would not have written: the recipe may come from someone else's file. A path that
+    is not relative is refused unopened: on Windows a look at //host/share signs in to it."""
+    relative, folder = str(relative), os.path.realpath(folder)
+    path = None
+    if not os.path.splitdrive(relative)[0] and not relative.startswith(("/", os.sep)):
+        path = os.path.realpath(os.path.join(folder, relative))
+    if path is None or not _belongs(path, folder):
         raise ValueError("the recipe names %s, outside this folder and its repository"
                          % relative)
     return path

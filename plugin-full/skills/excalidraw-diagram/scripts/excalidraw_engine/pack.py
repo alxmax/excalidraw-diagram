@@ -178,6 +178,11 @@ def validate_groups(groups, ids):
 # ---------------------------------------------------------------------------
 # one layout run
 # ---------------------------------------------------------------------------
+def _label(link):
+    """The text on the arrow of `link`, or None. A number is a text too, as on a node."""
+    return str(link["label"]) if link.get("label") else None
+
+
 def _laid(link):
     """The link as the layering sees it. An edge marked `"flip": true` is laid out as if it
     ran target -> source, which puts its source on the far side of its target; the arrow is
@@ -382,7 +387,7 @@ class _PackRun(object):
                 continue
             if (k not in self.back and self._span(link) == 1
                     and not self.scene._straight_hits(a, b)):
-                self.scene.arrow(a, b, label=link.get("label"),
+                self.scene.arrow(a, b, label=_label(link),
                                  paint=Paint(dashed=bool(link.get("dashed"))))
                 continue
             # lanes that run down the page carry their labels side by side: two of them
@@ -392,7 +397,7 @@ class _PackRun(object):
             lane_at += max(self.opts.lane_gap, was + half)
             detours.append(((a, b), (self.layer[src], self.layer[dst]), channel,
                             (lane_at, min(lane * 5.0, 10.0),
-                             link.get("label")), bool(link.get("dashed"))))
+                             _label(link)), bool(link.get("dashed"))))
             lane += 1
         # routed last, so each detour sees every straight arrow and bus it could cut
         for ends, spans, chan, lane_spec, dashed in detours:
